@@ -191,6 +191,24 @@ def summarize(results):
     }
 
 
+def rescore(saved, dataset, source):
+    """Score saved turns against the current dataset; the summary and every case score are rebuilt.
+
+    The run facts (`paid`, `merged_from`) are kept, so a rescored file says both how the turns were
+    produced and which dataset version scored them. Cases no longer in the dataset are dropped."""
+    cases = {c["id"]: c for c in dataset["cases"]}
+    results = [{**r, "expect": cases[r["id"]]["expect"], "score": score(cases[r["id"]], r["turns"])}
+               for r in saved["results"] if r["id"] in cases]
+    kept = {k: v for k, v in saved.items() if k not in ("summary", "results", "dataset_version", "rescored_from")}
+    return {"summary": summarize(results), **kept, "dataset_version": dataset.get("version"),
+            "rescored_from": str(source), "results": results}
+
+
+def write_results(out, report):
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "results.json").write_text(json.dumps(report, ensure_ascii=False, indent=2, default=str), encoding="utf-8")
+
+
 async def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--dataset", default=str(DATASET))
@@ -199,15 +217,14 @@ async def main():
     parser.add_argument("--yes-paid", action="store_true", help="let model calls through (they are billed)")
     parser.add_argument("--rescore", help="score a saved results.json again with the current dataset (no run)")
     args = parser.parse_args()
+    dataset = json.loads(Path(args.dataset).read_text(encoding="utf-8"))
     if args.rescore:
-        cases = {c["id"]: c for c in json.loads(Path(args.dataset).read_text(encoding="utf-8"))["cases"]}
-        saved = json.loads(Path(args.rescore).read_text(encoding="utf-8"))
-        results = [{**r, "expect": cases[r["id"]]["expect"], "score": score(cases[r["id"]], r["turns"])}
-                   for r in saved["results"] if r["id"] in cases]
-        print(json.dumps(summarize(results), ensure_ascii=False, indent=2))
+        report = rescore(json.loads(Path(args.rescore).read_text(encoding="utf-8")), dataset, args.rescore)
+        write_results(Path(args.output), report)
+        print(json.dumps(report["summary"], ensure_ascii=False, indent=2))
         return
     from app.database import close_pool, get_pool
-    cases = json.loads(Path(args.dataset).read_text(encoding="utf-8"))["cases"]
+    cases = dataset["cases"]
     if args.only:
         wanted = set(args.only.split(","))
         cases = [c for c in cases if c["id"] in wanted]
@@ -229,12 +246,10 @@ async def main():
                   + (f" | 반복 질문 {len(s['repeated_asks'])}" if s["repeated_asks"] else ""), flush=True)
     finally:
         await close_pool()
-    summary = summarize(results)
-    out = Path(args.output)
-    out.mkdir(parents=True, exist_ok=True)
-    (out / "results.json").write_text(json.dumps({"summary": summary, "paid": args.yes_paid, "results": results},
-                                                 ensure_ascii=False, indent=2, default=str), encoding="utf-8")
-    print(json.dumps(summary, ensure_ascii=False, indent=2))
+    report = {"summary": summarize(results), "paid": args.yes_paid, "dataset_version": dataset.get("version"),
+              "results": results}
+    write_results(Path(args.output), report)
+    print(json.dumps(report["summary"], ensure_ascii=False, indent=2))
 
 
 if __name__ == "__main__":
