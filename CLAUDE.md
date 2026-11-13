@@ -25,7 +25,7 @@
 | 쟁점별 근거 충족 판정 | [issue_coverage.py](app/services/issue_coverage.py) |
 | 질문 경로(과거 법령·도구) | [history_context.py](app/services/law/history_context.py), [policy.py](app/services/tools/policy.py), [planner.py](app/services/tools/planner.py) |
 | 검색 후보·Graph 확장 | [hybrid_search_service.py](app/services/search/hybrid_search_service.py), [graph_search_service.py](app/services/search/graph_search_service.py) |
-| 근거·주장 공개 검사 | [evidence.py](app/services/evidence.py), [claim_verification.py](app/services/claim_verification.py) (검사 등록표 `CHECKS`), [legal_figures.py](app/services/legal_figures.py) (세율·금액·기간 대조) |
+| 근거·주장 공개 검사 | [evidence.py](app/services/evidence.py), [claim_checks.py](app/services/claim_checks.py) (검사 등록표 `CHECKS`·공개 결정), [claim_verification.py](app/services/claim_verification.py) (생성·Judge 호출), [answer_rendering.py](app/services/answer_rendering.py) (공개 주장 배치), [legal_figures.py](app/services/legal_figures.py) (세율·금액·기간 대조) |
 | 답변 위험 점수·보류 정책 | [answer_risk.py](app/services/answer_risk.py), 보정 [abstention_calibration.py](evaluation/abstention_calibration.py) |
 | 위임 조문 결합·평가 중 해석례 숨김 | [hybrid_search_service.py](app/services/search/hybrid_search_service.py) (`delegation_targets`, `EXCLUDED_INTERPRETATIONS`) |
 | 현행 표와 보관소 대조·교체·문구 시행일 | [archive_sync.py](app/services/law/archive_sync.py) (`rebuild_plan`, `wording_since`), [index_repair.py](app/services/law/index_repair.py), [vector_provenance.py](app/services/law/vector_provenance.py), `scripts/audit_law_data.py`, `scripts/rebuild_current_laws.py`, `scripts/reindex_vectors.py`, `scripts/repair_law_indexes.py --source archive` |

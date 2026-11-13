@@ -91,7 +91,7 @@ python scripts/evaluate.py auto filters evaluation/runs/answer-NEW --cards evalu
 그 코드 하나만으로 막힌 수다. `cases_without_claims`는 라우팅·도구·계획에서 끝나 주장 공개 단계에
 도달하지 못한 사례다. Judge는 독립 세무 정답이 아니므로 이 표는 점검할 검사의 순서이며
 검사 오류의 입증이 아니다. 코드 분류(integrity/repairable/evidence)는
-`app/services/claim_verification.py`의 재생성 피드백과 같다.
+`app/services/claim_checks.py`의 재생성 피드백과 같다.
 
 `auto filters`는 저장 실행에서 현재 검사를 모두 통과하는 주장을 씨앗으로 고르고, 없는 조문·조문 번호 이동·
 지어낸 세액·인용 변조·다른 세목·다른 주체·결론 뒤집기·예외 삭제·다른 근거 연결을 하나씩 넣어 어느 검사가 잡는지

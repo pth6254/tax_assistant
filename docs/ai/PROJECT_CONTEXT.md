@@ -276,7 +276,9 @@ app/services/question_planning.py / issue_coverage.py / reliable_workflow.py
   주체·세목·요청별 계획, 근거 충족 검사, 부족 쟁점 재검색과 도구 실행
 
 app/services/claim_verification.py / evidence.py
-  서버 출처·원문 구간 연결, 주장별 검사·Judge, 공개된 주장만 구조화 표시
+  서버 출처·원문 구간 연결, 쟁점별 주장 생성·Judge·보완 라운드
+app/services/claim_checks.py / answer_rendering.py
+  주장별 코드 검사(검사 등록표 CHECKS)·공개 결정 / 공개된 주장만 구조화 표시
 
 app/services/formula_workflow.py / calculator/formula_engine.py
   공식 근거 기반 JSON 산식의 수치·입력 검사, Decimal 연산, 산식 의미 검증

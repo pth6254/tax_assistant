@@ -245,7 +245,8 @@ tax-assistant/
     │   ├── llm_client.py         # OpenRouter·Ollama·llama.cpp provider 중립 어댑터
     │   ├── question_planning.py / reliable_workflow.py # 쟁점 계획·검색·도구 조정
     │   ├── issue_coverage.py     # 쟁점별 근거 충족 검사·부족 요건
-    │   ├── evidence.py / claim_verification.py # 출처·주장 검사·구조화 표시
+    │   ├── evidence.py / claim_verification.py # 출처 보존, 쟁점별 주장 생성·Judge·보완 라운드
+    │   ├── claim_checks.py / answer_rendering.py # 주장 공개 검사(CHECKS)·공개 결정 / 공개된 주장의 답변 배치
     │   ├── formula_workflow.py   # 공식 근거 기반 참고 산식·실행·검증
     │   ├── tax_schedule_service.py  # 사업자 유형별 신고 기한 규칙 기반 계산
     │   ├── upload_service.py     # PDF 파싱 → 분류 → 청크 → 임베딩 → 저장
@@ -435,7 +436,7 @@ OpenRouter의 분당 요청 제한(20회)은 무료 `:free` 모델에만 있고 
 기다렸습니다. 공급자가 429를 주면 `Retry-After`가 4초 이하일 때만 다시 시도합니다. 모델 호출마다 `LLM call … seconds=… paced=…`
 로그로 걸린 시간과 그중 간격 대기 시간을 남깁니다. 이 간격은 단일 API 프로세스 안에서만 적용됩니다.
 
-`ANSWER_JUDGE_MODE=shadow`가 기본입니다. 공개 검사는 `claim_verification.CHECKS`에서 확정 검사(block)와
+`ANSWER_JUDGE_MODE=shadow`가 기본입니다. 공개 검사는 `claim_checks.CHECKS`에서 확정 검사(block)와
 추정 검사(signal)로 나뉩니다. 단어로 의미를 추정하는 검사는 `CLAIM_SIGNAL_GATE=judge`(기본)에서 Judge가 확인할
 지점으로 전달됩니다. 코드상 출처·인용 오류는 즉시 차단하며 법적 주장과 근거 확인
 안내는 shadow에서도 의미 검사를 공개 조건으로 사용합니다. 독립 전문가 정답셋 교정은 미완료입니다. 상세 구현과 데이터 제한은
