@@ -53,4 +53,8 @@
   세션 기록은 [archive/HANDOFF_until_2026-11-08.md](archive/HANDOFF_until_2026-11-08.md)로, CURRENT_STATUS의 10-07 이전 기록(1,006줄)은
   [archive/CURRENT_STATUS_until_2026-10-07.md](archive/CURRENT_STATUS_until_2026-10-07.md)로 옮겼다(상대 링크 보정). `tests/test_doc_sizes.py`가
   "현재 인계" 60줄, HANDOFF 300줄, CURRENT_STATUS 600줄 상한을 검사한다.
+- **PC 실험 잔여물 정리**: 루트의 옛 로그(`debug.log` 브라우저 오류, `history-collection.20260922*.log`), 대상이 없는 `.venv-wsl` 링크, 빈 `docker/`,
+  지운 리랭커 코드의 캐시만 남은 `app/services/inference/reranker/`, 모든 `__pycache__`, 패키지 없는 루트 `package-lock.json`, 다시 만들 수 있는
+  `output/pdf` 견본(`dev/render_consultation_report_sample.py`, 이제 `output/` 무시)을 지웠다. 문서가 근거로 쓰는 `evaluation/runs/`·`evaluation/sources/`와
+  유일한 DB 백업은 남겼다.
 - **검증(2026-11-14 · WSL 전체 백엔드 · 실모델 호출 없음)**: 1,609 passed, 2 skipped(새 테스트 6개: 다시 채점 2, 문서 크기 4). 바꾼 문서의 상대 링크 0건 깨짐, `git diff --check` 통과. 서비스 이미지는 재빌드하지 않았다(동작 변경 없음).
