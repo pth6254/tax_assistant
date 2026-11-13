@@ -271,3 +271,6 @@ coverage/
 Thumbs.db
 desktop.ini
 ehthumbs.db
+
+# dev/render_consultation_report_sample.py 결과(다시 만들 수 있음)
+output/
