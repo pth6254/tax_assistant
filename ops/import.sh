@@ -50,7 +50,11 @@ fi
 if [[ "$rows" != "0" && "$force" != "--force" ]]; then
   echo "[ERROR] tax_db already has $rows law articles; pass --force to replace it" >&2; exit 1
 fi
-docker exec -i tax_pgvector pg_restore -U postgres -d tax_db --clean --if-exists --no-owner < "$dir/tax_db.dump"
+# A fresh database instead of pg_restore --clean: on an empty database --clean fails on the placeholder
+# views pg_dump writes for its drop phase (schema law_history does not exist yet).
+docker exec tax_pgvector dropdb -U postgres --if-exists --force tax_db
+docker exec tax_pgvector createdb -U postgres tax_db
+docker exec -i tax_pgvector pg_restore -U postgres -d tax_db --no-owner < "$dir/tax_db.dump"
 
 echo "[4/5] Neo4j load"
 docker compose stop neo4j >/dev/null 2>&1 || true
