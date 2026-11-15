@@ -211,7 +211,7 @@ async def _embed_and_update(
     Returns:
         (embedded_count, embed_failed_count)
     """
-    from app.services.embedding_service import embed_texts_for_storage
+    from app.services.embedding_service import embed_texts
 
     embedded_count    = 0
     embed_failed_count = 0
@@ -228,10 +228,10 @@ async def _embed_and_update(
         logger.info("[embed] %d~%d / %d 임베딩 중...", batch_start + 1, batch_end, total)
 
         try:
-            embeddings, embeddings_v2 = await embed_texts_for_storage(texts)
+            embeddings = await embed_texts(texts)
 
             # 차원 불일치 검증
-            for emb in (embeddings or embeddings_v2 or []):
+            for emb in embeddings:
                 if len(emb) != EMBED_DIM:
                     raise ValueError(
                         f"임베딩 차원 불일치: 예상 {EMBED_DIM}차원, 실제 {len(emb)}차원. "
@@ -242,15 +242,13 @@ async def _embed_and_update(
 
             async with pool.acquire() as conn:
                 await conn.executemany(
-                    """UPDATE law_articles SET embedding = $1, embedding_v2 = $2,
-                        index_metadata = $4 WHERE id = $3 AND content_hash = $5""",
+                    """UPDATE law_articles SET embedding = $1,
+                        index_metadata = $3 WHERE id = $2 AND content_hash = $4""",
                     [
                         (
-                            embeddings[index] if embeddings else None,
-                            embeddings_v2[index] if embeddings_v2 else None,
+                            embeddings[index],
                             db_id,
-                            vector_metadata(batch[index][0].article_text, texts[index],
-                                            v1=bool(embeddings), v2=bool(embeddings_v2)),
+                            vector_metadata(batch[index][0].article_text, texts[index]),
                             _make_hash(batch[index][0].article_text),
                         )
                         for index, db_id in enumerate(db_ids)
@@ -290,7 +288,7 @@ async def embed_clauses_for_articles(items: list[tuple[LawArticle, int]]) -> int
         should_split,
         split_into_clauses,
     )
-    from app.services.embedding_service import embed_texts_for_storage
+    from app.services.embedding_service import embed_texts
 
     # (article_id, clause_label, clause_text, embed_text) 목록 구성
     rows: list[tuple[int, str, str, str]] = []
@@ -311,17 +309,12 @@ async def embed_clauses_for_articles(items: list[tuple[LawArticle, int]]) -> int
     prepared = []
     for batch_start in range(0, len(rows), _EMBED_BATCH_SIZE):
         batch = rows[batch_start : batch_start + _EMBED_BATCH_SIZE]
-        embeddings, embeddings_v2 = await embed_texts_for_storage([r[3] for r in batch])
-        if ((not embeddings and not embeddings_v2)
-                or (embeddings and len(embeddings) != len(batch))
-                or (embeddings_v2 and len(embeddings_v2) != len(batch))):
+        embeddings = await embed_texts([r[3] for r in batch])
+        if len(embeddings) != len(batch):
             raise ValueError('clause_embedding_count_mismatch')
         expected_articles = {db_id: article for article, db_id in items}
-        prepared.extend((row[0], row[1], row[2],
-                         embeddings[index] if embeddings else None,
-                         embeddings_v2[index] if embeddings_v2 else None,
-                         vector_metadata(expected_articles[row[0]].article_text, row[3],
-                                         v1=bool(embeddings), v2=bool(embeddings_v2)))
+        prepared.extend((row[0], row[1], row[2], embeddings[index],
+                         vector_metadata(expected_articles[row[0]].article_text, row[3]))
                         for index, row in enumerate(batch))
 
     article_ids = sorted({r[0] for r in rows})
@@ -346,8 +339,8 @@ async def embed_clauses_for_articles(items: list[tuple[LawArticle, int]]) -> int
         await conn.execute('DELETE FROM law_article_clauses WHERE article_id=ANY($1::bigint[])', article_ids)
         await conn.executemany(
             '''INSERT INTO law_article_clauses
-               (article_id, clause_label, clause_text, embedding, embedding_v2, index_metadata)
-               VALUES ($1, $2, $3, $4, $5, $6)''', prepared)
+               (article_id, clause_label, clause_text, embedding, index_metadata)
+               VALUES ($1, $2, $3, $4, $5)''', prepared)
     return len(prepared)
 
 

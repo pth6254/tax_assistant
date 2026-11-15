@@ -90,13 +90,13 @@ def test_korean_analyzer_preserves_compounds_particles_and_article_branches():
 
 
 @pytest.mark.asyncio
-async def test_embedding_cache_deduplicates_and_keeps_model_version_separate(monkeypatch):
+async def test_embedding_cache_deduplicates_and_keeps_models_separate(monkeypatch):
     cache.clear_query_embedding_cache()
     embed = AsyncMock(return_value=[[1, 2]])
     assert await cache.cached_embed_queries(['question', 'question'], embedder=embed) == [[1, 2], [1, 2]]
     await cache.cached_embed_queries(['question'], embedder=embed)
     assert embed.call_count == 1
-    monkeypatch.setattr(cache.config, 'EMBEDDING_VERSION', 'different')
+    monkeypatch.setattr(cache.config, 'EMBEDDING_MODEL', 'different')
     await cache.cached_embed_queries(['question'], embedder=embed)
     assert embed.call_count == 2
     cache.clear_query_embedding_cache()

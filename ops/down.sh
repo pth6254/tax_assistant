@@ -26,10 +26,9 @@ export OLLAMA_WINDOWS_IP="${OLLAMA_WINDOWS_IP:-127.0.0.1}"
 # shellcheck source=lib/platform.sh
 source "${SCRIPT_DIR}/lib/platform.sh"
 
-# Include both supported configurations to also stop optional llama.cpp services.
 # Keep the same project directory/name resolution as the up scripts.
 # Do not remove orphans, volumes or images, or forward arbitrary down options.
-COMPOSE=(docker compose -f docker-compose.yml -f docker-compose.llamacpp.yml)
+COMPOSE=(docker compose -f docker-compose.yml)
 # Explicit -f replaces COMPOSE_FILE, so add the Ollama service file when .env turns it on.
 if ollama_in_compose; then COMPOSE+=(-f docker-compose.ollama.yml); fi
 # The password is only an interpolation placeholder during down/config, never

@@ -13,7 +13,6 @@
 - Node.js 18+
 - Docker & Docker Compose (PostgreSQL + pgvector 포함)
 - [Ollama](https://ollama.com) 설치
-- NVIDIA GPU 드라이버 및 WSL Docker용 NVIDIA Container Toolkit (llama.cpp CUDA 사용 시)
 - [Tavily API Key](https://tavily.com) (선택, 웹검색 보완 기능)
 - [국가법령정보 Open API Key](https://www.law.go.kr/LSO/openApi/openApiIntroPage.do) (법령 자동 수집 시 필요)
 
@@ -60,7 +59,7 @@ LAW_API_KEY=your-law-api-key-here
 `LLM_TASK_TOOL_SELECTION_PROVIDER=ollama`, `LLM_TASK_TOOL_SELECTION_MODEL=qwen3.5:9b`를
 설정합니다. 이때 Ollama 주소는 기본 `OLLAMA_BASE_URL`을 사용하고 모델을 미리 설치해야 합니다.
 직접 OpenAI provider를 쓰는 작업은 `OPENAI_API_KEY` 또는 해당 작업의 `_API_KEY`가 필요합니다.
-`REASONING_EFFORT`는 지원하는 원격 모델에 전달하고, Ollama/llama.cpp의 추론 사용 여부는
+`REASONING_EFFORT`는 지원하는 원격 모델에 전달하고, 로컬 Ollama의 추론 사용 여부는
 `THINK_ENABLED=true|false`로 제어합니다. 작업별 `MAX_TOKENS`는 기존 호출값을 덮어쓰지만
 원격 호출에는 `LLM_REMOTE_MAX_TOKENS` 전역 상한이 계속 적용됩니다. 설정 변경 후 백엔드를
 재시작하고 `python dev/probe_chat_routing.py`로 비식별 점검을 수행하세요.
@@ -155,55 +154,9 @@ source venv-wsl/bin/activate
 bash ops/up.sh backend frontend
 ```
 
-스크립트는 GraphRAG가 켜진 경우 Neo4j를 먼저 기동·확인합니다. 모델 이름·provider를 자동으로
-llama.cpp로 바꾸지 않습니다. 새로운 환경은 코드 기본값이 Ollama이므로 OpenRouter 설정과 키를
+스크립트는 GraphRAG가 켜진 경우 Neo4j를 먼저 기동·확인합니다. 모델 이름·provider는 바꾸지 않습니다.
+새로운 환경은 코드 기본값이 Ollama이므로 OpenRouter 설정과 키를
 별도로 입력해야 합니다.
-
-#### 선택형 llama.cpp·임베딩 v2 실험
-
-로컬 생성/임베딩 비교를 명시적으로 수행할 때만 `bash dev/docker-up-llamacpp-wsl.sh`를 사용합니다.
-이 overlay는 Qwen3.5-9B GGUF 생성 서버와 Qwen3 Embedding 4B GGUF 비교 서버를 구성합니다.
-
-생성 서버는 GPU를 사용하고 임베딩 서버는 12GB VRAM 충돌을 막기 위해 CPU를 사용합니다.
-임베딩은 Qwen 권장값인 `--pooling last`를 강제합니다. 기존 pgvector 데이터는 즉시
-교체하지 않으며 `embedding_v2` 백필과 골든셋 평가를 통과한 뒤 활성화합니다.
-
-```bash
-# Ollama v1과 llama.cpp v2 벡터 비교
-docker exec tax_backend python scripts/compare_embedding_providers.py
-
-# 백필 대상 확인 후 실제 실행
-docker exec tax_backend python scripts/backfill_embeddings_v2.py --table all
-docker exec tax_backend python scripts/backfill_embeddings_v2.py --table all --run
-
-# v2 환경을 별도로 설정한 뒤 실제 검색 진단 (draft 결과는 품질 승인 아님)
-docker exec tax_backend python scripts/evaluate.py run --dataset evaluation/datasets/retrieval.json --mode live --include-draft
-```
-
-`contracts.json` 합성 계약은 벡터 품질 평가가 아닙니다. 위 draft 실행도 독립적인 품질 승인 점수가 아닙니다.
-`EMBEDDING_VERSION=v2`는 대상 벡터 준비·입력 이력을 확인하고 별도 전문가 holdout에서 v1 대비 검색/답변 회귀와
-지연을 검수한 뒤 적용합니다. `v1`로 되돌리면 기존 검색으로 롤백됩니다.
-
-WSL Docker에서 `could not select device driver ... gpu` 오류가 발생하면 NVIDIA Container
-Toolkit을 WSL 안에 한 번 설치합니다.
-
-```bash
-curl -fsSL https://nvidia.github.io/libnvidia-container/gpgkey \
-  | sudo gpg --dearmor -o /usr/share/keyrings/nvidia-container-toolkit-keyring.gpg
-curl -s -L https://nvidia.github.io/libnvidia-container/stable/deb/nvidia-container-toolkit.list \
-  | sed 's#deb https://#deb [signed-by=/usr/share/keyrings/nvidia-container-toolkit-keyring.gpg] https://#g' \
-  | sudo tee /etc/apt/sources.list.d/nvidia-container-toolkit.list
-sudo apt-get update
-sudo apt-get install -y nvidia-container-toolkit
-sudo nvidia-ctk runtime configure --runtime=docker
-sudo systemctl restart docker
-
-docker run --rm --gpus all nvidia/cuda:12.8.0-base-ubuntu24.04 nvidia-smi
-bash dev/docker-up-llamacpp-wsl.sh
-```
-
-선택형 overlay의 최초 실행은 모델 다운로드와 적재로 시간이 걸리며 `llama_cache` volume을 재사용합니다.
-현행 OpenRouter/Ollama 조합을 다시 사용하려면 기본 Compose의 `ops/up.sh backend frontend`를 실행합니다.
 
 `docker compose up -d --build`를 직접 실행하면 현재 Windows 주소를 알 수 없으므로 의도적으로
 설정 오류를 반환합니다. 자동 탐지 없이 직접 실행해야 한다면 먼저 `OLLAMA_WINDOWS_IP`를
@@ -216,7 +169,7 @@ docker compose -f docker-compose.yml up -d --build backend frontend
 
 이 직접 실행은 그래프 의존성 확인을 자동으로 하지 않으므로 일반 개발·재빌드는 WSL 스크립트를 사용합니다.
 
-Docker 실행 후 웹 서비스는 **http://localhost:3001**에서 접속합니다. 호스트 3001 포트를 프런트엔드 Nginx의 80 포트에 연결하며 `/api` 요청은 Docker 내부의 백엔드 `backend:8000`으로 전달합니다. 백엔드 직접 접근과 API 문서는 호스트의 **http://localhost:8001**(`127.0.0.1` 바인딩)을 사용합니다. Vite 개발 서버 포트는 기존 5173을 유지하고 API 프록시는 호스트 8001을 사용합니다. 선택형 llama.cpp 생성 서버의 호스트 포트는 충돌을 피하기 위해 8004로 옮겼으며 컨테이너 내부 포트 8080은 그대로입니다.
+Docker 실행 후 웹 서비스는 **http://localhost:3001**에서 접속합니다. 호스트 3001 포트를 프런트엔드 Nginx의 80 포트에 연결하며 `/api` 요청은 Docker 내부의 백엔드 `backend:8000`으로 전달합니다. 백엔드 직접 접근과 API 문서는 호스트의 **http://localhost:8001**(`127.0.0.1` 바인딩)을 사용합니다. Vite 개발 서버 포트는 기존 5173을 유지하고 API 프록시는 호스트 8001을 사용합니다.
 
 백엔드는 시작 전에 자동으로 `alembic upgrade head`를 실행합니다. 새 DB에는 전체 스키마와
 세율 시드가 생성되고, 기존 DB에는 적용되지 않은 revision만 반영됩니다. 마이그레이션이
@@ -485,16 +438,14 @@ python scripts/evaluate.py suite --mode live --include-draft --output evaluation
 | `LLM_TASK_<작업명>_PROVIDER` | — | `LLM_PROVIDER` 값 | 각 AI 작업의 provider 독립 선택 |
 | `LLM_TASK_<작업명>_MODEL` | — | `CHAT_MODEL` 값 | 각 AI 작업의 모델 독립 선택 |
 | `LLM_TASK_<작업명>_REASONING_EFFORT` | — | Luna 작업별 `none`/`low` | 원격 추론 수준; 모델 지원값 사용 |
-| `LLM_TASK_<작업명>_THINK_ENABLED` | — | `THINK_ENABLED` 값 | 로컬 Ollama/llama.cpp thinking 여부 |
+| `LLM_TASK_<작업명>_THINK_ENABLED` | — | `THINK_ENABLED` 값 | 로컬 Ollama thinking 여부 |
 | `LLM_TASK_<작업명>_BASE_URL`·`API_KEY`·`TIMEOUT_SEC`·`TEMPERATURE`·`MAX_TOKENS` | — | 공통 설정 또는 호출값 | 작업별 연결·출력 설정 |
-| `LLM_PROVIDER` | — | `ollama` | 코드 기본값. 현행 서비스는 `openrouter` 명시; 선택형 `llamacpp` 등 지원 |
+| `LLM_PROVIDER` | — | `ollama` | 코드 기본값. 현행 서비스는 `openrouter` 명시. `openai`·`openai-compatible`도 지원 |
 | `LLM_BASE_URL` | — | provider별 기본값 | OpenRouter 사용 시 `https://openrouter.ai/api/v1` |
 | `OPENROUTER_API_KEY` | OpenRouter 사용 시 | — | OpenRouter 인증 키. 실제 `.env`에만 입력 |
 | `EMBED_MODEL` | — | `qwen3-embedding:4b` | 임베딩 모델명 |
-| `EMBEDDING_PROVIDER` | — | `ollama` | 임베딩 provider. `ollama` 또는 `llamacpp` |
+| `EMBEDDING_PROVIDER` | — | `ollama` | 임베딩 provider. `ollama` 또는 `openai-compatible` |
 | `EMBEDDING_BASE_URL` | — | Ollama 주소 | 활성 임베딩 provider 주소 |
-| `EMBEDDING_VERSION` | — | `v1` | 검색 컬럼 선택. 검증 완료 후에만 `v2`로 전환 |
-| `EMBEDDING_DUAL_WRITE` | — | `false` | 신규 데이터의 v1·v2 임베딩 동시 저장 여부 |
 | `SEARCH_LEXICAL_BACKEND` | — | `bm25` | 공식 현행 쟁점 키워드 검색; `trigram`은 기존 경로 |
 | `SEARCH_BM25_TITLE_WEIGHT` | — | `2` | 제목/본문 BM25의 제목 가중치 |
 | `SEARCH_RRF_K` · `SEARCH_LEXICAL_WEIGHT` | — | `10` · `0.5` | BM25 경로 RRF 상수·키워드 가중치 |

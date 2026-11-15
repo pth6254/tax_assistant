@@ -23,7 +23,7 @@ def chunks(body):
 def model_key():
     # Changing model weights under the same tag requires an explicit revision bump.
     return json.dumps([config.EMBEDDING_PROVIDER, config.EMBEDDING_MODEL,
-                       config.EMBEDDING_VERSION, config.EMBED_DIM, 'history-body-v1'], separators=(',', ':'))
+                       'v1', config.EMBED_DIM, 'history-body-v1'], separators=(',', ':'))
 
 
 async def prepare():

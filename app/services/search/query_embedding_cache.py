@@ -25,7 +25,7 @@ def clear_query_embedding_cache():
 
 async def cached_embed_queries(texts, *, embedder=None, diagnostics=None):
     provider_key = (config.EMBEDDING_PROVIDER, config.EMBEDDING_BASE_URL,
-                    config.EMBEDDING_MODEL, config.EMBEDDING_VERSION)
+                    config.EMBEDDING_MODEL)
     now = time.monotonic()
     values, missing, hits = {}, [], 0
     for text in dict.fromkeys(texts):

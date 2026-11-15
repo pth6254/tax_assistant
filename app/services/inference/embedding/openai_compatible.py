@@ -2,7 +2,7 @@ import httpx
 
 
 class OpenAICompatibleEmbeddingProvider:
-    """Embedding client for llama.cpp and other OpenAI-compatible servers."""
+    """Embedding client for OpenAI-compatible servers."""
 
     name = "openai-compatible"
 

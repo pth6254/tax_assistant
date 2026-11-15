@@ -41,7 +41,7 @@ from app.services.search.query_embedding_cache import cached_embed_queries
 from app.services.search.query_constraints import extract_constraints
 from app.services.search.fuzzy_terms import expand_fuzzy_terms
 from app.services.search.diversity import mmr_order
-from config import EMBEDDING_VERSION, SIMILARITY_THRESHOLD, TOP_K
+from config import SIMILARITY_THRESHOLD, TOP_K
 
 logger = logging.getLogger(__name__)
 ISSUE_TITLE_RESCUE = True
@@ -119,7 +119,7 @@ _DOC_CATEGORY_DEFAULT_SOURCE_TYPE = "user_pdf"
 
 # ── 검색 SQL ────────────────────────────────────────────────────
 
-_EMBEDDING_COLUMN = "embedding_v2" if EMBEDDING_VERSION == "v2" else "embedding"
+_EMBEDDING_COLUMN = "embedding"
 
 _LAW_ARTICLES_SQL = f"""
 SELECT

@@ -43,7 +43,7 @@ def test_dependencies_reports_embedding_degradation_without_503(client, mock_poo
     conn.fetchval.side_effect = ["PostgreSQL 17.0 on x86_64", "20260719_0001"]
     embedding = {
         "status": "unreachable",
-        "provider": "llamacpp",
+        "provider": "openai-compatible",
         "connected": False,
         "model": "Qwen/Qwen3-Embedding-4B",
     }

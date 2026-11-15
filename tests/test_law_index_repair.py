@@ -23,7 +23,7 @@ def candidate():
            'article_no': '제1조', 'article_title': '요건', 'article_text': text,
            'content_hash': digest(text), 'effective_date': '2026-01-01',
            'amendment_date': '2025-12-01', 'source_url': 'https://law.go.kr/법령/법인세법',
-           'is_current': True, 'index_metadata': {}, 'embedding': None, 'embedding_v2': None}
+           'is_current': True, 'index_metadata': {}, 'embedding': None}
     return {'before': row, 'after': row | {'article_text': text + '\n추가 원문',
                                          'content_hash': digest(text + '\n추가 원문')},
             'snapshot_source_id': 'history_snapshot:1:제1조'}
@@ -31,7 +31,7 @@ def candidate():
 
 async def prepared():
     item = candidate()
-    embed = AsyncMock(side_effect=lambda texts: ([[1.0] * config.EMBED_DIM for _ in texts], None))
+    embed = AsyncMock(side_effect=lambda texts: [[1.0] * config.EMBED_DIM for _ in texts])
     return await repair.prepare_repair(item, embed, 'run-1')
 
 
@@ -39,7 +39,7 @@ async def prepared():
 async def test_invalid_vectors_cannot_be_prepared():
     for vectors in ([[float('nan')] * config.EMBED_DIM] * 3, [[1.0, 2.0]] * 3, []):
         with pytest.raises(ValueError):
-            await repair.prepare_repair(candidate(), AsyncMock(return_value=(vectors, None)), 'run-1')
+            await repair.prepare_repair(candidate(), AsyncMock(return_value=vectors), 'run-1')
 
 
 @pytest.mark.asyncio
@@ -80,7 +80,7 @@ async def test_body_and_clauses_share_transaction_and_actual_input_lineage():
     assert len(plan.clauses) == 2
     assert all(c[-1]['source_hash'] == plan.after['content_hash'] for c in plan.clauses)
     assert len({plan.metadata['input_hash'], *(c[-1]['input_hash'] for c in plan.clauses)}) == 3
-    assert conn.execute.await_args_list[0].args[6] is None
+    assert conn.execute.await_args_list[0].args[5:7] == (plan.embedding, plan.metadata)
 
 
 @pytest.mark.asyncio

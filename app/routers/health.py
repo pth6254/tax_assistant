@@ -16,7 +16,6 @@ from config import (
     EMBEDDING_MODEL,
     EMBEDDING_PROVIDER,
     EMBEDDING_DEVICE,
-    EMBEDDING_VERSION,
     LLM_API_KEY,
     LLM_BASE_URL,
     LLM_PROVIDER,
@@ -139,7 +138,6 @@ async def _embedding_status() -> dict:
             "provider": EMBEDDING_PROVIDER,
             "device": EMBEDDING_DEVICE,
             "model": EMBEDDING_MODEL,
-            "version": EMBEDDING_VERSION,
             "dimension": 2560,
             "connected": details.get("connected", True),
         }
@@ -150,7 +148,6 @@ async def _embedding_status() -> dict:
             "provider": EMBEDDING_PROVIDER,
             "device": EMBEDDING_DEVICE,
             "model": EMBEDDING_MODEL,
-            "version": EMBEDDING_VERSION,
             "dimension": 2560,
             "connected": False,
         }
@@ -203,7 +200,7 @@ async def dependencies():
         llm_tasks[name] = {
             **checked[key],
             "reasoning_effort": settings.reasoning_effort,
-            "think_enabled": settings.think_enabled if settings.provider in {"ollama", "llamacpp"} else None,
+            "think_enabled": settings.think_enabled if settings.provider == "ollama" else None,
         }
     llm = llm_tasks["answer"]
     routing_llm = llm_tasks["tool_selection"]

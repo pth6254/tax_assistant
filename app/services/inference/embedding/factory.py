@@ -11,6 +11,6 @@ def create_embedding_provider(
 ) -> EmbeddingProvider:
     if provider == "ollama":
         return OllamaEmbeddingProvider(base_url, model, timeout)
-    if provider in {"llamacpp", "openai", "openai-compatible"}:
+    if provider in {"openai", "openai-compatible"}:
         return OpenAICompatibleEmbeddingProvider(base_url, model, timeout)
     raise ValueError(f"Unsupported embedding provider: {provider}")

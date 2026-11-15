@@ -20,7 +20,7 @@ def create_llm_provider(
             base_url=base_url, model=model, num_ctx=num_ctx,
             keep_alive=keep_alive, thinking=thinking, timeout=timeout,
         )
-    if provider in {"llamacpp", "openai", "openai-compatible", "openrouter"}:
+    if provider in {"openai", "openai-compatible", "openrouter"}:
         if provider == "openrouter" and not api_key:
             raise ValueError("OPENROUTER_API_KEY is required when LLM_PROVIDER=openrouter")
         if provider == "openai" and not api_key:

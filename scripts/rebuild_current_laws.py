@@ -21,7 +21,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 os.environ.setdefault("LANGSMITH_TRACING", "false")
 
 from app.database import close_pool, get_pool  # noqa: E402
-from app.services.embedding_service import close_http_client, embed_texts_for_storage  # noqa: E402
+from app.services.embedding_service import close_http_client, embed_texts  # noqa: E402
 from app.services.law.archive_sync import rebuild_plan  # noqa: E402
 from app.services.law.index_repair import SOURCE_FIELDS, apply_repair, prepare_repair, snapshot_row  # noqa: E402
 
@@ -116,7 +116,7 @@ async def apply(pool, folder: Path):
         before = dict(row)
         candidate = {"before": before, "after": before, "snapshot_source_id": item["snapshot_source_id"],
                      "kind": "insert_in_force"}
-        prepared = await prepare_repair(candidate, embed_texts_for_storage, plan["run_id"])
+        prepared = await prepare_repair(candidate, embed_texts, plan["run_id"])
         async with pool.acquire() as conn:
             await apply_repair(conn, prepared, lambda backup: None)
         inserted.append(before["id"])

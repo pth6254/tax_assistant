@@ -49,7 +49,7 @@ async def source_snapshot(stages):
         law = await pool.fetchrow('''
         SELECT count(*) AS rows,
         md5(string_agg(md5(concat_ws('|',id,law_name,article_no,article_title,article_text,
-            law_type,tax_type,effective_date,amendment_date,is_current,embedding::text,embedding_v2::text)), '' ORDER BY id)) AS fingerprint
+            law_type,tax_type,effective_date,amendment_date,is_current,embedding::text)), '' ORDER BY id)) AS fingerprint
         FROM law_articles
         ''')
         result['laws'] = dict(law)
@@ -95,7 +95,7 @@ async def collect(dataset, *, mode='offline', split='dev', include_draft=False, 
             import config
             metadata['runtime'] = {key: getattr(config, key) for key in (
                 'LLM_PROVIDER', 'CHAT_MODEL', 'EMBEDDING_PROVIDER', 'EMBEDDING_MODEL',
-                'EMBEDDING_VERSION', 'TOP_K', 'SIMILARITY_THRESHOLD', 'GRAPH_TIMEOUT_SEC', 'OLLAMA_NUM_CTX')}
+                'TOP_K', 'SIMILARITY_THRESHOLD', 'GRAPH_TIMEOUT_SEC', 'OLLAMA_NUM_CTX')}
             metadata['source_before'] = await source_snapshot({c.stage for c in cases})
         user_id = str(uuid.uuid4())
         for repeat in range(1, repeats+1):

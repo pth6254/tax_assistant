@@ -95,8 +95,8 @@ async def test_a_reupload_replaces_the_owners_chunks_file_and_review_in_one_tran
                                   blocks=(DocumentBlock(text=text, page=1),))
     monkeypatch.setattr(upload_service, "extract_document", lambda data, name: extracted)
     monkeypatch.setattr(upload_service, "classify_document", AsyncMock(return_value={"category": "기타", "law_name": "공통"}))
-    monkeypatch.setattr(upload_service, "embed_texts_for_storage",
-                        AsyncMock(side_effect=lambda chunks: ([[0.1] * 3 for _ in chunks], [])))
+    monkeypatch.setattr(upload_service, "embed_texts",
+                        AsyncMock(side_effect=lambda chunks: [[0.1] * 3 for _ in chunks]))
     result = await upload_service.process_upload(b"%PDF data", "계약서.pdf", USER, "a@example.com")
     assert result["status"] == "ok" and result["chunks_stored"] >= 1
     kinds = [call[0] for call in conn.conn.calls]
@@ -106,7 +106,7 @@ async def test_a_reupload_replaces_the_owners_chunks_file_and_review_in_one_tran
     assert conn.conn.calls[1][2] == ("계약서.pdf", owner)          # old chunks of this owner only
     assert conn.conn.calls[3][2][0] == owner and conn.conn.calls[4][2] == (owner, "계약서.pdf")
     stored = conn.conn.calls[2][2][0]
-    assert stored[4] == owner and stored[3]["source"] == "계약서.pdf"
+    assert stored[3] == owner and stored[2]["source"] == "계약서.pdf"
 
 
 @pytest.mark.asyncio

@@ -108,7 +108,6 @@ bash ops/up.sh backend frontend
 ```
 
 - 스크립트는 Windows Ollama 주소·필수 임베딩/로컬 작업 모델을 검사한다. GraphRAG 사용 설정이면 Neo4j를 먼저 준비하고 Compose를 실행한다. 생성 provider는 현재 설정을 따른다.
-- `dev/docker-up-llamacpp-wsl.sh`는 명시적으로 llama.cpp를 시험할 때만 사용한다. 기본 서비스 실행에 overlay를 적용하지 않는다.
 - 웹은 `http://localhost:3001`, 백엔드는 `http://127.0.0.1:8001`이다. `/api/health/ready`는 DB 준비 상태, `/api/health/dependencies`는 LLM·임베딩·Graph 상태를 구분한다.
 - 백엔드 구현 변경의 전체 테스트는 최신 이미지에서 실행한다. WSL 가상환경(`venv-wsl`)에서도 `requirements.txt`가 설치돼 있으면 같은 테스트가 통과한다(한국어 형태소 분석기 `kiwipiepy`가 없으면 BM25 테스트가 실패한다). 문서만 바꾼 작업은 링크·명령·코드 대조와 diff 검사를 하고 검증 범위를 보고한다.
 

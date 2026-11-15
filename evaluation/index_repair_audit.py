@@ -36,7 +36,7 @@ async def main():
                     meta = unit['index_metadata']
                     if meta['source_hash'] != row['content_hash'] or meta['input_hash'] != digest(content):
                         errors.append([row['id'], 'clause_lineage'])
-                    for col, version in (('embedding', 'v1'), ('embedding_v2', 'v2')):
+                    for col, version in (('embedding', 'v1'),):
                         if unit[col] is not None:
                             validate_vectors([unit[col]], 1)
                             if version not in meta or meta[version]['input_hash'] != digest(content):

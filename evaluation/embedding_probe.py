@@ -64,7 +64,7 @@ async def vector_ranking(pool, query):
     from app.services.embedding_service import embed_texts
     from app.services.search.hybrid_search_service import _embedding_queries
     vector = (await embed_texts(_embedding_queries([query])))[0]
-    column = "embedding_v2" if config.EMBEDDING_VERSION == "v2" else "embedding"
+    column = "embedding"
     async with pool.acquire() as conn:
         rows = await conn.fetch(_VECTOR_SQL.format(col=column), vector, CANDIDATES, DEPTH)
     return [(r["law_name"], r["article_no"]) for r in rows]
@@ -264,7 +264,7 @@ async def main():
     meta = {"mode": args.mode,
             "embedding": (f"swapped:{args.vectors} threshold={swap.threshold}" if swap
                           else f"{config.EMBEDDING_PROVIDER}:{config.EMBEDDING_MODEL}"),
-            "column": "embedding_v2" if config.EMBEDDING_VERSION == "v2" else "embedding",
+            "column": "embedding",
             "cases": len(rows), "started": started, "dataset": args.dataset, "search_fallbacks": len(fallbacks)}
     summary = summarize(rows)
     output = Path(args.output)

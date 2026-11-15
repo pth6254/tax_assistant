@@ -23,7 +23,7 @@ class OpenAICompatibleLLMProvider:
     name = "openai-compatible"
 
     def __init__(self, base_url: str, api_key: str, model: str, timeout: float, thinking: bool,
-                 provider: str = "llamacpp", reasoning_effort: str | None = None):
+                 provider: str = "openai-compatible", reasoning_effort: str | None = None):
         self.model = model
         self.thinking = thinking
         self.provider = provider
@@ -52,8 +52,6 @@ class OpenAICompatibleLLMProvider:
             payload["reasoning_effort"] = "minimal"
         else:
             payload["temperature"] = temperature
-        if self.provider == "llamacpp":
-            payload["chat_template_kwargs"] = {"enable_thinking": self.thinking}
         if self.provider in {"openrouter", "openai", "openai-compatible"}:
             max_tokens = min(max_tokens, LLM_REMOTE_MAX_TOKENS) if max_tokens >= 0 else LLM_REMOTE_MAX_TOKENS
         if max_tokens >= 0:

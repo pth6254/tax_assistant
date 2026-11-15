@@ -28,14 +28,13 @@ async def reset_provider():
 
 
 @pytest.mark.asyncio
-async def test_llamacpp_chat_uses_openai_compatible_endpoint(monkeypatch):
+async def test_openai_compatible_chat_uses_chat_completions_endpoint(monkeypatch):
     async def handler(request: httpx.Request) -> httpx.Response:
         assert request.url.path == "/v1/chat/completions"
         assert request.headers["authorization"] == "Bearer test-key"
         payload = json.loads(request.content)
         assert payload["model"] == llm_client.LLM_TASK_SETTINGS["answer"].model
         assert payload["max_tokens"] == 42
-        assert payload["chat_template_kwargs"] == {"enable_thinking": llm_client.LLM_TASK_SETTINGS["answer"].think_enabled}
         return httpx.Response(
             200,
             json={"choices": [{"message": {"content": "테스트 답변"}}]},
@@ -46,7 +45,7 @@ async def test_llamacpp_chat_uses_openai_compatible_endpoint(monkeypatch):
         headers={"Authorization": "Bearer test-key"},
         transport=httpx.MockTransport(handler),
     )
-    set_task(monkeypatch, "answer", provider="llamacpp", base_url="http://llama-chat:8080/v1", api_key="test-key")
+    set_task(monkeypatch, "answer", provider="openai-compatible", base_url="http://llama-chat:8080/v1", api_key="test-key")
     monkeypatch.setattr(httpx, "AsyncClient", lambda **kwargs: client)
 
     result = await llm_client.call_llm(
@@ -58,7 +57,7 @@ async def test_llamacpp_chat_uses_openai_compatible_endpoint(monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_llamacpp_chat_reuses_openai_compatible_endpoint(monkeypatch):
+async def test_openai_compatible_chat_reuses_its_client(monkeypatch):
     async def handler(request: httpx.Request) -> httpx.Response:
         assert request.url.path == "/v1/chat/completions"
         return httpx.Response(200, json={"choices": [{"message": {"content": "ok"}}]})
@@ -67,7 +66,7 @@ async def test_llamacpp_chat_reuses_openai_compatible_endpoint(monkeypatch):
         base_url="http://llama-chat:8080/v1/",
         transport=httpx.MockTransport(handler),
     )
-    set_task(monkeypatch, "answer", provider="llamacpp", base_url="http://llama-chat:8080/v1")
+    set_task(monkeypatch, "answer", provider="openai-compatible", base_url="http://llama-chat:8080/v1")
     monkeypatch.setattr(httpx, "AsyncClient", lambda **kwargs: client)
 
     assert await llm_client.call_llm([{"role": "user", "content": "질문"}]) == "ok"
@@ -76,7 +75,7 @@ async def test_llamacpp_chat_reuses_openai_compatible_endpoint(monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_llamacpp_structured_output_sends_json_schema(monkeypatch):
+async def test_openai_compatible_structured_output_sends_json_schema(monkeypatch):
     schema = {
         "type": "object",
         "properties": {"answer": {"type": "string"}},
@@ -96,7 +95,7 @@ async def test_llamacpp_structured_output_sends_json_schema(monkeypatch):
         base_url="http://llama-chat:8080/v1/",
         transport=httpx.MockTransport(handler),
     )
-    set_task(monkeypatch, "answer", provider="llamacpp", base_url="http://llama-chat:8080/v1")
+    set_task(monkeypatch, "answer", provider="openai-compatible", base_url="http://llama-chat:8080/v1")
     monkeypatch.setattr(httpx, "AsyncClient", lambda **kwargs: client)
 
     result = await llm_client.call_llm_structured([], schema)
@@ -106,7 +105,7 @@ async def test_llamacpp_structured_output_sends_json_schema(monkeypatch):
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("provider_name", ["ollama", "llamacpp", "openrouter"])
+@pytest.mark.parametrize("provider_name", ["ollama", "openai-compatible", "openrouter"])
 async def test_facade_selects_endpoint_reuses_provider_and_closes(monkeypatch, provider_name):
     provider = Mock()
     provider.complete = AsyncMock(return_value="ok")

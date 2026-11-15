@@ -18,7 +18,7 @@ TAX_LAWS = {'소득세법', '법인세법', '부가가치세법', '상속세 및
 
 
 async def main():
-    col = 'embedding_v2' if config.EMBEDDING_VERSION == 'v2' else 'embedding'
+    col = 'embedding'
     pool = await get_pool()
     try:
         article = await pool.fetchrow(f'''SELECT COUNT(*) AS total,
@@ -58,8 +58,7 @@ async def main():
                 'requires': ['duplicate row review', 'scoped backup', 'approved retrieval labels',
                              'vector and clause reindex', 'graph hash refresh'],
                 'articles': manifest}, ensure_ascii=False, indent=2), encoding='utf-8')
-        print(json.dumps({'active_embedding': config.EMBEDDING_VERSION,
-            'current_articles': article['total'], 'articles_missing_active_vector': article['missing_vectors'],
+        print(json.dumps({'current_articles': article['total'], 'articles_missing_active_vector': article['missing_vectors'],
             'current_clauses': clause['total'], 'clauses_missing_active_vector': clause['missing_vectors'],
             'long_articles': len(long_rows),
             'split_eligible_without_clauses': sum(r['clauses'] == 0 and should_split(r['article_text'])

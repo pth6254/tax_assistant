@@ -3,6 +3,18 @@
 이 문서는 **상태와 검증 수치의 원본**이다. 모든 수치는 기록된 날짜와 범위에 한정하며, 다른 문서에 복사하지 않고 링크한다.
 다음 작업은 [HANDOFF.md](HANDOFF.md), 설계 이유는 [DECISIONS.md](DECISIONS.md)에 있다.
 
+## 쓰지 않는 실험 코드 제거(llama.cpp·embedding_v2·판례 파일럿) — 2026-11-15
+
+- **지움**: `docker-compose.llamacpp.yml`, `dev/docker-up-llamacpp-wsl.sh`, `scripts/backfill_embeddings_v2.py`·`compare_embedding_providers.py`,
+  설정 `EMBEDDING_VERSION`·`EMBEDDING_DUAL_WRITE`·`EMBEDDING_V1_*`·`EMBEDDING_V2_*`, provider 이름 `llamacpp`(OpenAI 호환 서버는 `openai-compatible`로 계속 지원),
+  `evaluation/history_retrieval_pilot.py`·`precedent_pilot.py`·`precedent_review.py`·`precedents.py`와 테스트 2개.
+  DB의 `embedding_v2` 열과 HNSW 색인 3개는 Alembic `20261115_0026`으로 지웠다(적용 직전 세 표 모두 값 0건, `law_articles` 색인 28MB).
+- **바뀌지 않게 지킨 것**: 벡터 기록(`index_metadata`의 `v1` 항목)과 과거 법령 색인의 모델 키 문자열은 이전과 같다(재색인 판정·색인 상태가 그대로).
+- **검증(2026-11-15 · 이 PC · 유료 호출 없음)**: 백엔드 1,617 passed, 2 skipped(지운 파일럿 테스트만큼 감소). 재배포 뒤 마이그레이션 적용, ready, 의존성 상태 정상,
+  조문 검색 평가셋 167문항 상위 1·5·10 0.491·0.832·0.892(지우기 전과 같음), 벡터 동일성 검사 통과.
+- **남긴 것**: `db/`(Alembic 최초 마이그레이션 `20260719_0001`이 빈 DB에 `db/init.sql`·`db/migrations/*.sql`을 실행하므로 필요),
+  `orphan_backup_documents` 표(10-12 소유자 외래 키 마이그레이션의 보관 표, 같은 열 구조라 `embedding_v2` 열이 남아 있음).
+
 ## 다른 OS로 옮기기 실측 — 2026-11-15
 
 - **방법**: 이 PC에서 실제 `ops/export.sh`(6분, 5.5GB: DB 3.5GB·그래프 2.4GB, Neo4j 정지 약 1분) → 이 PC 안의 별도 Docker 데몬(docker:dind, Alpine

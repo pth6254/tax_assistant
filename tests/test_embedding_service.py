@@ -24,7 +24,7 @@ async def test_ollama_embedding_keeps_the_model_loaded_for_a_set_time_not_foreve
 
 
 @pytest.mark.asyncio
-async def test_llamacpp_embedding_uses_openai_compatible_endpoint():
+async def test_openai_compatible_embedding_uses_embeddings_endpoint():
     async def handler(request: httpx.Request) -> httpx.Response:
         assert request.url.path == "/v1/embeddings"
         payload = json.loads(request.content)
@@ -39,7 +39,7 @@ async def test_llamacpp_embedding_uses_openai_compatible_endpoint():
         )
 
     provider = create_embedding_provider(
-        "llamacpp", "http://llama-embedding:8080/v1", "qwen3-embedding:4b-gguf", 10
+        "openai-compatible", "http://llama-embedding:8080/v1", "qwen3-embedding:4b-gguf", 10
     )
     provider._client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
     assert await provider.embed(["소득세법"]) == [[0.1, 0.2]]

@@ -293,7 +293,7 @@ async def run(root, output, *, limit=0, split='all', case_types=(), taxes=(), ti
         output.mkdir(parents=True, exist_ok=False)
     metadata = code_metadata()
     runtime = {key: getattr(config, key) for key in (
-        'LLM_PROVIDER', 'CHAT_MODEL', 'EMBEDDING_PROVIDER', 'EMBEDDING_MODEL', 'EMBEDDING_VERSION',
+        'LLM_PROVIDER', 'CHAT_MODEL', 'EMBEDDING_PROVIDER', 'EMBEDDING_MODEL',
         'TOP_K', 'SIMILARITY_THRESHOLD', 'GRAPH_RAG_ENABLED', 'HISTORY_GRAPH_RAG_ENABLED',
         'SEARCH_LEXICAL_BACKEND', 'SEARCH_FUZZY_ENABLED', 'SEARCH_REGEX_ENABLED', 'SEARCH_MMR_ENABLED')}
     runtime['tasks'] = {key: {'provider': value.provider, 'model': value.model}

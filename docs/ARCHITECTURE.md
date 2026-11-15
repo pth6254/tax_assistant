@@ -22,7 +22,7 @@ graph TD
     D -->|추적·평가·검수| T[LangSmith]
     D -->|선택형 보충| W[Tavily Search]
     D -->|국가법령정보 API| L[법령정보 Open API<br/>law + expc]
-    D -.->|명시적 로컬 실험| P[Ollama 생성 / llama.cpp overlay]
+    D -.->|명시적 로컬 실험| P[Ollama 생성]
 
     F --> F1[documents<br/>사용자별 다중 형식 문서 벡터]
     F --> F2[law_articles<br/>법령 조문 + 유권해석 벡터]
@@ -162,7 +162,7 @@ PDF·DOCX·HWPX·PPTX·HTML 업로드
 | LLM·계획·Judge | OpenRouter `openai/gpt-6-luna`, 9개 작업별 설정 |
 | 임베딩 | Ollama qwen3-embedding:4b (2560차원, 로컬) |
 | 검색 | Kiwi BM25, pgvector, Neo4j GraphRAG, Fuzzy·Regex·MMR |
-| 선택형 로컬 서빙 | Ollama 생성·llama.cpp overlay; 별도 임베딩 v2 실험 |
+| 선택형 로컬 서빙 | Ollama 생성(작업별 설정) |
 | 운영 평가 | LangSmith 추적·실험·검수, 독립 평가 CLI |
 | 웹검색 | Tavily Search API |
 | 법령 API | 국가법령정보 Open API |
@@ -188,8 +188,7 @@ tax-assistant/
 │
 ├── dev/                         # 개발 전용
 │   ├── probe_*.py               # 실제 서비스 경로 진단
-│   ├── install-git-hooks.sh     # 커밋 전 비밀값 검사 훅
-│   └── docker-up-llamacpp-wsl.sh # 선택형 llama.cpp GPU overlay 실험
+│   └── install-git-hooks.sh     # 커밋 전 비밀값 검사 훅
 │
 ├── AGENTS.md                     # Codex 및 공통 AI 작업 진입 지침
 ├── CLAUDE.md                     # Claude Code 작업 진입 지침
@@ -251,7 +250,7 @@ tax-assistant/
     │   ├── chat_service.py       # 채팅 한 턴(_answer_turn): 과거 법령·도구·근거 답변, 스트리밍·저장
     │   ├── citation_guard.py     # 답변 인용·계산 수치 검증 후처리
     │   ├── embedding_service.py  # Ollama 임베딩 API와 HTTP 클라이언트 생명주기
-    │   ├── llm_client.py         # OpenRouter·Ollama·llama.cpp provider 중립 어댑터
+    │   ├── llm_client.py         # OpenRouter·Ollama·OpenAI 호환 provider 중립 어댑터
     │   ├── question_planning.py / reliable_workflow.py # 쟁점 계획·검색·도구 조정
     │   ├── issue_coverage.py     # 쟁점별 근거 충족 검사·부족 요건
     │   ├── evidence.py / claim_verification.py # 출처 보존, 쟁점별 주장 생성·Judge·보완 라운드
@@ -402,7 +401,7 @@ planning/retrieving/generating/checking 진행 상태와 공개 검사 후 본�
 
 ### LLM provider 추상화 (HTTP 어댑터)
 
-`chat_service.py`는 특정 추론 서버의 요청 스키마를 직접 알지 못합니다. `app/services/llm_client.py`가 OpenRouter·Ollama·llama.cpp 어댑터를 감싸 `call_llm()`/`stream_llm()`/`call_llm_structured()`라는 provider 중립 인터페이스를 노출합니다. 현재 생성·계획·Judge는 OpenRouter를 사용합니다.
+`chat_service.py`는 특정 추론 서버의 요청 스키마를 직접 알지 못합니다. `app/services/llm_client.py`가 OpenRouter·Ollama·OpenAI 호환 어댑터를 감싸 `call_llm()`/`stream_llm()`/`call_llm_structured()`라는 provider 중립 인터페이스를 노출합니다. 현재 생성·계획·Judge는 OpenRouter를 사용합니다.
 `inference/llm/base.py`의 `LLMProvider` 규약을 Ollama HTTP 어댑터와 OpenAI 호환 어댑터가 구현합니다. Ollama도 `ChatOllama` 없이 `httpx`로 `/api/chat`을 호출합니다. `num_ctx`/`num_predict`는 `options` 안에, `think`/`keep_alive`는 요청 최상위에 배치하며 테스트로 검증합니다.
 일반 답변·JSON Schema 요청·NDJSON 스트리밍을 지원하고, thinking 필드는 사용자 답변에서 제외합니다. `LLM_TIMEOUT_SEC`를 적용하고 종료 시 HTTP 연결을 닫습니다. 새 provider는 어댑터와 factory에 추가하며 RAG·계산기·citation_guard 호출부는 유지합니다.
 

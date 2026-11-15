@@ -18,19 +18,12 @@ def validate_vectors(vectors, expected):
             raise ValueError('invalid_embedding_vector')
 
 
-def vector_metadata(source_text, input_text, *, v1=True, v2=False, source_id='', run_id=''):
+def vector_metadata(source_text, input_text, *, source_id='', run_id=''):
     result = {'source_hash': digest(source_text), 'index_version': INDEX_VERSION,
               'input_hash': digest(input_text)}
-    for version, written in (('v1', v1), ('v2', v2)):
-        if not written:
-            continue
-        dual = config.EMBEDDING_DUAL_WRITE
-        result[version] = {
-            'provider': getattr(config, f'EMBEDDING_{version.upper()}_PROVIDER') if dual else config.EMBEDDING_PROVIDER,
-            'model': getattr(config, f'EMBEDDING_{version.upper()}_MODEL') if dual else config.EMBEDDING_MODEL,
-            'dimension': config.EMBED_DIM,
-            'input_hash': digest(input_text),
-        }
+    # The vector record keeps the 'v1' key every stored record already has (audits read it).
+    result['v1'] = {'provider': config.EMBEDDING_PROVIDER, 'model': config.EMBEDDING_MODEL,
+                    'dimension': config.EMBED_DIM, 'input_hash': digest(input_text)}
     if source_id:
         result['snapshot_source_id'] = source_id
     if run_id:

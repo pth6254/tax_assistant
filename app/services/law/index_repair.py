@@ -67,7 +67,6 @@ class PreparedRepair:
     before: dict
     after: dict
     embedding: object
-    embedding_v2: object
     metadata: dict
     clauses: list
 
@@ -79,18 +78,15 @@ async def prepare_repair(candidate, embedder, run_id):
     clauses = split_into_clauses(article.article_text) if should_split(article.article_text) else []
     inputs += [build_clause_embed_text(article.law_name, article.article_no, article.article_title,
                                       article.article_text, c.text) for c in clauses]
-    v1, v2 = await embedder(inputs)
-    if v1 is None and v2 is None:
+    vectors = await embedder(inputs)
+    if not vectors:
         raise ValueError('no_embedding_vectors')
-    validate_vectors(v1, len(inputs))
-    validate_vectors(v2, len(inputs))
-    metadata = [vector_metadata(article.article_text, text, v1=v1 is not None, v2=v2 is not None,
+    validate_vectors(vectors, len(inputs))
+    metadata = [vector_metadata(article.article_text, text,
                                source_id=candidate['snapshot_source_id'], run_id=run_id) for text in inputs]
-    prepared_clauses = [(before['id'], clause.label, clause.text,
-                         v1[i] if v1 is not None else None, v2[i] if v2 is not None else None, metadata[i])
+    prepared_clauses = [(before['id'], clause.label, clause.text, vectors[i], metadata[i])
                         for i, clause in enumerate(clauses, 1)]
-    return PreparedRepair(before, after, v1[0] if v1 is not None else None,
-                          v2[0] if v2 is not None else None, metadata[0], prepared_clauses)
+    return PreparedRepair(before, after, vectors[0], metadata[0], prepared_clauses)
 
 
 async def apply_repair(conn, prepared, persist_backup):
@@ -104,21 +100,20 @@ async def apply_repair(conn, prepared, persist_backup):
         backup = {'article': snapshot_row(current), 'clauses': [snapshot_row(c) for c in old_clauses]}
         # Durable backup must succeed before the first mutation.
         persist_backup(backup)
-        # NULL the unwritten vector version: a vector of the old text is not reusable.
         # A replacement from a newer official version also moves the version identity with the text.
         await conn.execute('''UPDATE law_articles SET article_title=$2, article_text=$3, content_hash=$4,
-            embedding=$5, embedding_v2=$6, index_metadata=$7, effective_date=$8, amendment_date=$9, source_url=$10,
+            embedding=$5, index_metadata=$6, effective_date=$7, amendment_date=$8, source_url=$9,
             updated_at=NOW() WHERE id=$1''', current['id'],
             prepared.after['article_title'], prepared.after['article_text'], prepared.after['content_hash'],
-            prepared.embedding, prepared.embedding_v2, prepared.metadata,
+            prepared.embedding, prepared.metadata,
             prepared.after.get('effective_date', current['effective_date']),
             prepared.after.get('amendment_date', current['amendment_date']),
             prepared.after.get('source_url', current['source_url']))
         await conn.execute('DELETE FROM law_article_clauses WHERE article_id=$1', current['id'])
         if prepared.clauses:
             await conn.executemany('''INSERT INTO law_article_clauses
-                (article_id, clause_label, clause_text, embedding, embedding_v2, index_metadata)
-                VALUES ($1,$2,$3,$4,$5,$6)''', prepared.clauses)
+                (article_id, clause_label, clause_text, embedding, index_metadata)
+                VALUES ($1,$2,$3,$4,$5)''', prepared.clauses)
     return backup
 
 
@@ -131,14 +126,14 @@ async def restore_backup(conn, backup, expected_hash, run_id):
                 or current['index_metadata'].get('repair_run_id') != run_id):
             raise ValueError('rollback_parent_changed')
         await conn.execute('''UPDATE law_articles SET article_title=$2, article_text=$3, content_hash=$4,
-            embedding=$5, embedding_v2=$6, index_metadata=$7, effective_date=$8, amendment_date=$9, source_url=$10,
+            embedding=$5, index_metadata=$6, effective_date=$7, amendment_date=$8, source_url=$9,
             updated_at=NOW() WHERE id=$1''', old['id'], old['article_title'],
-            old['article_text'], old['content_hash'], old['embedding'], old['embedding_v2'], old['index_metadata'],
+            old['article_text'], old['content_hash'], old['embedding'], old['index_metadata'],
             old['effective_date'], old['amendment_date'], old['source_url'])
         await conn.execute('DELETE FROM law_article_clauses WHERE article_id=$1', old['id'])
         if backup['clauses']:
             await conn.executemany('''INSERT INTO law_article_clauses
-                (id, article_id, clause_label, clause_text, embedding, embedding_v2, index_metadata)
-                VALUES ($1,$2,$3,$4,$5,$6,$7)''',
+                (id, article_id, clause_label, clause_text, embedding, index_metadata)
+                VALUES ($1,$2,$3,$4,$5,$6)''',
                 [(c['id'], c['article_id'], c['clause_label'], c['clause_text'], c['embedding'],
-                  c['embedding_v2'], c['index_metadata']) for c in backup['clauses']])
+                  c['index_metadata']) for c in backup['clauses']])

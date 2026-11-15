@@ -80,12 +80,12 @@ async def vector_sample(conn, size: int) -> dict:
     vector was made from another text even when its record says otherwise (needs the embedding server)."""
     import random
     import numpy as np
-    from app.services.embedding_service import close_http_client, embed_texts_for_version
+    from app.services.embedding_service import close_http_client, embed_texts
     from app.services.law.vector_provenance import ARTICLES, article_input
     rows = random.Random(7).sample([dict(r) for r in await conn.fetch(ARTICLES)], size)
     fresh = []
     for start in range(0, size, 16):
-        fresh += await embed_texts_for_version([article_input(r) for r in rows[start:start + 16]], "v1")
+        fresh += await embed_texts([article_input(r) for r in rows[start:start + 16]])
     stored = {r["id"]: r["embedding"] for r in await conn.fetch(
         "SELECT id, embedding FROM law_articles WHERE id = ANY($1::bigint[])", [r["id"] for r in rows])}
     sims = np.array([float(np.dot(stored[r["id"]], v) / (np.linalg.norm(stored[r["id"]]) * np.linalg.norm(v)))

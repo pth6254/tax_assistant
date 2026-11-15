@@ -9,10 +9,9 @@ import uuid as _uuid
 from fastapi import HTTPException
 
 from app.database import get_pool
-from config import EMBEDDING_VERSION
 from app.services.document.structured_chunker import chunk_document
 from app.services.document.extractors import extract_document, ExtractionError, OCRUnavailable
-from app.services.embedding_service import embed_texts_for_storage
+from app.services.embedding_service import embed_texts
 from app.services.llm_client import call_llm
 
 logger = logging.getLogger(__name__)
@@ -138,15 +137,10 @@ async def process_upload(
     # 4. 임베딩 (100개 배치)
     t1 = time.perf_counter()
     embeddings: list[list[float]] = []
-    embeddings_v2: list[list[float]] = []
     for i in range(0, len(chunks), 100):
         batch_end = min(i + 100, len(chunks))
         logger.info("[UPLOAD] 임베딩 중 %d~%d / %d ...", i + 1, batch_end, len(chunks))
-        batch_v1, batch_v2 = await embed_texts_for_storage(chunks[i:batch_end])
-        if batch_v1:
-            embeddings.extend(batch_v1)
-        if batch_v2:
-            embeddings_v2.extend(batch_v2)
+        embeddings.extend(await embed_texts(chunks[i:batch_end]))
     logger.info("[UPLOAD] 임베딩 완료 (%.1fs)", time.perf_counter() - t1)
 
     # 5. DB 저장
@@ -166,13 +160,12 @@ async def process_upload(
                 )
                 logger.info("[UPLOAD] 기존 청크 %d개 삭제 (덮어쓰기)", deleted)
             await conn.executemany(
-                "INSERT INTO documents (content, embedding, embedding_v2, metadata, user_id) "
-                "VALUES ($1, $2, $3, $4, $5)",
+                "INSERT INTO documents (content, embedding, metadata, user_id) "
+                "VALUES ($1, $2, $3, $4)",
                 [
                     (
                         chunk,
-                        embeddings[idx] if embeddings else None,
-                        embeddings_v2[idx] if embeddings_v2 else None,
+                        embeddings[idx],
                         {**metadata_base, **structured_chunks[idx].metadata, "chunk_index": idx},
                         uid,
                     )
@@ -201,8 +194,7 @@ async def process_upload(
 async def list_documents(user_id: str) -> list[dict]:
     """사용자가 업로드한 파일 목록을 파일 단위로 반환한다 (청크 단위 아님)."""
     uid = _uuid.UUID(user_id)
-    # SQL identifier is selected from a fixed allowlist, never user input.
-    vector_column = "embedding_v2" if EMBEDDING_VERSION == "v2" else "embedding"
+    vector_column = "embedding"
     pool = await get_pool()
     async with pool.acquire() as conn:
         rows = await conn.fetch(

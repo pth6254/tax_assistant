@@ -25,7 +25,7 @@ os.environ.setdefault("LANGSMITH_TRACING", "false")
 import numpy as np  # noqa: E402
 
 from app.database import close_pool, get_pool  # noqa: E402
-from app.services.embedding_service import close_http_client, embed_texts_for_version  # noqa: E402
+from app.services.embedding_service import close_http_client, embed_texts  # noqa: E402
 from app.services.law.index_metadata import vector_metadata  # noqa: E402
 from app.services.law.vector_provenance import stale_rows  # noqa: E402
 
@@ -49,7 +49,7 @@ async def apply(pool, folder: Path):
     for table, items in (("law_articles", articles), ("law_article_clauses", clauses)):
         for start in range(0, len(items), BATCH):
             batch = items[start:start + BATCH]
-            vectors = await embed_texts_for_version([text for _, text in batch], "v1")
+            vectors = await embed_texts([text for _, text in batch])
             async with pool.acquire() as conn:
                 old = {r["id"]: r for r in await conn.fetch(
                     f"SELECT id, embedding, index_metadata FROM {table} WHERE id = ANY($1::bigint[])",
@@ -62,7 +62,7 @@ async def apply(pool, folder: Path):
                                               "index_metadata": before["index_metadata"]}, default=str) + "\n")
                 async with conn.transaction():
                     for (row, text), vector in zip(batch, vectors):
-                        record = vector_metadata(row["article_text"], text, v1=True)
+                        record = vector_metadata(row["article_text"], text)
                         if table == "law_articles":
                             status = await conn.execute(
                                 "UPDATE law_articles SET embedding=$2, index_metadata=$3 WHERE id=$1 AND content_hash=$4",

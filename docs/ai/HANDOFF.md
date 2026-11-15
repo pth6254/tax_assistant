@@ -111,3 +111,8 @@
   FEATURES·국제세무 파일럿 기록·KG_RELATION_REVIEW에 지운 날짜와 다시 만드는 명령을 적었다.
 - 남김: `evaluation/runs/`(현재 수치의 근거, 약 2MB, 유료 결과 포함), `backups/` 최신 백업 1개, 다른 프로젝트와 함께 쓰는 Docker 이미지·볼륨·빌드 캐시
   (빌드 캐시는 데몬이 15GB에서 자동 정리, 지금 1.9GB), WSL의 pip·uv·playwright 캐시.
+
+## 2026-11-15 쓰지 않는 실험 코드 제거
+
+- llama.cpp overlay·`embedding_v2` 경로·판례 파일럿을 지우고 빈 `embedding_v2` 열을 Alembic `20261115_0026`으로 지웠다(목록과 검증은 CURRENT_STATUS 같은 날 절).
+  새 서버에 옮길 때는 백엔드가 시작하면서 이 마이그레이션을 자동 적용한다. `db/`는 최초 마이그레이션이 쓰므로 남겼다.

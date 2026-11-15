@@ -15,14 +15,14 @@ DATABASE_URL: str = os.getenv(
     "postgresql://postgres:postgres@localhost:5432/tax_db",
 )
 
-# ── 생성 LLM (Ollama, llama.cpp 또는 OpenRouter) ───────────────
+# ── 생성 LLM (Ollama, OpenRouter 또는 OpenAI 호환 서버) ───────────────
 LLM_PROVIDER: str = os.getenv("LLM_PROVIDER", "ollama").lower()
 LLM_BASE_URL: str = os.getenv(
     "LLM_BASE_URL",
     "https://openrouter.ai/api/v1" if LLM_PROVIDER == "openrouter" else
     "https://api.openai.com/v1" if LLM_PROVIDER == "openai" else "http://localhost:8000/v1",
 )
-LLM_API_KEY: str = os.getenv("LLM_API_KEY", "local-llamacpp")
+LLM_API_KEY: str = os.getenv("LLM_API_KEY", "local")
 OPENROUTER_API_KEY: str = os.getenv("OPENROUTER_API_KEY", "")
 OPENAI_API_KEY: str = os.getenv("OPENAI_API_KEY", "")
 LLM_TIMEOUT_SEC: float = float(os.getenv("LLM_TIMEOUT_SEC", "180"))
@@ -69,7 +69,7 @@ class LLMTaskSettings:
 def _task_settings(name: str) -> LLMTaskSettings:
     prefix = f"LLM_TASK_{name.upper()}_"
     provider = os.getenv(prefix + "PROVIDER", LLM_PROVIDER).lower()
-    if provider not in {"ollama", "llamacpp", "openai", "openai-compatible", "openrouter"}:
+    if provider not in {"ollama", "openai", "openai-compatible", "openrouter"}:
         raise ValueError(f"Unsupported {prefix}PROVIDER: {provider}")
     model = os.getenv(prefix + "MODEL", CHAT_MODEL)
     default_url = OLLAMA_BASE_URL if provider == "ollama" else (
@@ -109,14 +109,6 @@ EMBEDDING_BASE_URL: str = os.getenv("EMBEDDING_BASE_URL", OLLAMA_BASE_URL)
 EMBEDDING_MODEL: str = os.getenv("EMBEDDING_MODEL", EMBED_MODEL)
 EMBEDDING_DEVICE: str = os.getenv("EMBEDDING_DEVICE", "auto").lower()
 EMBEDDING_TIMEOUT_SEC: float = float(os.getenv("EMBEDDING_TIMEOUT_SEC", "300"))
-EMBEDDING_VERSION: str = os.getenv("EMBEDDING_VERSION", "v1").lower()
-EMBEDDING_DUAL_WRITE: bool = os.getenv("EMBEDDING_DUAL_WRITE", "false").lower() == "true"
-EMBEDDING_V1_PROVIDER: str = os.getenv("EMBEDDING_V1_PROVIDER", "ollama").lower()
-EMBEDDING_V1_BASE_URL: str = os.getenv("EMBEDDING_V1_BASE_URL", OLLAMA_BASE_URL)
-EMBEDDING_V1_MODEL: str = os.getenv("EMBEDDING_V1_MODEL", EMBED_MODEL)
-EMBEDDING_V2_PROVIDER: str = os.getenv("EMBEDDING_V2_PROVIDER", "llamacpp").lower()
-EMBEDDING_V2_BASE_URL: str = os.getenv("EMBEDDING_V2_BASE_URL", "http://llama_embedding:8080/v1")
-EMBEDDING_V2_MODEL: str = os.getenv("EMBEDDING_V2_MODEL", "qwen3-embedding:4b-gguf")
 THINK_ENABLED: bool  = os.getenv("THINK_ENABLED", "false").lower() == "true"  # 기본 비활성화
 
 # Call sites select a fixed task name; arbitrary request input cannot choose a provider.
@@ -169,7 +161,7 @@ class KGJudgeSettings:
 
 def _kg_judge_settings() -> KGJudgeSettings:
     provider = os.getenv('KG_JUDGE_PROVIDER', LLM_PROVIDER).lower()
-    if provider not in {'ollama', 'llamacpp', 'openai', 'openai-compatible', 'openrouter'}:
+    if provider not in {'ollama', 'openai', 'openai-compatible', 'openrouter'}:
         raise ValueError('Unsupported KG_JUDGE_PROVIDER')
     default_url = (OLLAMA_BASE_URL if provider == 'ollama' else
                    LLM_BASE_URL if provider == LLM_PROVIDER else
@@ -255,15 +247,8 @@ MAX_UPLOAD_MB: int = int(os.getenv("MAX_UPLOAD_MB", "50"))  # 사용자 문서 �
 # qwen3-embedding:4b = 2560차원 → init_db.sql도 함께 수정 필요
 EMBED_DIM: int = 2560
 
-if EMBEDDING_VERSION not in {"v1", "v2"}:
-    raise ValueError("EMBEDDING_VERSION must be either 'v1' or 'v2'")
-for name, value in {
-    "EMBEDDING_PROVIDER": EMBEDDING_PROVIDER,
-    "EMBEDDING_V1_PROVIDER": EMBEDDING_V1_PROVIDER,
-    "EMBEDDING_V2_PROVIDER": EMBEDDING_V2_PROVIDER,
-}.items():
-    if value not in {"ollama", "llamacpp"}:
-        raise ValueError(f"{name} must be either 'ollama' or 'llamacpp'")
+if EMBEDDING_PROVIDER not in {"ollama", "openai-compatible"}:
+    raise ValueError("EMBEDDING_PROVIDER must be either 'ollama' or 'openai-compatible'")
 for name, value in {
     "LLM_DEVICE": LLM_DEVICE,
     "EMBEDDING_DEVICE": EMBEDDING_DEVICE,

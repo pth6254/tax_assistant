@@ -3,7 +3,7 @@
 ## 현행 기준 — 2026-10-04
 
 - 생성·계획·Judge는 OpenRouter `openai/gpt-6-luna`, 임베딩은 Ollama `qwen3-embedding:4b`/v1/2,560차원이다. 코드의 Ollama 기본값과 실제 서비스의 명시적 OpenRouter 설정을 구분한다.
-- 실행·재빌드는 `ops/up.sh backend frontend`를 사용한다(WSL·리눅스·맥 공통). llama.cpp overlay는 선택형 실험이다. 웹 3001/백엔드 8001, 현재 코드의 Alembic head는 `20260930_0010`이다.
+- 실행·재빌드는 `ops/up.sh backend frontend`를 사용한다(WSL·리눅스·맥 공통). 웹 3001/백엔드 8001, 현재 코드의 Alembic head는 `20260930_0010`이다.
 - 공식 현행 쟁점 검색: Regex/Fuzzy → 벡터·BM25 병렬 → 가중 RRF/후보 보존 → 직접 조회/검증된 CITES GraphRAG → MMR → 근거 충족 검사/부족 쟁점 재검색. 업로드·유권해석·과거 법령은 공유 BM25에 포함하지 않는다.
 - 일반 분석은 `QuestionPlan` → `EvidenceRecord` → `AnswerClaim` → 공개 검사/구조화 표시이며, 계산은 전용 계산기 또는 공식 근거 기반 Decimal 산식 경로를 사용한다. 생성 초안은 사용자에게 전송하지 않는다.
 - 전용 Reranker 모델·API·컨테이너는 없다. 후보 풀 확대와 Qwen3-Reranker 시험은 [추가 개선 제안](RAG_IMPROVEMENT_PLAN.md)이다. MMR과 근거 충족 Judge는 구현된 별도 기능이다.
@@ -93,7 +93,7 @@
 
 ## 2026-09-27 호스트 접속 포트
 
-- Docker 공개 접속은 프런트엔드 `localhost:3001`, 백엔드 `127.0.0.1:8001`이다. 컨테이너 내부 백엔드 포트 `8000`과 Nginx의 `backend:8000` 프록시는 유지한다. 선택형 llama.cpp 생성 서버의 호스트 포트는 충돌을 피하도록 `8004`, 내부는 `8080`이다.
+- Docker 공개 접속은 프런트엔드 `localhost:3001`, 백엔드 `127.0.0.1:8001`이다. 컨테이너 내부 백엔드 포트 `8000`과 Nginx의 `backend:8000` 프록시는 유지한다.
 
 ## 2026-09-26 문서 업로드 프런트엔드
 
@@ -168,7 +168,7 @@
 - PostgreSQL·pgvector와 한국어 BM25·검증된 GraphRAG 기반 공식 현행 검색, 사용자별 다중 형식 문서 벡터 검색
 - 법률 → 시행령 → 시행규칙 → 유권해석 → 사용자 문서 순의 근거 우선순위
 - 내부 검색 품질이 부족할 때만 공공기관 중심 웹 검색
-- OpenRouter 생성·계획·Judge와 로컬 Ollama v1 임베딩, 선택형 Ollama/llama.cpp 생성 어댑터
+- OpenRouter 생성·계획·Judge와 로컬 Ollama 임베딩, 선택형 Ollama 생성 어댑터
 - DB 세율표 기반 전용 계산기와 공식 근거를 대조하는 Decimal 참고 산식
 - 질문·도구 입력·근거 충족·주장·인용·금액 검사와 검증된 주장만 표시하는 답변 조립
 - JWT httpOnly 쿠키 인증, 대화 관리, 세무 일정, 다중 형식 사용자 문서 업로드
@@ -188,7 +188,7 @@ React + Nginx
             ├─ chat_service / reliable_workflow: 질문별 실행·SSE
             ├─ question_planning / issue_coverage: 쟁점 계획·근거 충족
             ├─ evidence / claim_verification: 출처 보존·주장 검사·표시
-            ├─ llm_client: Ollama·llama.cpp·OpenRouter 생성 어댑터
+            ├─ llm_client: Ollama·OpenRouter·OpenAI 호환 생성 어댑터
             └─ citation_guard: 생성 결과 검증
         → PostgreSQL + pgvector
         → Ollama v1 임베딩 / OpenRouter 생성·계획·Judge
@@ -209,7 +209,6 @@ React + Nginx
 | `tax_law_history_indexer` | 선택형 history-index 배치: 파생 색인·History* 그래프·중복 제거 임베딩 |
 | Windows Ollama | Qwen3 Embedding 4B v1 임베딩 서빙, 로컬 생성 선택 시 Qwen3.5-9B |
 
-`tax_llama_chat`·`tax_llama_embedding`은 선택형 overlay를 실행할 때만 생성된다. 현행 실행 방법은 이 overlay를 사용하지 않는다.
 
 생성 provider는 `LLMProvider` 규약을 구현하며 Ollama도 `ChatOllama` 없이 직접 HTTP로 연결한다.
 현재 OpenRouter 생성은 유료 `openai/gpt-6-luna`를 선택하며 키와 결제 가능 상태가 필요하다.

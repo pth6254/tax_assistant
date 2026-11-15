@@ -19,7 +19,7 @@ os.environ['LANGCHAIN_TRACING_V2'] = 'false'
 import asyncpg
 
 from app.database import close_pool, get_pool
-from app.services.embedding_service import close_http_client, embed_texts_for_storage
+from app.services.embedding_service import close_http_client, embed_texts
 from app.services.law.index_repair import (
     SOURCE_FIELDS, apply_repair, prepare_repair, repair_candidates, restore_backup,
 )
@@ -119,7 +119,7 @@ async def main(args):
                 if (restored['content_hash'] != item['after']['content_hash']
                         or restored['article_text'] != item['after']['article_text']):
                     raise ValueError('repair_archive_changed')
-            prepared = await prepare_repair(item, embed_texts_for_storage, plan['run_id'])
+            prepared = await prepare_repair(item, embed_texts, plan['run_id'])
             backup_path = path.parent / f'backup-{key}.json'
             def persist(backup):
                 if backup_path.exists():

@@ -33,8 +33,7 @@ class DockerDownScriptTests(unittest.TestCase):
         result, call = self.run_script()
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(call, [str(SCRIPT.parents[1]), "127.0.0.1", "compose",
-                               "-f", "docker-compose.yml", "-f",
-                               "docker-compose.llamacpp.yml",
+                               "-f", "docker-compose.yml",
                                "down", "--timeout", "30"])
 
     def test_dry_run_only_validates_config(self):

@@ -24,7 +24,7 @@ os.environ.setdefault("LANGSMITH_TRACING", "false")
 import numpy as np  # noqa: E402
 
 from app.database import close_pool, get_pool  # noqa: E402
-from app.services.embedding_service import close_http_client, embed_texts_for_version  # noqa: E402
+from app.services.embedding_service import close_http_client, embed_texts  # noqa: E402
 from app.services.law.vector_provenance import ARTICLES, CLAUSES, article_input, clause_input, stale  # noqa: E402
 
 
@@ -64,7 +64,7 @@ async def main():
             groups = {"articles": await sample_rows(conn, ARTICLES, article_input, "law_articles", args.sample, rng),
                       "clauses": await sample_rows(conn, CLAUSES, clause_input, "law_article_clauses", args.sample, rng)}
         for name, items in groups.items():
-            vectors = await embed_texts_for_version([text for text, _ in items], "v1") if items else []
+            vectors = await embed_texts([text for text, _ in items]) if items else []
             report[name] = summary([cosine(old, new) for (_, old), new in zip(items, vectors)], args.min)
     finally:
         await close_http_client()

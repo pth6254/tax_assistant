@@ -132,7 +132,7 @@ async def main(output, case='consulting'):
                   'presentation_input': presentation_input,
                   'runtime': {'openrouter': config.LLM_PROVIDER == 'openrouter',
                               'luna': config.CHAT_MODEL == 'openai/gpt-6-luna',
-                              'ollama_embedding': config.EMBEDDING_V1_PROVIDER == 'ollama'}}
+                              'ollama_embedding': config.EMBEDDING_PROVIDER == 'ollama'}}
         with Path(output).open('x', encoding='utf-8') as stream:
             json.dump(result, stream, ensure_ascii=False, indent=2)
         print(json.dumps({'completed': True, 'status': verification['status'], 'metrics': verification.get('metrics'),
