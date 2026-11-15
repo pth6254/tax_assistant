@@ -129,6 +129,19 @@ class PortabilityTests(unittest.TestCase):
                 with self.subTest(script=script.name, pattern=pattern):
                     self.assertIsNone(re.search(pattern, text))
 
+    def test_ops_scripts_are_committed_executable(self):
+        # The docs run them as ./ops/up.sh; on Linux and macOS that needs the bit stored in Git, and the
+        # shared helper must be committed at all (a Python "lib/" ignore rule once kept it out).
+        listing = subprocess.run(["git", "-C", str(ROOT), "ls-files", "-s", "ops"], capture_output=True, text=True)
+        if listing.returncode != 0 or not listing.stdout:
+            self.skipTest("not a git checkout")
+        modes = {line.split("\t")[1]: line.split()[0] for line in listing.stdout.splitlines()}
+        self.assertIn("ops/lib/platform.sh", modes)
+        for path, mode in modes.items():
+            if path.endswith(".sh") and not path.startswith("ops/lib/"):
+                with self.subTest(path=path):
+                    self.assertEqual(mode, "100755", "git add --chmod=+x " + path)
+
     @unittest.skipUnless(os.name == "posix", "Requires bash")
     def test_scripts_parse(self):
         for script in SCRIPTS:

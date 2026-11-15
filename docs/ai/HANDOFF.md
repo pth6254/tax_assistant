@@ -92,4 +92,5 @@
   `dev/lib/platform.sh` → `ops/lib/platform.sh`. 넘겨 주기용 `dev/docker-up-wsl.sh`는 지웠다. `dev/`에는 개발 전용(진단 `probe_*.py`, git 훅,
   보고서 견본, llama.cpp 실험)만 남는다. 현재 문서의 경로를 함께 바꿨고, 날짜별 기록(위 세션 기록 포함)·보관 파일·DECISIONS는 당시 이름 그대로다.
 - **고친 결함**: `.gitignore`의 `lib/`(파이썬 빌드 산출물 규칙) 때문에 `dev/lib/platform.sh`가 앞 커밋(`901f5bb`)에 들어가지 않았다. 새로 clone하면
-  운영 스크립트가 모두 실패했을 것이다. `!ops/lib/` 예외를 두고 파일을 커밋했다.
+  운영 스크립트가 모두 실패했을 것이다. `!ops/lib/` 예외를 두고 파일을 커밋했다. 새 clone 확인에서 `down.sh`·`backup-db.sh`·`law-history.sh`·
+  `history-index.sh`가 처음부터 실행 권한 없이 저장된 것도 드러나 고쳤다. 테스트가 `ops/lib/platform.sh` 커밋 여부와 실행 권한을 검사한다.
