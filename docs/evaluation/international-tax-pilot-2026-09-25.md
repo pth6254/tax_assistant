@@ -1,5 +1,6 @@
 # 국제세무 공식자료 1차 수집·검수 기록
-n> 2026-11-15: 원본 폴더 `evaluation/sources/international-tax/pilot-2026-09-25/`는 쓰는 코드가 없어 지웠다. 다시 받으려면 아래 "재실행" 명령을 쓴다.
+
+> 2026-11-15: 원본 폴더 `evaluation/sources/international-tax/pilot-2026-09-25/`는 쓰는 코드가 없어 지웠다. 다시 받으려면 아래 "재실행" 명령을 쓴다.
 
 ## 결과
 
