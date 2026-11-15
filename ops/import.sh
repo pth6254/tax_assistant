@@ -41,8 +41,12 @@ fi
 
 echo "[3/5] PostgreSQL restore"
 docker compose up -d --wait postgres
-rows="$(docker exec tax_pgvector psql -U postgres -d tax_db -tAc \
-  "SELECT CASE WHEN to_regclass('public.law_articles') IS NULL THEN 0 ELSE (SELECT count(*) FROM law_articles) END")"
+# Two queries: PostgreSQL resolves table names before running, so one query naming law_articles fails
+# on the empty database of a new server.
+rows=0
+if [[ -n "$(docker exec tax_pgvector psql -U postgres -d tax_db -tAc "SELECT to_regclass('public.law_articles')")" ]]; then
+  rows="$(docker exec tax_pgvector psql -U postgres -d tax_db -tAc "SELECT count(*) FROM law_articles")"
+fi
 if [[ "$rows" != "0" && "$force" != "--force" ]]; then
   echo "[ERROR] tax_db already has $rows law articles; pass --force to replace it" >&2; exit 1
 fi
