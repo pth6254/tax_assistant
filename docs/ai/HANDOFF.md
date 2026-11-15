@@ -116,3 +116,14 @@
 
 - llama.cpp overlay·`embedding_v2` 경로·판례 파일럿을 지우고 빈 `embedding_v2` 열을 Alembic `20261115_0026`으로 지웠다(목록과 검증은 CURRENT_STATUS 같은 날 절).
   새 서버에 옮길 때는 백엔드가 시작하면서 이 마이그레이션을 자동 적용한다. `db/`는 최초 마이그레이션이 쓰므로 남겼다.
+
+## 2026-11-15 쓰지 않는 코드 정리(점검 목록 A)
+
+- 저장소 전체 점검(import 연결, vulture, 프런트엔드 import·export, 설정값, 의존성, 문서 경로)에서 확실히 쓰이지 않는 것만 지웠다:
+  `app/bootstrap_network.py`와 테스트, 함수·이름 7개(`repository.get_source_articles`, `adjusted_areas.acquisition_period`,
+  `penalty_tax.penalty_option`·`OPTION_FIELDS`, `EvidenceContext.with_text`, `ai_output.SearchQuery`, `fact_reading.TOOLS`,
+  `capital_gains_inputs.LOSS`), 쓰지 않는 import 2개, 프런트엔드 API 함수 3개(`sendChat`, `renameConversation`, `getTaxSchedule`, 백엔드 경로는 유지),
+  7월 `tests/eval/`(옛 정답셋과 결과 21개), 빈 `.agents/`, 의존성 `watchfiles`(uvicorn 재시작 감시, 서비스는 쓰지 않음), PROJECT_CONTEXT의 틀린 경로.
+- 검증(2026-11-15 · 유료 호출 없음): 백엔드 1,608 passed, 2 skipped, 프런트엔드 48 passed·빌드 성공, 재빌드·재시작 뒤 ready·의존성 정상·로그 오류 없음.
+- 판단이 필요한 나머지 후보(KG 관계 검수 도구, 국제세무 파일럿, 임베딩 후보 비교, 끝난 일회성 스크립트, 9월 진단 도구, `answer_pilot.json`,
+  실험 중간 결과, 9월 기록 문서 보관 이동, 9월 면접 포트폴리오, 화면이 쓰지 않는 백엔드 API, `orphan_backup_*` 표)는 남겨 두었다.

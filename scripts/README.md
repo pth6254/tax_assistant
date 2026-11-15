@@ -81,7 +81,7 @@ python scripts/evaluate.py suite --mode live --include-draft --output evaluation
 평가 결과는 `evaluation/runs/`에 저장됩니다. 정답 파일은 자동으로 수정하지 않습니다.
 종료 코드 0=선택 범위 통과, 1=실패, 2=미검수/미판정, 3=입력·실행 오류입니다.
 구 평가 진입점 `eval_rag.py`·`eval_graph_rag.py`는 제거했습니다. `evaluate.py`는 얇은 진입점이며
-인자 처리·실행 제어·종료 코드 처리는 `evaluation/cli.py`에 모았습니다. 과거 tests/eval 결과는 이력으로 보존합니다.
+인자 처리·실행 제어·종료 코드 처리는 `evaluation/cli.py`에 모았습니다. 7월의 옛 `tests/eval` 결과는 2026-11-15에 지웠습니다.
 판정 규약과 검수 방법은 [evaluation/README.md](../evaluation/README.md)를 참고하세요.
 
 ## 실행 원칙

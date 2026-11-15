@@ -44,7 +44,6 @@ MAJOR = re.compile(r"대주주")
 NOT_MAJOR = re.compile(r"대주주\s*(?:가|는|이)?\s*아니|소액\s*주주|개미")
 SME = re.compile(r"중소기업|중소\s*기업")
 DERIVATIVE = re.compile(r"파생|선물|옵션|CFD", re.I)
-LOSS = r"손실|양도차손"
 # "1세대 1주택이 아니야" names the rule only to deny it.
 NOT_ONE_HOME = re.compile(r"(?:1\s*세대\s*)?1\s*주택(?:자)?\s*(?:이|은|는|가|에)?\s*(?:아니|아닌|아닙|해당\s*(?:안|하지\s*않|되지\s*않|없))|"
                           r"1\s*세대\s*1\s*주택(?:이|은|는)?\s*(?:안\s*돼|못)")

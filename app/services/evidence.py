@@ -24,8 +24,8 @@ def has_missing_items(text):
 class EvidenceContext(str):
     """String adapter for existing prompts; checks use the records, never this text.
 
-    Concatenating/slicing a str intentionally drops provenance. Callers must use
-    with_text when preserving the same immutable evidence records is appropriate.
+    Concatenating/slicing a str intentionally drops provenance: build a new EvidenceContext with the
+    same records when a changed text must keep them.
     """
     def __new__(cls, text, records=(), *, plan=None, coverage=None):
         obj = super().__new__(cls, text)
@@ -33,9 +33,6 @@ class EvidenceContext(str):
         obj.plan = plan
         obj.coverage = coverage or {}
         return obj
-
-    def with_text(self, text):
-        return EvidenceContext(text, self.records, plan=self.plan, coverage=self.coverage)
 
 
 def record_from_result(result):

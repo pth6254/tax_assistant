@@ -1,7 +1,7 @@
 """
 test_calculator.py — 세금 계산기 4종 단위 테스트
 
-DB 의존 없이 실행: repository 함수(get_brackets/get_deduction/get_source_articles)를
+DB 의존 없이 실행: repository 함수(get_brackets/get_deduction)를
 db/migrations/001_tax_calculator.sql 시드 데이터와 동일한 값으로 mock 처리.
 기대값은 시드 세율표(2024년 기준)로 직접 검산한 값이다.
 """
@@ -185,7 +185,6 @@ def _patch_repository(module):
     candidates = {
         "get_brackets":        AsyncMock(side_effect=_fake_get_brackets),
         "get_deduction":       AsyncMock(side_effect=_fake_get_deduction),
-        "get_source_articles": AsyncMock(return_value=["테스트 근거조문"]),
     }
     with ExitStack() as stack:
         for name, mock in candidates.items():

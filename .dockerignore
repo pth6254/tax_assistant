@@ -10,7 +10,6 @@ __pycache__
 history-collection.*.log
 frontend
 assets
-tests/eval/results
 evaluation/runs
 evaluation/reviews
 evaluation/sources

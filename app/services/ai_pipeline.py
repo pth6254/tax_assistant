@@ -1,7 +1,7 @@
 """LangChain composition above provider-neutral callables (no model SDKs)."""
 import json
 import re
-from collections.abc import AsyncIterator, Awaitable, Callable
+from collections.abc import Awaitable, Callable
 from typing import TypeVar
 
 from langchain_core.messages import SystemMessage

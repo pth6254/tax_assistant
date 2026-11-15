@@ -153,7 +153,6 @@ FIELDS = {
         "dependents": Spec("dependents", "본인을 뺀 부양가족 수(없으면 0)"),
     },
 }
-TOOLS = tuple(FIELDS)
 TOOL_CUES = {
     "capital_gains": r"양도|매도|팔|판\s*(?:돈|금액|값)|처분",
     "inheritance": r"상속|유산|돌아가|사망|별세|물려\s*받",

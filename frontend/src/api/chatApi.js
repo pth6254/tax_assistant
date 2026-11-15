@@ -1,15 +1,3 @@
-export const sendChat = async (query, conversationId) => {
-  const res = await fetch('/api/chat', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    credentials: 'include',
-    body: JSON.stringify({ query, conversation_id: conversationId }),
-  })
-  const data = await res.json()
-  if (!res.ok) throw data
-  return data
-}
-
 export const streamChat = async (query, conversationId, onChunk, onDone, onCalc, onTool, signal, onReplace, regeneration, onVerification) => {
   const res = await fetch(regeneration ? `/api/conversations/${conversationId}/regenerate` : '/api/chat/stream', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },

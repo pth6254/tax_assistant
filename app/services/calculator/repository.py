@@ -46,28 +46,3 @@ async def get_deduction(tax_type: str, deduction_name: str, as_of: date | None =
         return dict(row)
     except Exception as exc:
         raise classify_error(exc, operation="tax_repository") from exc
-
-
-async def get_source_articles(tax_type: str, as_of: date | None = None) -> list[str]:
-    """Return source names used by the latest available bracket and deduction rows."""
-    try:
-        pool = await get_pool()
-        async with pool.acquire() as conn:
-            rows = await conn.fetch("""
-                SELECT DISTINCT source_article FROM (
-                    SELECT source_article FROM tax_brackets
-                    WHERE tax_type = $1 AND source_article IS NOT NULL
-                      AND effective_date = (SELECT max(effective_date) FROM tax_brackets
-                                            WHERE tax_type = $1 AND effective_date <= $2)
-                    UNION
-                    SELECT d.source_article FROM tax_deductions d
-                    WHERE d.tax_type = $1 AND d.source_article IS NOT NULL
-                      AND d.effective_date = (SELECT max(x.effective_date) FROM tax_deductions x
-                                              WHERE x.tax_type = d.tax_type
-                                                AND x.deduction_name = d.deduction_name
-                                                AND x.effective_date <= $2)
-                ) t
-            """, tax_type, as_of or date.today())
-        return [r['source_article'] for r in rows]
-    except Exception as exc:
-        raise classify_error(exc, operation="tax_repository") from exc

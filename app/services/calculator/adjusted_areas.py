@@ -116,37 +116,6 @@ def adjusted_during(area: Area, start: date, end: date):
     return statuses.pop()
 
 
-ACQUIRED = re.compile(r"((?:19|20)\d{2})\s*(?:년|[.\-/])\s*(?:(\d{1,2})\s*(?:월|[.\-/])\s*(?:(\d{1,2})\s*일?)?)?"
-                      r"(?:(?!팔|양도|매도|처분)[^.\n]){0,20}?(?:샀|사서|(?<![가-힣])산\s|구입|구매|취득|매수|분양\s*받)")
-
-
-def acquisition_period(texts, transfer: date, holding_years):
-    """(first, last) possible acquisition day: a stated date, else the sale date less the holding years."""
-    import calendar
-    for text in reversed(texts):
-        stated = list(ACQUIRED.finditer(text))
-        if len(stated) == 1:
-            year, month, day = (int(g) if g else None for g in stated[0].groups())
-            try:
-                if day:
-                    return date(year, month, day), date(year, month, day)
-                if month:
-                    return date(year, month, 1), date(year, month, calendar.monthrange(year, month)[1])
-                return date(year, 1, 1), date(year, 12, 31)
-            except ValueError:
-                return None
-        if len(stated) > 1:
-            return None
-    if holding_years is None:
-        return None
-    try:
-        # Held "N years" (rounded down): bought more than N but less than N+1 years before the sale.
-        return transfer.replace(year=transfer.year - holding_years - 1), transfer.replace(year=transfer.year - holding_years)
-    except ValueError:   # 29 February
-        return (transfer.replace(month=2, day=28, year=transfer.year - holding_years - 1),
-                transfer.replace(month=2, day=28, year=transfer.year - holding_years))
-
-
 def acquired_in_adjusted_area(area, period):
     """(value, note) for the residence rule, or (None, what to ask)."""
     if period is None:

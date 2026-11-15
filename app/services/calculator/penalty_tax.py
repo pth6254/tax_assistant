@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 
-from app.schemas.calculator import CalculationResult, PenaltyOption, TaxBasis, TaxStep
+from app.schemas.calculator import CalculationResult, TaxBasis, TaxStep
 from app.services.calculator.brackets import truncate_won
 from app.services.calculator.errors import CalculationError, require_value
 from app.services.calculator.repository import get_deduction
@@ -132,15 +132,9 @@ async def load_parameters(as_of: date | None = None) -> Parameters:
         sources=tuple(sorted({r["source_article"] for r in used if r.get("source_article")})))
 
 
-OPTION_FIELDS = tuple(PenaltyOption.model_fields)
 BASE_LABELS = {"무신고": "가산세 대상 세액(신고하지 않은 납부할 세액)",
                "과소신고": "가산세 대상 세액(바른 납부할 세액 {base:,}원 - 신고한 세액 {reported:,}원)",
                "납부지연": "미납세액(납부할 세액 {base:,}원 - 이미 낸 세액 {reported:,}원)"}
-
-
-def penalty_option(options):
-    """The penalty fields of a calculator request, split from its own inputs."""
-    return {key: options.pop(key) for key in OPTION_FIELDS if key in options}
 
 
 async def attach(result: CalculationResult, base_tax: int, *, penalty_type: str = "없음", reported_tax: int = 0,

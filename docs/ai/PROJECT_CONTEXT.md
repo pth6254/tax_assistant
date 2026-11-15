@@ -279,7 +279,7 @@ app/services/claim_verification.py / evidence.py
 app/services/claim_checks.py / answer_rendering.py
   주장별 코드 검사(검사 등록표 CHECKS)·공개 결정 / 공개된 주장만 구조화 표시
 
-app/services/formula_workflow.py / calculator/formula_engine.py
+app/services/calculator/formula_workflow.py / calculator/formula_engine.py
   공식 근거 기반 JSON 산식의 수치·입력 검사, Decimal 연산, 산식 의미 검증
 
 scripts/
