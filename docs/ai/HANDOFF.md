@@ -103,3 +103,11 @@
   `tests/shell/ops_bash32.sh`를 만들어 CI에 넣었다.
 - 고친 결함(`ops/lib/platform.sh` `tax_sha256_check`, `ops/import.sh` 빈 DB 확인·복원 방식, `ops/up.sh` 안내 문구)은 CURRENT_STATUS 같은 절.
 - 이전 묶음(`transfer/`, 회원 정보 포함)과 시험 서버 컨테이너·볼륨은 지웠다.
+
+## 2026-11-15 실험 잔여물 정리(2차)
+
+- 지움: `evaluation/sources/` 전체 25MB(9-25 국제세무 파일럿 원문 36개, 9-20 판례 파일럿 5건, 9-26 관계 검수 카드 3개, 인간 라벨 0건, 쓰는 코드 없음,
+  모두 스크립트로 다시 만들 수 있음), 연결 없는 빈 Docker 볼륨 1개, 검증용 `bash:3.2` 이미지(CI가 필요할 때 받음), 세션 임시 스크립트.
+  FEATURES·국제세무 파일럿 기록·KG_RELATION_REVIEW에 지운 날짜와 다시 만드는 명령을 적었다.
+- 남김: `evaluation/runs/`(현재 수치의 근거, 약 2MB, 유료 결과 포함), `backups/` 최신 백업 1개, 다른 프로젝트와 함께 쓰는 Docker 이미지·볼륨·빌드 캐시
+  (빌드 캐시는 데몬이 15GB에서 자동 정리, 지금 1.9GB), WSL의 pip·uv·playwright 캐시.

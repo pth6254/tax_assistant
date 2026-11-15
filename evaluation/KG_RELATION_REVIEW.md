@@ -119,6 +119,9 @@ python -m evaluation.kg_relation_score \
 
 ## 2026-09-26 전수 Judge 진단과 인간 검수 인계
 
+> 2026-11-15: 아래 파일(`evaluation/sources/kg_relation_*.json`, 인간 라벨 0건)과 `evaluation/runs/kg-relation-*`는 지웠다. 검수를 다시 시작하려면
+> 위 "생성" 명령으로 카드를 다시 만든다(같은 범위는 assertion key 정렬로 같은 카드가 나온다). 56건 Judge 판정(약 0.01 USD)은 다시 실행해야 한다.
+
 - 원본 검수 카드: `evaluation/sources/kg_relation_stratified.json`의 56건. 이 파일에는 Judge 판정이 없으므로 인간 검수자는 이 파일부터 독립적으로 읽는다. `review` 필드는 모두 비어 있다.
 - 원문 사전 대조: `evaluation/runs/kg-relation-preflight-asof-20260926.json`에서 56건 모두 `source_verified`.
 - 최종 진단: `evaluation/runs/kg-relation-final-20260926.json`에서 56건 모두 2회 판정 합의. 추출 48건(정의 24·인용 24)은 `supported`, 대상 교환 혼동 8건(정의 4·인용 4)은 `unsupported`. 이는 설계된 카드에 대한 **모델 판정 분포**이지 인간 정답 대비 정확도가 아니다.

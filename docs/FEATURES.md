@@ -8,7 +8,7 @@ README의 기능 요약을 자세히 풀어 쓴 문서입니다. 화면·기능�
 
 ### 국제세무 자료 수집 파일럿 (서비스 미연결)
 
-한–미·한–일·한–중 국제세무 확장을 위한 미국·일본·중국의 공식 법령·안내문과 양자 조약 원문 17건을 별도 파일럿으로 수집했다. 원본·SHA-256·출처·검토용 텍스트는 서비스 DB/임베딩에 넣지 않고 `evaluation/sources/international-tax/`에 보존한다. 적용 시점 및 정답 검수 전이라 현재 채팅은 **한국 세무 서비스**이며 국외 세무를 확정 답변하지 않는다. [수집 결과 및 검수 한계](evaluation/international-tax-pilot-2026-09-25.md).
+한–미·한–일·한–중 국제세무 확장을 위한 미국·일본·중국의 공식 법령·안내문과 양자 조약 원문 17건을 별도 파일럿으로 수집했다. 원본·SHA-256·출처·검토용 텍스트는 서비스 DB/임베딩에 넣지 않고 `evaluation/sources/international-tax/`에 두었다가, 쓰는 코드가 없어 2026-11-15에 지웠다(다시 받기: `python scripts/collect_international_tax.py --output evaluation/sources/international-tax/NEW_BATCH`). 적용 시점 및 정답 검수 전이라 현재 채팅은 **한국 세무 서비스**이며 국외 세무를 확정 답변하지 않는다. [수집 결과 및 검수 한계](evaluation/international-tax-pilot-2026-09-25.md).
 
 ### 마지막 질문 수정·답변 재생성
 
