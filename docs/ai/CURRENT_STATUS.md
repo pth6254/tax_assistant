@@ -5,8 +5,8 @@
 
 ## 서버 이전 준비·실행 스크립트 OS 독립화 — 2026-11-15
 
-- **구현**: DB·그래프 내보내기/가져오기(`dev/export-for-server.sh`, `dev/import-on-server.sh`), 벡터 동일성 검사(`scripts/check_vector_identity.py`),
-  WSL·리눅스·맥 공통 시작 스크립트(`dev/docker-up.sh`, `dev/lib/platform.sh`), Ollama compose 서비스(`docker-compose.ollama.yml`). 절차는 SETUP "다른 PC로 옮기기".
+- **구현**: DB·그래프 내보내기/가져오기(`ops/export.sh`, `ops/import.sh`), 벡터 동일성 검사(`scripts/check_vector_identity.py`),
+  WSL·리눅스·맥 공통 시작 스크립트(`ops/up.sh`, `ops/lib/platform.sh`), Ollama compose 서비스(`docker-compose.ollama.yml`). 절차는 SETUP "다른 PC로 옮기기".
 - **검증(2026-11-15 · WSL 이 PC · 유료 호출 없음)**: 백엔드 1,621 passed, 2 skipped. 벡터 동일성(이 PC, 조문 40·항 40) 최솟값 0.9986·0.9979.
   새 시작 스크립트로 재빌드·재시작해 ready 확인. **하지 않은 것**: 실제 이전, 리눅스·맥 실기, compose Ollama 서비스 실행.
 
@@ -184,7 +184,7 @@
   가입은 초대 코드 필수(`SIGNUP_INVITE_CODE`). 터널 뒤에서는 Cloudflare가 알려 주는 방문자 주소로 로그인 시도를 센다. DB·프런트엔드·
   pgAdmin 포트를 이 PC로 묶고 pgAdmin은 요청할 때만 띄운다. DB 비밀번호를 기본값에서 임의 값으로 바꿨다. 로그인 쿠키 HTTPS 전용
   (`COOKIE_SECURE=true`), 채팅 LangSmith 추적 끔(질문이 외부 추적 서비스로 가지 않음). 가입·채팅 화면에 참고용·외부 AI 전송·개인정보
-  입력 금지 안내. `dev/backup-db.sh`(pg_dump, 최근 7개), `dev/share-tunnel.ps1`, 셸 스크립트 줄바꿈 LF 고정(`.gitattributes`).
+  입력 금지 안내. `ops/backup-db.sh`(pg_dump, 최근 7개), `ops/share-tunnel.ps1`, 셸 스크립트 줄바꿈 LF 고정(`.gitattributes`).
 - **검증**: WSL 전체 백엔드 **1,526 passed, 2 skipped**(한도·초대 코드·방문자 주소 5개 추가), 프런트엔드 47 passed·빌드 성공. 재빌드한 서비스에서
   임시 계정으로 초대 코드 없는 가입 403·있는 가입 201, 로그인 쿠키 Secure, 21번째 질문 429(유료 호출 전 거부)를 확인하고 계정을 지웠다.
   백업 1회 3.3GB(약 4분 반). 터널 주소로 웹 200·API 준비 200, 응답이 Cloudflare를 거치는 것을 확인했다. 실제 지인 사용은 아직 없다.

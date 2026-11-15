@@ -69,7 +69,7 @@ LAW_API_KEY=your-law-api-key-here
 답변/도구 선택 상태를 표시합니다.
 
 OpenRouter 키를 발급받아 **실제 `.env`의 `OPENROUTER_API_KEY`에만** 입력한 후 WSL에서
-`source venv-wsl/bin/activate`와 `bash dev/docker-up.sh backend`를 실행합니다.
+`source venv-wsl/bin/activate`와 `bash ops/up.sh backend`를 실행합니다.
 키가 비어 있으면 LLM 상태는 `configuration_missing`이며 답변 생성은 사용할 수 없습니다.
 `openai/gpt-6-luna`는 OpenRouter의 **유료** 생성 모델입니다. 크레딧·사용량 한도를 확인하고
 [OpenRouter 모델 페이지](https://openrouter.ai/openai/gpt-6-luna)에서 현재 가격을 확인하세요.
@@ -126,7 +126,7 @@ Ollama의 `qwen3.5:9b`는 생성 또는 개별 작업을 Ollama로 전환할 때
 ```bash
 # WSL: Windows IP·Ollama 필수 모델 확인, Graph 사용 시 Neo4j 준비, 현재 provider로 실행
 source venv-wsl/bin/activate
-bash dev/docker-up.sh backend frontend
+bash ops/up.sh backend frontend
 ```
 
 스크립트는 탐지한 IP를 `OLLAMA_WINDOWS_IP`로 Compose에 전달하고, 컨테이너에는 고정된
@@ -152,7 +152,7 @@ FastAPI → http://ollama.windows.host:11434
 ```bash
 cd '/mnt/c/Users/Laptop PC/Desktop/tax_assistant'
 source venv-wsl/bin/activate
-bash dev/docker-up.sh backend frontend
+bash ops/up.sh backend frontend
 ```
 
 스크립트는 GraphRAG가 켜진 경우 Neo4j를 먼저 기동·확인합니다. 모델 이름·provider를 자동으로
@@ -203,7 +203,7 @@ bash dev/docker-up-llamacpp-wsl.sh
 ```
 
 선택형 overlay의 최초 실행은 모델 다운로드와 적재로 시간이 걸리며 `llama_cache` volume을 재사용합니다.
-현행 OpenRouter/Ollama 조합을 다시 사용하려면 기본 Compose의 `dev/docker-up.sh backend frontend`를 실행합니다.
+현행 OpenRouter/Ollama 조합을 다시 사용하려면 기본 Compose의 `ops/up.sh backend frontend`를 실행합니다.
 
 `docker compose up -d --build`를 직접 실행하면 현재 Windows 주소를 알 수 없으므로 의도적으로
 설정 오류를 반환합니다. 자동 탐지 없이 직접 실행해야 한다면 먼저 `OLLAMA_WINDOWS_IP`를
@@ -288,12 +288,12 @@ npm run dev
 
 1. `.env`에 `SIGNUP_INVITE_CODE`(가입 초대 코드), `CHAT_DAILY_LIMIT_PER_USER`(이용자당 하루 질문 수, 기본 20),
    `CHAT_DAILY_LIMIT_TOTAL`(서비스 전체 하루 질문 수, 0이면 제한 없음), `COOKIE_SECURE=true`, `CHAT_TRACING_ENABLED=false`를 둡니다.
-2. WSL에서 `./dev/docker-up.sh backend frontend`, Windows에서 Ollama를 실행합니다.
-3. PowerShell에서 `powershell -ExecutionPolicy Bypass -File dev/share-tunnel.ps1`을 실행하고 출력된
+2. WSL에서 `./ops/up.sh backend frontend`, Windows에서 Ollama를 실행합니다.
+3. PowerShell에서 `powershell -ExecutionPolicy Bypass -File ops/share-tunnel.ps1`을 실행하고 출력된
    `https://….trycloudflare.com` 주소와 초대 코드를 공유합니다. 창을 닫으면 공유가 끝나고, 다시 열면 주소가 바뀝니다.
 
 DB(5433)·프런트엔드(3001)·pgAdmin(5050) 포트는 이 PC에서만 열리며 pgAdmin은 `--profile admin`으로만 뜹니다. 질문 한도는 답변이 시작되기
-전에 기록되므로 중단한 답변도 1회로 셉니다(`chat_usage`). 백업은 WSL에서 `./dev/backup-db.sh`(최근 3개 보관, `backups/`). 백업 파일은 같은
+전에 기록되므로 중단한 답변도 1회로 셉니다(`chat_usage`). 백업은 WSL에서 `./ops/backup-db.sh`(최근 3개 보관, `backups/`). 백업 파일은 같은
 PC에 있으므로 다른 저장소에도 복사해 두세요. 고정 주소가 필요하면 Cloudflare 계정·도메인으로 이름 있는 터널을 만들거나 서버로 옮깁니다.
 
 ### Vercel에 화면 배포하기(백엔드는 이 PC)
@@ -310,7 +310,7 @@ PC에 있으므로 다른 저장소에도 복사해 두세요. 고정 주소가 
 ### 다른 PC로 옮기기(서버용 PC: Windows·리눅스·맥)
 
 법령을 다시 수집하거나 임베딩하지 않고 DB(법령·과거 시행본·벡터·회원·대화)와 Neo4j 그래프를 그대로 옮깁니다. 두 덤프 형식은 OS·CPU 종류와 무관합니다.
-`dev/` 스크립트는 WSL·리눅스·맥을 스스로 판별합니다(`dev/lib/platform.sh`). 서버에 GPU가 없어도 되지만 질문 임베딩이 CPU에서 돌면 느려질 수 있으니
+`ops/` 스크립트는 WSL·리눅스·맥을 스스로 판별합니다(`ops/lib/platform.sh`). 서버에 GPU가 없어도 되지만 질문 임베딩이 CPU에서 돌면 느려질 수 있으니
 처음에 계산 질문 하나로 시간을 재 봅니다. 권장: 메모리 32GB, 디스크 여유 60GB 이상.
 
 **1. 서버 준비(한 번)** — 서버 종류에 맞는 것 하나
@@ -328,12 +328,12 @@ PC에 있으므로 다른 저장소에도 복사해 두세요. 고정 주소가 
 - 같은 장비라도 계산 장치가 바뀌면(NVIDIA → CPU·Metal) 벡터가 미세하게 다를 수 있습니다. 4번의 벡터 검사가 0.995 아래면
   `scripts/reindex_vectors.py`로 현행 조문·항을 서버에서 다시 임베딩하고, 전후로 조문 검색 평가셋(`evaluation/embedding_probe.py --mode issue`)을 비교합니다.
 
-**2. 옛 PC에서 내보내기**: `./dev/export-for-server.sh`(Windows는 WSL에서). `transfer/YYYYMMDD-HHMM/`에 DB 덤프(약 3.3GB), Neo4j 덤프, 임베딩 모델 digest,
+**2. 옛 PC에서 내보내기**: `./ops/export.sh`(Windows는 WSL에서). `transfer/YYYYMMDD-HHMM/`에 DB 덤프(약 3.3GB), Neo4j 덤프, 임베딩 모델 digest,
 커밋, 체크섬이 생깁니다. Neo4j는 덤프하는 몇 분 동안 멈춥니다. 이 폴더와 `.env`를 USB나 `scp`로 서버 저장소에 복사합니다. `.env`에는 API 키와
 비밀값이 있으므로 Git·메신저로 보내지 않고, 회원 정보가 든 덤프도 옮긴 뒤 지웁니다.
 
-**3. 서버에서 가져오기**: `./dev/import-on-server.sh transfer/YYYYMMDD-HHMM`(Windows는 WSL에서). 체크섬 → Ollama 모델 digest → DB 복원(이미 법령이 있으면
-`--force` 없이는 멈춤) → Neo4j 적재 → `dev/docker-up.sh backend frontend` 순서입니다. 백엔드가 뜰 때 Alembic이 스키마를 최신으로 올립니다.
+**3. 서버에서 가져오기**: `./ops/import.sh transfer/YYYYMMDD-HHMM`(Windows는 WSL에서). 체크섬 → Ollama 모델 digest → DB 복원(이미 법령이 있으면
+`--force` 없이는 멈춤) → Neo4j 적재 → `ops/up.sh backend frontend` 순서입니다. 백엔드가 뜰 때 Alembic이 스키마를 최신으로 올립니다.
 
 **4. 열기 전에 확인**
 
@@ -344,8 +344,7 @@ docker exec -w /app -e PYTHONPATH=/app tax_backend python scripts/audit_law_data
 ```
 
 마지막으로 웹에서 계산 질문 하나와 분석 질문 하나를 보냅니다(분석 질문은 유료 모델 호출). 확인이 끝나면 외부 주소(터널 또는 Tailscale Funnel)를
-서버에서 열고(빠른 터널은 Windows `dev/share-tunnel.ps1`, 리눅스·맥 `dev/share-tunnel.sh`), 옛 PC의 서비스는 끕니다(`./dev/docker-down-wsl.sh`,
-이름과 달리 어느 OS에서나 동작). 두 PC가 동시에 회원을 받으면 대화와 가입이 갈라집니다. 서버에서도 `./dev/backup-db.sh`를 정기적으로
+서버에서 열고(빠른 터널은 Windows `ops/share-tunnel.ps1`, 리눅스·맥 `ops/share-tunnel.sh`), 옛 PC의 서비스는 끕니다(`./ops/down.sh`). 두 PC가 동시에 회원을 받으면 대화와 가입이 갈라집니다. 서버에서도 `./ops/backup-db.sh`를 정기적으로
 돌리고(리눅스·맥은 cron, Windows는 작업 스케줄러에서 `wsl -e`) 백업을 서버 밖으로 복사합니다.
 
 ## 테스트
@@ -539,7 +538,7 @@ WINDOWS_HOST_IP="$(ip -4 route show default | awk 'NR == 1 { print $3 }')"
 curl --connect-timeout 3 "http://${WINDOWS_HOST_IP}:11434/api/tags"
 
 # 3. 정상 실행 스크립트로 주소 재탐지 및 컨테이너 재생성
-bash dev/docker-up.sh
+bash ops/up.sh
 
 # 4. 컨테이너: 별칭, 실제 환경변수와 연결 확인
 docker exec tax_backend getent hosts ollama.windows.host
@@ -567,7 +566,7 @@ ollama list
 ollama pull qwen3-embedding:4b
 ```
 
-`dev/docker-up.sh`는 WSL 게이트웨이 IP 변경을 자동 반영하고(리눅스·맥은 `host-gateway`), Ollama 연결 또는 필수 모델
+`ops/up.sh`는 WSL 게이트웨이 IP 변경을 자동 반영하고(리눅스·맥은 `host-gateway`), Ollama 연결 또는 필수 모델
 검사에 실패하면 불완전한 상태로 Compose를 실행하지 않습니다. 시작한 뒤 백엔드 컨테이너에서 Ollama가 보이지 않으면 경고합니다.
 Ollama를 Compose 서비스로 실행하려면 `.env`에 `COMPOSE_FILE=docker-compose.yml:docker-compose.ollama.yml`을 둡니다
 (아래 "다른 PC로 옮기기").

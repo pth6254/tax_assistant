@@ -14,8 +14,8 @@ fi
 source "${VENV_ACTIVATE}"
 cd "${PROJECT_DIR}"
 
-# shellcheck source=lib/platform.sh
-source "${SCRIPT_DIR}/lib/platform.sh"
+# shellcheck source=../ops/lib/platform.sh
+source "${SCRIPT_DIR}/../ops/lib/platform.sh"
 export_ollama_address
 
 if ! docker run --rm --gpus all --entrypoint nvidia-smi \

@@ -62,12 +62,12 @@ HistoryLaw ─HAS_VERSION→ HistoryVersion ─HAS_SNAPSHOT→ HistorySnapshot
 WSL 프로젝트 루트에서 실행한다. 각 스크립트는 venv-wsl을 활성화하고 Windows Ollama 주소를 탐지한다.
 
 ```bash
-bash dev/history-index-wsl.sh build
-bash dev/history-index-wsl.sh migrate
-bash dev/history-index-wsl.sh start
-bash dev/history-index-wsl.sh status
-bash dev/history-index-wsl.sh logs
-bash dev/history-index-wsl.sh stop
+bash ops/history-index.sh build
+bash ops/history-index.sh migrate
+bash ops/history-index.sh start
+bash ops/history-index.sh status
+bash ops/history-index.sh logs
+bash ops/history-index.sh stop
 ```
 
 indexer는 준비 → 그래프 → 임베딩 순으로 진행한다. 그래프는 벡터 없이 만들 수 있어 먼저 적재한다.
@@ -77,12 +77,12 @@ on-failure:3은 제한적인 프로세스 복구이며 OS 자동 부팅이나 �
 
 ```bash
 # 전체 그래프 소속 대조 (읽기 전용)
-bash dev/history-index-wsl.sh audit
+bash ops/history-index.sh audit
 # 테스트 및 실제 로컬 모델 스모크 (대화 DB 저장 없음)
-bash dev/history-index-wsl.sh test
-bash dev/history-index-wsl.sh smoke
+bash ops/history-index.sh test
+bash ops/history-index.sh smoke
 # 특정 버전 벡터를 우선 준비 (전체 indexer를 먼저 stop)
-bash dev/history-index-wsl.sh embed-version 529
+bash ops/history-index.sh embed-version 529
 ```
 
 벡터 완성 판단은 `chunks == embedded`, `failed == 0`, `unprepared == 0`을 함께 확인한다.

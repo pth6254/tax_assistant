@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Builds and starts the services on any host (see dev/lib/platform.sh): a Windows PC with WSL, Linux or
+# Builds and starts the services on any host (see ops/lib/platform.sh): a Windows PC with WSL, Linux or
 # macOS, with Ollama installed on the host or run as a compose service. Usage:
 #
-#   ./dev/docker-up.sh backend frontend      (no arguments: every default service)
+#   ./ops/up.sh backend frontend      (no arguments: every default service)
 #
 # Before starting it checks that Ollama answers and has the models .env names, and afterwards that the
 # backend container itself reaches Ollama (on Linux a host Ollama must listen on 0.0.0.0).

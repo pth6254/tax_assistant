@@ -67,7 +67,7 @@ BM25/벡터 → 출처 식별자 기준 RRF 통합 → 제한된 검증 Graph �
 | Docker Compose·`config.py` | 서비스·모델 캐시·자원·시간 제한·모드 |
 
 위 새 디렉터리/API와 `off / shadow / active` 모드는 아직 구현하지 않았다. 신규 환경변수 이름도 미확정이다.
-`dev/docker-up.sh`의 기존 `RERANK_MODEL` 모델 확인 잔여 코드는 Reranker 실행 경로가 아니다.
+`ops/up.sh`의 기존 `RERANK_MODEL` 모델 확인 잔여 코드는 Reranker 실행 경로가 아니다.
 
 - `off`: 기존 검색.
 - `shadow`: 기존 검색으로 답변하고 재정렬 전후만 비교 기록.

@@ -7,7 +7,7 @@ import tempfile
 import unittest
 
 
-SCRIPT = Path(__file__).resolve().parents[1] / "dev/docker-down-wsl.sh"
+SCRIPT = Path(__file__).resolve().parents[1] / "ops/down.sh"
 
 
 @unittest.skipUnless(os.name == "posix", "Requires WSL/Linux bash")

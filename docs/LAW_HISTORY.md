@@ -26,12 +26,12 @@ History* 그래프·버전 지정 채팅을 추가했다. 전체 임베딩은 �
 
 ### 독립 수집기 및 자동 검수 (권장)
 
-WSL 프로젝트 루트에서 `bash dev/law-history-wsl.sh start`로 실행한다.
+WSL 프로젝트 루트에서 `bash ops/law-history.sh start`로 실행한다.
 WSL 가상환경을 활성화하고 독립 `law-history-worker` 이미지 빌드/기동만 수행한다.
 DB 및 Alembic 스키마는 먼저 준비되어 있어야 한다. 채팅 API/모델을 재시작하지 않는다.
 
-- `bash dev/law-history-wsl.sh status`: 실제 잠금, heartbeat, 수집 범위 및 실행 상태 확인.
-- `bash dev/law-history-wsl.sh logs`: 최근 진행 로그. `stop`: 명시적 중지.
+- `bash ops/law-history.sh status`: 실제 잠금, heartbeat, 수집 범위 및 실행 상태 확인.
+- `bash ops/law-history.sh logs`: 최근 진행 로그. `stop`: 명시적 중지.
 - 기본적으로 pending만 수집. 완료 건 보존, failed 자동 재수집 없음.
 - 전체 목록 수 일치 및 pending/failed=0 확인 후 `evaluation.history_audit` 전체 검수 자동 실행.
 - 보고서는 `evaluation/runs/law-history/audit-*.json`에 시각별 보존(Git/Docker 제외).
@@ -47,7 +47,7 @@ DB 및 Alembic 스키마는 먼저 준비되어 있어야 한다. 채팅 API/모
   최종 완료는 최신 검수 보고서와 컨테이너 종료 코드로 확인한다.
 
 WSL 프로젝트 루트에서 `source venv-wsl/bin/activate` 후 실행한다.
-현재 Ollama 개발 서비스는 `bash dev/docker-up.sh`로 최신화한다.
+현재 Ollama 개발 서비스는 `bash ops/up.sh`로 최신화한다.
 
 ```bash
 docker exec tax_backend alembic upgrade head

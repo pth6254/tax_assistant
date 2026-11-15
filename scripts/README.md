@@ -1,7 +1,7 @@
 # 운영·데이터 작업 CLI
 
 현행 기준: 2026-10-01. 생성/계획/Judge는 OpenRouter GPT-6 Luna, 임베딩은 Ollama Qwen3 v1이다.
-서비스 기동은 `bash dev/docker-up.sh backend frontend`(WSL·리눅스·맥 공통), 전체 실행 규칙은 [AGENTS.md](../AGENTS.md)를 따른다.
+서비스 기동은 `bash ops/up.sh backend frontend`(WSL·리눅스·맥 공통), 전체 실행 규칙은 [AGENTS.md](../AGENTS.md)를 따른다.
 DB CLI는 최신 백엔드 컨테이너의 `/app`에서 실행하는 것을 권장한다. 아래 `python ...` 명령을
 호스트에서 실행할 때는 해당 가상환경·DB 주소·모델 설정을 별도로 확인한다.
 완료 수치·백업 위치는 [최신 인수인계](../docs/ai/HANDOFF.md)에 기록하며, 이 안내만으로 데이터 작업을 자동 실행하지 않는다.
@@ -15,8 +15,8 @@ DB CLI는 최신 백엔드 컨테이너의 `/app`에서 실행하는 것을 권�
 - `python scripts/collect_international_tax.py --output evaluation/sources/international-tax/NEW_BATCH`: 한–미·한–일·한–중 공식자료 소규모 파일럿을 제품 DB와 분리해 수집한다. `--resume`은 실패 항목 재시도와 기존 해시 검증, `--audit`은 읽기 전용 전수 검사다. [수집 결과·한계](../docs/evaluation/international-tax-pilot-2026-09-25.md).
 
 - `python scripts/collect_law_history.py discover|collect|status|versions|show|diff`: 현재 수집 법령의 과거 버전 아카이브. 기존 검색 데이터와 분리하며 실행·재개·한계는 [과거 법령 관리](../docs/LAW_HISTORY.md)를 참고한다.
-- 독립 수집·자동 전수 검수는 `bash dev/law-history-wsl.sh start`로 기동한다. `scripts/run_law_history_worker.py`는 해당 컨테이너의 배치 진입점이며 보고서는 `evaluation/runs/law-history/`에 보존한다.
-- 역사 임베딩/그래프는 `scripts/index_law_history.py prepare|graph|embed|all|status`와 `dev/history-index-wsl.sh`로 별도 실행한다. 실행·준비 상태·재개 규칙은 [역사 GraphRAG](../docs/HISTORY_RAG.md)를 참고한다.
+- 독립 수집·자동 전수 검수는 `bash ops/law-history.sh start`로 기동한다. `scripts/run_law_history_worker.py`는 해당 컨테이너의 배치 진입점이며 보고서는 `evaluation/runs/law-history/`에 보존한다.
+- 역사 임베딩/그래프는 `scripts/index_law_history.py prepare|graph|embed|all|status`와 `ops/history-index.sh`로 별도 실행한다. 실행·준비 상태·재개 규칙은 [역사 GraphRAG](../docs/HISTORY_RAG.md)를 참고한다.
 - 버전별 조·항·호·목 및 정의·명시적 인용 후보는 실행 중인 backend에서 `python scripts/sync_tax_knowledge.py sync|all|audit|validate|repair-duplicates|candidates|review`로 관리한다. 기본 미리보기, 범위 지정 `--apply`, 버전별 재개 체크포인트, 읽기 전용 전수 감사를 제공한다. 검수된 관계만 과거 법령 검색에 사용한다. [검수 절차](../docs/TAX_KNOWLEDGE_GRAPH.md).
 
 | 명령 | 용도 | 실행 시점 |

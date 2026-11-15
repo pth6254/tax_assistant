@@ -15,6 +15,8 @@ downloads/
 eggs/
 .eggs/
 lib/
+# 운영 스크립트의 공통 함수는 저장소에 둔다(위 lib/는 파이썬 빌드 산출물용)
+!ops/lib/
 lib64/
 parts/
 sdist/
@@ -226,9 +228,9 @@ node_modules/
 .npm/
 dist/
 
-# Database dumps (dev/backup-db.sh)
+# Database dumps (ops/backup-db.sh)
 backups/
-# 서버 이전 묶음(dev/export-for-server.sh): DB·그래프 덤프, 회원 정보 포함
+# 서버 이전 묶음(ops/export.sh): DB·그래프 덤프, 회원 정보 포함
 transfer/
 
 # ── 저장소에 올리지 않는 개인·도구별 로컬 파일 ──────────────────────────

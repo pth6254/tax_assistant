@@ -2,7 +2,7 @@
 set -euo pipefail
 
 usage() {
-  echo "Usage: bash dev/docker-down-wsl.sh [--dry-run]"
+  echo "Usage: bash ops/down.sh [--dry-run]"
   echo "Stop/remove this project's Compose containers and networks."
   echo "Preserve volumes, images and Windows Ollama. No venv or Ollama connection required."
 }

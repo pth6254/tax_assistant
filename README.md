@@ -104,11 +104,11 @@ flowchart LR
 ```bash
 cp .env.example .env                                  # 키와 비밀값을 채웁니다(값은 커밋하지 않습니다)
 ollama pull qwen3-embedding:4b
-bash dev/docker-up.sh backend frontend                # DB 마이그레이션 포함, http://localhost:3001
+bash ops/up.sh backend frontend                # DB 마이그레이션 포함, http://localhost:3001
 python scripts/ingest_laws.py --embed                 # 처음 한 번: 법령 수집과 임베딩
 ```
 
-데이터를 크게 바꾸기 전에는 `./dev/backup-db.sh`로 DB를 백업합니다(`backups/`, 최신 3개 보관).
+데이터를 크게 바꾸기 전에는 `./ops/backup-db.sh`로 DB를 백업합니다(`backups/`, 최신 3개 보관).
 
 단계별 설치, 환경 변수, 테스트 실행, 자주 생기는 문제는 [설치·실행·테스트](docs/SETUP.md), HTTP API는 [API](docs/API.md)에 있습니다.
 
@@ -144,7 +144,9 @@ app/
     law/                    법령 수집, 과거 시행본 보관소, 감사
 frontend/             React 화면
 alembic/              DB 스키마 버전
-scripts/              법령 수집·감사·재색인 도구
+scripts/              법령 수집·감사·재색인 도구(컨테이너 안에서 실행)
+ops/                  서비스 시작·종료·백업·다른 PC로 이전(호스트에서 실행, WSL·리눅스·맥 공통)
+dev/                  개발 전용 진단·훅
 evaluation/           평가셋과 평가 도구
 tests/                자동 테스트
 docs/                 문서

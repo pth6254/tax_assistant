@@ -45,8 +45,8 @@
 | 가상자산(종합소득세의 분리과세 항목)·채팅 입력 해석 | [virtual_asset.py](app/services/calculator/virtual_asset.py), [virtual_asset_inputs.py](app/services/calculator/virtual_asset_inputs.py), [income_tax.py](app/services/calculator/income_tax.py) (`calculate`) |
 | 로그인·회원(해시·토큰·시도 제한·탈퇴) | [security.py](app/core/security.py), [auth_service.py](app/services/auth_service.py), [schemas/auth.py](app/schemas/auth.py) |
 | 답변·근거 표시 | [answerSections.js](frontend/src/components/Chat/answerSections.js), [VerificationPanel.jsx](frontend/src/components/Chat/VerificationPanel.jsx) |
-| DB 백업·복원 | `dev/backup-db.sh` (최신 3개, 복원 명령은 파일 머리말) |
-| 다른 PC(서버, Windows·리눅스·맥)로 이전·OS 판별 | `dev/lib/platform.sh`, `dev/docker-up.sh`, `docker-compose.ollama.yml`, `dev/export-for-server.sh`, `dev/import-on-server.sh`, `scripts/check_vector_identity.py`, 절차는 [SETUP.md](docs/SETUP.md) "다른 PC로 옮기기" |
+| DB 백업·복원 | `ops/backup-db.sh` (최신 3개, 복원 명령은 파일 머리말) |
+| 다른 PC(서버, Windows·리눅스·맥)로 이전·OS 판별 | `ops/lib/platform.sh`, `ops/up.sh`, `docker-compose.ollama.yml`, `ops/export.sh`, `ops/import.sh`, `scripts/check_vector_identity.py`, 절차는 [SETUP.md](docs/SETUP.md) "다른 PC로 옮기기" |
 | 자동 카드·실제 관측·Judge | [auto_cards.py](evaluation/auto_cards.py), [auto_pipeline.py](evaluation/auto_pipeline.py), [auto_cli.py](evaluation/auto_cli.py) |
 | 공식 회답 정답셋·평가 | [build_interpretation_gold.py](evaluation/build_interpretation_gold.py), [gold_eval.py](evaluation/gold_eval.py) |
 | 차단 집계·검사 가치 측정 | [block_report.py](evaluation/block_report.py), [filter_value.py](evaluation/filter_value.py) |

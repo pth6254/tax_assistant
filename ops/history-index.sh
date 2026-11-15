@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
-# Runs on WSL, Linux and macOS; only compose's Ollama address is needed (dev/lib/platform.sh).
-source dev/lib/platform.sh
+# Runs on WSL, Linux and macOS; only compose's Ollama address is needed (ops/lib/platform.sh).
+source ops/lib/platform.sh
 export_ollama_address
 case "${1:-status}" in
   build) docker compose --profile history-index build law-history-indexer ;;
@@ -17,5 +17,5 @@ case "${1:-status}" in
           docker compose --profile history-index run --rm --no-deps law-history-indexer python scripts/index_law_history.py status ;;
   logs) docker compose --profile history-index logs --tail 15 law-history-indexer ;;
   stop) docker compose --profile history-index stop law-history-indexer ;;
-  *) echo 'Usage: bash dev/history-index-wsl.sh build|migrate|start|status|logs|stop|test|graph|audit|smoke|embed-version ID' >&2; exit 2 ;;
+  *) echo 'Usage: bash ops/history-index.sh build|migrate|start|status|logs|stop|test|graph|audit|smoke|embed-version ID' >&2; exit 2 ;;
 esac

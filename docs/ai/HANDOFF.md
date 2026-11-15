@@ -35,7 +35,7 @@
 
 ### 보관 결과 위치(Git 제외)
 
-- DB 백업: `backups/tax_db-20261108-0930.dump`(복원 명령은 `dev/backup-db.sh` 머리말). 11-07 이전 기록의 `rollback` 명령·폴더·백업은 지워져 쓸 수 없다.
+- DB 백업: `backups/tax_db-20261108-0930.dump`(복원 명령은 `ops/backup-db.sh` 머리말). 11-07 이전 기록의 `rollback` 명령·폴더·백업은 지워져 쓸 수 없다.
 - `evaluation/runs/`: `law-history`·`law-history-index`(Docker가 씀), `chat-flexibility-*`(`final`이 합친 결과, 11-14 지금 평가셋으로 다시 채점),
   `embedding-probe`(조문 검색 기준값), `law-audit`. 10-04 자동 평가 결과(`auto-evaluation-20261004`)는 11-08에 지웠다.
 
@@ -61,8 +61,8 @@
 
 ## 2026-11-15 서버용 Windows PC 이전 준비
 
-- **추가**: `dev/export-for-server.sh`(DB 덤프, Neo4j `neo4j-admin database dump`, Ollama 임베딩 모델 digest, 커밋, 체크섬 → `transfer/`),
-  `dev/import-on-server.sh`(체크섬·모델 digest 확인, 법령이 있는 DB는 `--force` 없이 거부, 복원·적재 후 서비스 시작),
+- **추가**: `ops/export.sh`(DB 덤프, Neo4j `neo4j-admin database dump`, Ollama 임베딩 모델 digest, 커밋, 체크섬 → `transfer/`),
+  `ops/import.sh`(체크섬·모델 digest 확인, 법령이 있는 DB는 `--force` 없이 거부, 복원·적재 후 서비스 시작),
   `scripts/check_vector_identity.py`(저장 벡터를 기록된 입력으로 다시 임베딩해 코사인 비교, 읽기만 함). `docker-compose.yml`에 `name: tax_assistant`를 두어
   clone 폴더 이름과 무관하게 볼륨 이름이 같다(이 PC의 기존 컨테이너·볼륨 그대로 인식 확인). `transfer/`는 Git·Docker 빌드에서 제외.
   절차는 SETUP "다른 PC로 옮기기".
@@ -72,14 +72,24 @@
 
 ## 2026-11-15 실행 스크립트의 OS 독립화(WSL·리눅스·맥)
 
-- **변경**: OS마다 다른 부분을 `dev/lib/platform.sh`에 모았다. 호스트 판별(`tax_platform`: `/proc/version`의 microsoft → wsl, Darwin → mac, 그 외 linux),
+- **변경**: OS마다 다른 부분을 `ops/lib/platform.sh`에 모았다. 호스트 판별(`tax_platform`: `/proc/version`의 microsoft → wsl, Darwin → mac, 그 외 linux),
   Ollama 주소(`ollama_container_address`: WSL은 Windows 게이트웨이, 리눅스·맥은 `host-gateway`), 체크섬(`tax_sha256`: sha256sum 없으면 shasum),
-  가상환경 탐색(`tax_python`: `TAX_VENV`·`venv-wsl`·`.venv`·`venv`). 새 시작 스크립트 `dev/docker-up.sh`(시작 뒤 백엔드 컨테이너에서 Ollama가
-  보이는지 확인, 안 보이면 경고)가 이를 쓰고, `dev/docker-up-wsl.sh`는 그쪽으로 넘기는 한 줄이 됐다. `docker-compose.ollama.yml`은 Ollama를 compose
+  가상환경 탐색(`tax_python`: `TAX_VENV`·`venv-wsl`·`.venv`·`venv`). 새 시작 스크립트 `ops/up.sh`(시작 뒤 백엔드 컨테이너에서 Ollama가
+  보이는지 확인, 안 보이면 경고)가 이를 쓰고, `ops/up.sh`는 그쪽으로 넘기는 한 줄이 됐다. `docker-compose.ollama.yml`은 Ollama를 compose
   서비스로 띄우고 `ollama.windows.host` 별칭을 그 컨테이너에 붙인다(`.env`의 `COMPOSE_FILE`로 켬, 백엔드 설정 변경 없음, `extra_hosts: !reset`).
-  이전·백업·종료·과거 법령 스크립트도 같은 함수를 쓰고(`xargs -r` 제거), 리눅스·맥용 `dev/share-tunnel.sh`를 더했다. compose 오류 문구와 문서의
-  실행 명령을 `dev/docker-up.sh`로 바꿨다(날짜별 기록·DECISIONS는 당시 이름 그대로).
+  이전·백업·종료·과거 법령 스크립트도 같은 함수를 쓰고(`xargs -r` 제거), 리눅스·맥용 `ops/share-tunnel.sh`를 더했다. compose 오류 문구와 문서의
+  실행 명령을 `ops/up.sh`로 바꿨다(날짜별 기록·DECISIONS는 당시 이름 그대로).
 - **검증(2026-11-15 · WSL 이 PC · 유료 호출 없음)**: 새 테스트 `tests/test_platform_scripts.py`(WSL·리눅스·맥 판별, 경로 없는 WSL 실패, compose 서비스 모드,
   shasum만 있는 PATH에서 체크섬, 리눅스 전용 명령·bash 4 문법 금지, 모든 `dev/*.sh` 문법). `docker-up-wsl.sh backend frontend`로 이미지 재빌드·재시작해
   ready·컨테이너의 Ollama 연결·벡터 검사(10+10, 통과)를 확인했다. compose 병합 결과(`!reset`, 별칭, `host-gateway`)는 `docker compose config`로 확인.
   **리눅스·맥 실기와 compose Ollama 서비스 실제 실행은 하지 않았다**(장비 없음, 모델 2.5GB 내려받기 필요).
+
+## 2026-11-15 운영 스크립트를 `ops/`로 분리
+
+- **변경**: 호스트에서 서비스를 다루는 스크립트를 `ops/`로 옮기고 이름에서 `-wsl`·`docker-`를 뺐다. `dev/docker-up.sh` → `ops/up.sh`,
+  `dev/docker-down-wsl.sh` → `ops/down.sh`, `dev/export-for-server.sh`·`import-on-server.sh` → `ops/export.sh`·`import.sh`, `dev/backup-db.sh`,
+  `dev/share-tunnel.*`, `dev/law-history-wsl.sh` → `ops/law-history.sh`, `dev/history-index-wsl.sh` → `ops/history-index.sh`,
+  `dev/lib/platform.sh` → `ops/lib/platform.sh`. 넘겨 주기용 `dev/docker-up-wsl.sh`는 지웠다. `dev/`에는 개발 전용(진단 `probe_*.py`, git 훅,
+  보고서 견본, llama.cpp 실험)만 남는다. 현재 문서의 경로를 함께 바꿨고, 날짜별 기록(위 세션 기록 포함)·보관 파일·DECISIONS는 당시 이름 그대로다.
+- **고친 결함**: `.gitignore`의 `lib/`(파이썬 빌드 산출물 규칙) 때문에 `dev/lib/platform.sh`가 앞 커밋(`901f5bb`)에 들어가지 않았다. 새로 clone하면
+  운영 스크립트가 모두 실패했을 것이다. `!ops/lib/` 예외를 두고 파일을 커밋했다.

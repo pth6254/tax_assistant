@@ -178,10 +178,17 @@ tax-assistant/
 ├── main.py                      # 앱 진입점, 라우터 등록, DB 풀 생명주기
 ├── config.py                    # 환경변수 중앙 관리 (dotenv)
 │
-├── dev/
-│   ├── docker-up.sh          # 현행 실행(WSL·리눅스·맥): Ollama·필수 모델·Graph 준비 후 Compose
-│   ├── lib/platform.sh       # 호스트 판별·Ollama 주소·OS별 명령(체크섬 등)
-│   ├── export-for-server.sh / import-on-server.sh # 다른 PC로 DB·그래프 이전
+├── ops/                         # 서비스 운영(호스트에서 실행, WSL·리눅스·맥 공통)
+│   ├── up.sh / down.sh          # 시작(Ollama·필수 모델·Graph 확인 후 Compose)·종료
+│   ├── backup-db.sh             # DB 백업(최신 3개)
+│   ├── export.sh / import.sh    # 다른 PC로 DB·그래프 이전
+│   ├── share-tunnel.sh / .ps1   # 임시 공유 주소(Cloudflare 빠른 터널)
+│   ├── law-history.sh / history-index.sh # 과거 법령 수집·색인 작업
+│   └── lib/platform.sh          # 호스트 판별·Ollama 주소·OS별 명령(체크섬 등)
+│
+├── dev/                         # 개발 전용
+│   ├── probe_*.py               # 실제 서비스 경로 진단
+│   ├── install-git-hooks.sh     # 커밋 전 비밀값 검사 훅
 │   └── docker-up-llamacpp-wsl.sh # 선택형 llama.cpp GPU overlay 실험
 │
 ├── AGENTS.md                     # Codex 및 공통 AI 작업 진입 지침

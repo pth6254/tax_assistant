@@ -2,16 +2,16 @@
 # Packs what a new server needs and Git does not carry: the database, the Neo4j graph, the exact
 # embedding model digest and a checksum list. Run in WSL on the current PC:
 #
-#   ./dev/export-for-server.sh            → transfer/YYYYMMDD-HHMM/
+#   ./ops/export.sh            → transfer/YYYYMMDD-HHMM/
 #
 # Neo4j is stopped for its dump (a few minutes; graph search is unavailable meanwhile) and started again.
 # Copy that folder and .env to the server (USB or scp; .env holds the API keys, so never through Git or
-# chat), then run ./dev/import-on-server.sh there. Full steps: docs/SETUP.md "다른 PC로 옮기기".
+# chat), then run ./ops/import.sh there. Full steps: docs/SETUP.md "다른 PC로 옮기기".
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$root"
 # shellcheck source=lib/platform.sh
-source "$root/dev/lib/platform.sh"
+source "$root/ops/lib/platform.sh"
 export_ollama_address      # compose interpolates the whole file
 PYTHON="$(tax_python)"
 embed_model="$(grep -E '^EMBED_MODEL=' .env | cut -d= -f2- || true)"
@@ -48,4 +48,4 @@ git rev-parse HEAD > "$out/COMMIT"
 
 echo
 echo "[OK] $out ($(du -sh "$out" | cut -f1))"
-echo "Copy this folder and .env to the server, then run there: ./dev/import-on-server.sh transfer/$(basename "$out")"
+echo "Copy this folder and .env to the server, then run there: ./ops/import.sh transfer/$(basename "$out")"

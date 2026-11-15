@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Restores a folder made by dev/export-for-server.sh on a new server: a Windows PC with WSL, Linux or
-# macOS (dev/lib/platform.sh). Run from the cloned repository (in WSL on Windows), with .env in place:
+# Restores a folder made by ops/export.sh on a new server: a Windows PC with WSL, Linux or
+# macOS (ops/lib/platform.sh). Run from the cloned repository (in WSL on Windows), with .env in place:
 #
-#   ./dev/import-on-server.sh transfer/YYYYMMDD-HHMM
+#   ./ops/import.sh transfer/YYYYMMDD-HHMM
 #
 # It refuses to run when the checksums differ, when Ollama's embedding model is not the exact same
 # weights (stored vectors would no longer match new question vectors), or when the database already
@@ -11,9 +11,9 @@ set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$root"
 # shellcheck source=lib/platform.sh
-source "$root/dev/lib/platform.sh"
+source "$root/ops/lib/platform.sh"
 
-dir="${1:?usage: ./dev/import-on-server.sh transfer/YYYYMMDD-HHMM [--force]}"
+dir="${1:?usage: ./ops/import.sh transfer/YYYYMMDD-HHMM [--force]}"
 force="${2:-}"
 dir="$(cd "$dir" && pwd)"
 [[ -f .env ]] || { echo "[ERROR] .env is missing: copy it from the old PC first" >&2; exit 1; }
@@ -54,7 +54,7 @@ docker compose run --rm --no-deps -v "$dir:/dump" neo4j neo4j-admin \
   database load neo4j --from-path=/dump --overwrite-destination=true
 
 echo "[5/5] start services"
-./dev/docker-up.sh backend frontend
+./ops/up.sh backend frontend
 
 echo
 echo "[OK] restored. Check before opening it to anyone:"

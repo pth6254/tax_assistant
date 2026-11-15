@@ -99,12 +99,12 @@
 
 ## 실행 및 검증
 
-- 현재 서비스의 개발 실행·재빌드는 `dev/docker-up.sh`를 사용한다(WSL·리눅스·맥 공통, 호스트 판별은 `dev/lib/platform.sh`). OS마다 다른 명령은 `dev/lib/platform.sh`의 함수로만 쓴다(`tests/test_platform_scripts.py`가 검사).
+- 현재 서비스의 개발 실행·재빌드는 `ops/up.sh`를 사용한다(WSL·리눅스·맥 공통, 호스트 판별은 `ops/lib/platform.sh`). OS마다 다른 명령은 `ops/lib/platform.sh`의 함수로만 쓴다(`tests/test_platform_scripts.py`가 검사).
 
 ```bash
 cd '/mnt/c/Users/Laptop PC/Desktop/tax_assistant'
 source venv-wsl/bin/activate
-bash dev/docker-up.sh backend frontend
+bash ops/up.sh backend frontend
 ```
 
 - 스크립트는 Windows Ollama 주소·필수 임베딩/로컬 작업 모델을 검사한다. GraphRAG 사용 설정이면 Neo4j를 먼저 준비하고 Compose를 실행한다. 생성 provider는 현재 설정을 따른다.
@@ -118,7 +118,7 @@ docker exec tax_backend pytest -q
 
 - 프런트엔드 변경은 `frontend/`에서 `npm test`, `npm run build`로 확인한다. 실제 모델/화면 검증과 독립 세무 정답 검수를 구분한다.
 - DB 스키마 변경은 수동 SQL 적용이 아니라 Alembic revision으로 작성한다.
-- 데이터 전체 재수집, 삭제, 대규모 백필처럼 기존 상태를 바꾸는 작업은 범위를 확인한 후 실행한다. 그 전에 `dev/backup-db.sh`로 DB를 백업한다
+- 데이터 전체 재수집, 삭제, 대규모 백필처럼 기존 상태를 바꾸는 작업은 범위를 확인한 후 실행한다. 그 전에 `ops/backup-db.sh`로 DB를 백업한다
   (`backups/`, 최신 3개 보관, Git 제외). 오래된 백업이나 결과 폴더를 지울 때는 최신 백업이 읽히는지 먼저 확인한다.
 
 ## 비밀값

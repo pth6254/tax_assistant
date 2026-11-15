@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Dumps the database to backups/tax_db-YYYYMMDD-HHMM.dump (custom format) and keeps the newest 3 (about 3.5GB each).
-# Run in WSL: ./dev/backup-db.sh   Restore: docker exec -i tax_pgvector pg_restore -U postgres -d tax_db --clean < FILE
+# Run in WSL: ./ops/backup-db.sh   Restore: docker exec -i tax_pgvector pg_restore -U postgres -d tax_db --clean < FILE
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 mkdir -p "$root/backups"

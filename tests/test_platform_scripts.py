@@ -1,4 +1,4 @@
-"""The dev scripts run on WSL, Linux and macOS: host detection, Ollama address and portable commands."""
+"""The ops and dev scripts run on WSL, Linux and macOS: host detection, Ollama address and portable commands."""
 import os
 import re
 import subprocess
@@ -7,8 +7,8 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-LIB = ROOT / "dev/lib/platform.sh"
-SCRIPTS = sorted((ROOT / "dev").glob("*.sh")) + [LIB]
+LIB = ROOT / "ops/lib/platform.sh"
+SCRIPTS = sorted((ROOT / "ops").glob("*.sh")) + sorted((ROOT / "dev").glob("*.sh")) + [LIB]
 
 
 def run(snippet, *, cwd, env=None, path_prefix=None):
@@ -107,7 +107,7 @@ class PlatformTests(unittest.TestCase):
 
 
 class PortabilityTests(unittest.TestCase):
-    """macOS ships bash 3.2 and BSD tools; keep Linux-only commands inside dev/lib/platform.sh."""
+    """macOS ships bash 3.2 and BSD tools; keep Linux-only commands inside ops/lib/platform.sh."""
 
     LINUX_ONLY = {r"\bsha256sum\b": "tax_sha256", r"xargs\s+-r": "a while-read loop", r"\bip -4 route\b":
                   "ollama_container_address", r"readlink -f": "cd && pwd", r"sed -i\b": "a temp file"}
