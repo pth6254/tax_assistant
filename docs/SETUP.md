@@ -307,6 +307,42 @@ PC에 있으므로 다른 저장소에도 복사해 두세요. 고정 주소가 
    바꾸기 전에는 화면만 열리고 로그인 화면에 "데모 서버가 꺼져 있습니다"가 표시됩니다.
 3. 백엔드 `.env`는 `COOKIE_SECURE=true`, `MAX_UPLOAD_MB=4`. 답변 스트림은 15초마다 SSE 주석을 보내 Vercel의 120초 무응답 차단을 피합니다.
 
+### 다른 Windows PC로 옮기기(서버용 PC)
+
+서버도 이 PC와 같은 구성(Windows + WSL2 Ubuntu 안의 Docker + Windows에 설치한 Ollama)으로 둡니다. 법령을 다시 수집하거나 임베딩하지 않고
+DB(법령·과거 시행본·벡터·회원·대화)와 Neo4j 그래프를 그대로 옮깁니다. 서버에 GPU가 없어도 되지만 질문 임베딩이 CPU에서 돌아 느려질 수 있으니
+처음에 계산 질문 하나로 시간을 재 봅니다. 권장: 메모리 32GB(WSL에 24GB), 디스크 여유 60GB 이상.
+
+**1. 서버 준비(한 번)**
+
+- WSL2 Ubuntu 24.04를 설치하고 `/etc/wsl.conf`에 `[boot] systemd=true`, Docker Engine과 compose 플러그인을 WSL 안에 설치합니다
+  (`sudo systemctl enable docker`). 빌드 캐시 자동 정리는 이 PC의 `/etc/docker/daemon.json`(`builder.gc`)을 같게 둡니다.
+- `%USERPROFILE%\.wslconfig`: 이 PC는 `memory=24GB`, `swap=16GB`, `processors=8`, `vmIdleTimeout=-1`입니다. 서버 사양에 맞춰 둡니다.
+- Ollama for Windows를 설치하고 사용자 환경 변수 `OLLAMA_HOST=0.0.0.0`, Windows 방화벽에서 `ollama.exe` 들어오는 연결 허용.
+  `ollama pull qwen3-embedding:4b` 후 `ollama list`의 ID가 옛 PC와 같은지(`df5bd2e3c74c`) 확인합니다. **다르면 옮긴 벡터와 질문 벡터가 맞지 않습니다.**
+- WSL이 꺼지지 않게 작업 스케줄러에 로그온 시 `conhost.exe --headless wsl.exe -d Ubuntu -e sleep infinity`를 등록합니다(이 PC의 "WSL Ubuntu KeepAlive").
+- 저장소를 clone하고 `python3 -m venv venv-wsl && source venv-wsl/bin/activate && pip install -r requirements-dev.txt`(실행 스크립트가 쓴다),
+  `sh dev/install-git-hooks.sh`.
+
+**2. 옛 PC에서 내보내기**: WSL에서 `./dev/export-for-server.sh`. `transfer/YYYYMMDD-HHMM/`에 DB 덤프(약 3.3GB), Neo4j 덤프, 임베딩 모델 digest,
+커밋, 체크섬이 생깁니다. Neo4j는 덤프하는 몇 분 동안 멈춥니다. 이 폴더와 `.env`를 USB나 `scp`로 서버 저장소에 복사합니다. `.env`에는 API 키와
+비밀값이 있으므로 Git·메신저로 보내지 않고, 회원 정보가 든 덤프도 옮긴 뒤 지웁니다.
+
+**3. 서버에서 가져오기**: WSL에서 `./dev/import-on-server.sh transfer/YYYYMMDD-HHMM`. 체크섬 → Ollama 모델 digest → DB 복원(이미 법령이 있으면
+`--force` 없이는 멈춤) → Neo4j 적재 → `dev/docker-up-wsl.sh backend frontend` 순서입니다. 백엔드가 뜰 때 Alembic이 스키마를 최신으로 올립니다.
+
+**4. 열기 전에 확인**
+
+```bash
+curl -fsS http://localhost:3001/api/health/ready
+docker exec -w /app -e PYTHONPATH=/app tax_backend python scripts/check_vector_identity.py   # 같은 모델이면 최솟값 0.995 이상(옛 PC 0.998)
+docker exec -w /app -e PYTHONPATH=/app tax_backend python scripts/audit_law_data.py
+```
+
+마지막으로 웹에서 계산 질문 하나와 분석 질문 하나를 보냅니다(분석 질문은 유료 모델 호출). 확인이 끝나면 외부 주소(터널 또는 Tailscale Funnel)를
+서버에서 열고, 옛 PC의 서비스는 끕니다(`./dev/docker-down-wsl.sh`). 두 PC가 동시에 회원을 받으면 대화와 가입이 갈라집니다. 서버에서도
+`./dev/backup-db.sh`를 정기적으로 돌리고 백업을 서버 밖으로 복사합니다.
+
 ## 테스트
 
 > 테스트 도구는 `requirements-dev.txt`에 있습니다(서비스 이미지는 `requirements.txt`만 설치). 테스트는 개발자의 `.env`를 읽지 않고

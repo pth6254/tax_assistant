@@ -17,7 +17,7 @@
 | # | 작업 | 실모델 비용 |
 |---|---|---|
 | 1 | 공식 회답 정답셋 시험: 개발용 10문항 먼저(약 70~110회 호출), 결과를 보고 개발용 55문항(385~605회). Neo4j를 켜고, `GOLD_JUDGE_MODEL`로 생성과 다른 계열 판정. 이어서 실패 분류 → 수치 검사 승격 판단 → 보류 기준 보정(ROADMAP 1~3) | 있음 |
-| 2 | 배포 D1: Tailscale 로그인 → Funnel → `frontend/vercel.json` 백엔드 주소 → Vercel 연결 → 외부 확인. DB 백업을 다른 저장소로 복사 | 없음 |
+| 2 | 배포 D1: Tailscale 로그인 → Funnel → `frontend/vercel.json` 백엔드 주소 → Vercel 연결 → 외부 확인. DB 백업을 다른 저장소로 복사. 서버용 Windows PC를 쓰면 먼저 SETUP "다른 Windows PC로 옮기기"(내보내기·가져오기 스크립트는 구현, 실제 이전은 아직 안 함) | 없음 |
 | 3 | 채팅 계산 평가셋 40건 재측정(지금 수치 중 33건은 마지막 수정 전 코드로 잰 값, 약 37회). `python -m evaluation.chat_flexibility --output <새 폴더> --yes-paid` | 있음 |
 | 4 | 웹 확인: 금액 없는 계산 질문의 설명 답변·경우별 표·"네" 답 이어 가기, 공개 사실 조회(`public_facts.py`, "부산 해운대 조정대상지역"·"삼성전자 상장" 각 1회), 날짜+법령명 질문이 쟁점 계획으로 가는지, 사건일 시행본 안내 | 있음(질문 몇 개) |
 | 5 | 사건 당시 버전의 남은 범위: 부칙 적용례·경과조치, 그 사이 바뀐 조문 번호, 계획 단위 날짜를 주장 단위 날짜로([DATA_STRATEGY.md](DATA_STRATEGY.md) P5) | 없음 |
@@ -58,3 +58,14 @@
   `output/pdf` 견본(`dev/render_consultation_report_sample.py`, 이제 `output/` 무시)을 지웠다. 문서가 근거로 쓰는 `evaluation/runs/`·`evaluation/sources/`와
   유일한 DB 백업은 남겼다.
 - **검증(2026-11-14 · WSL 전체 백엔드 · 실모델 호출 없음)**: 1,609 passed, 2 skipped(새 테스트 6개: 다시 채점 2, 문서 크기 4). 바꾼 문서의 상대 링크 0건 깨짐, `git diff --check` 통과. 서비스 이미지는 재빌드하지 않았다(동작 변경 없음).
+
+## 2026-11-15 서버용 Windows PC 이전 준비
+
+- **추가**: `dev/export-for-server.sh`(DB 덤프, Neo4j `neo4j-admin database dump`, Ollama 임베딩 모델 digest, 커밋, 체크섬 → `transfer/`),
+  `dev/import-on-server.sh`(체크섬·모델 digest 확인, 법령이 있는 DB는 `--force` 없이 거부, 복원·적재 후 서비스 시작),
+  `scripts/check_vector_identity.py`(저장 벡터를 기록된 입력으로 다시 임베딩해 코사인 비교, 읽기만 함). `docker-compose.yml`에 `name: tax_assistant`를 두어
+  clone 폴더 이름과 무관하게 볼륨 이름이 같다(이 PC의 기존 컨테이너·볼륨 그대로 인식 확인). `transfer/`는 Git·Docker 빌드에서 제외.
+  절차는 SETUP "다른 Windows PC로 옮기기".
+- **검증(2026-11-15 · 이 PC · 유료 호출 없음)**: 벡터 동일성 검사 조문 40·항 40, 최솟값 0.9986·0.9979, 중앙값 1.0·0.9989(다른 양자화는 11-06에 평균 0.98).
+  `neo4j-admin database dump/load` 옵션과 진입점의 neo4j 사용자 실행, 모델 digest 조회(`df5bd2e3c74c`), 빈 DB 확인 질의를 확인했다.
+  **내보내기·가져오기 전체는 실행하지 않았다**(Neo4j가 몇 분 멈추고 서버가 아직 없음). 첫 실제 이전 때 결과를 여기에 고친다.

@@ -18,3 +18,5 @@ evaluation/sources
 backups
 # Sample renders from dev scripts.
 output
+# Server move packages (dev/export-for-server.sh): database and graph dumps.
+transfer

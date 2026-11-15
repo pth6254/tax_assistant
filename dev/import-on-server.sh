@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# Restores a folder made by dev/export-for-server.sh on a new server PC (Windows + WSL + Windows Ollama,
+# the same layout as the current PC). Run in WSL from the cloned repository, with .env already in place:
+#
+#   ./dev/import-on-server.sh transfer/YYYYMMDD-HHMM
+#
+# It refuses to run when the checksums differ, when Ollama's embedding model is not the exact same
+# weights (stored vectors would no longer match new question vectors), or when the database already
+# holds law data (pass --force to overwrite it). Full steps: docs/SETUP.md "다른 Windows PC로 옮기기".
+set -euo pipefail
+root="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$root"
+
+dir="${1:?usage: ./dev/import-on-server.sh transfer/YYYYMMDD-HHMM [--force]}"
+force="${2:-}"
+dir="$(cd "$dir" && pwd)"
+[[ -f .env ]] || { echo "[ERROR] .env is missing: copy it from the old PC first" >&2; exit 1; }
+
+echo "[1/5] checksums"
+(cd "$dir" && sha256sum -c --quiet SHA256SUMS)
+[[ "$(cat "$dir/COMMIT")" == "$(git rev-parse HEAD)" ]] ||
+  echo "[WARN] code commit differs from the exported one ($(cat "$dir/COMMIT")); migrations will bring the schema forward"
+
+echo "[2/5] embedding model"
+export OLLAMA_WINDOWS_IP="$(ip -4 route show default | awk 'NR == 1 { print $3 }')"
+read -r model want < "$dir/EMBEDDING"
+have="$(curl -fsS --max-time 10 "http://${OLLAMA_WINDOWS_IP}:11434/api/tags" | python3 -c '
+import json, sys
+print(next((m["digest"] for m in json.load(sys.stdin)["models"] if m["name"] == sys.argv[1]), ""))' "$model")" || {
+  echo "[ERROR] Ollama is not reachable at ${OLLAMA_WINDOWS_IP}:11434 (OLLAMA_HOST=0.0.0.0, firewall)" >&2; exit 1; }
+if [[ "$have" != "$want" ]]; then
+  echo "[ERROR] $model here is ${have:-missing}, the stored vectors were made with $want." >&2
+  echo "        Run 'ollama pull $model' on Windows and check the digest matches before importing." >&2
+  exit 1
+fi
+
+echo "[3/5] PostgreSQL restore"
+docker compose up -d --wait postgres
+rows="$(docker exec tax_pgvector psql -U postgres -d tax_db -tAc \
+  "SELECT CASE WHEN to_regclass('public.law_articles') IS NULL THEN 0 ELSE (SELECT count(*) FROM law_articles) END")"
+if [[ "$rows" != "0" && "$force" != "--force" ]]; then
+  echo "[ERROR] tax_db already has $rows law articles; pass --force to replace it" >&2; exit 1
+fi
+docker exec -i tax_pgvector pg_restore -U postgres -d tax_db --clean --if-exists --no-owner < "$dir/tax_db.dump"
+
+echo "[4/5] Neo4j load"
+docker compose stop neo4j >/dev/null 2>&1 || true
+docker compose run --rm --no-deps -v "$dir:/dump" neo4j neo4j-admin \
+  database load neo4j --from-path=/dump --overwrite-destination=true
+
+echo "[5/5] start services"
+./dev/docker-up-wsl.sh backend frontend
+
+echo
+echo "[OK] restored. Check before opening it to anyone:"
+echo "  curl -fsS http://localhost:3001/api/health/ready"
+echo "  docker exec -w /app -e PYTHONPATH=/app tax_backend python scripts/check_vector_identity.py"
+echo "  docker exec -w /app -e PYTHONPATH=/app tax_backend python scripts/audit_law_data.py"

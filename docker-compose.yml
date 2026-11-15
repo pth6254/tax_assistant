@@ -1,3 +1,6 @@
+# Fixed so the data volumes keep the same names (tax_assistant_pgvector_data, ...) whatever the clone folder is called.
+name: tax_assistant
+
 services:
 
   law-history-indexer:

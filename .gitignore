@@ -228,6 +228,8 @@ dist/
 
 # Database dumps (dev/backup-db.sh)
 backups/
+# 서버 이전 묶음(dev/export-for-server.sh): DB·그래프 덤프, 회원 정보 포함
+transfer/
 
 # ── 저장소에 올리지 않는 개인·도구별 로컬 파일 ──────────────────────────
 # 개인 편집기·IDE 설정(사람마다 다름)
