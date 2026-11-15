@@ -1,7 +1,7 @@
 # 운영·데이터 작업 CLI
 
 현행 기준: 2026-10-01. 생성/계획/Judge는 OpenRouter GPT-6 Luna, 임베딩은 Ollama Qwen3 v1이다.
-서비스 기동은 WSL의 `bash dev/docker-up-wsl.sh backend frontend`, 전체 실행 규칙은 [AGENTS.md](../AGENTS.md)를 따른다.
+서비스 기동은 `bash dev/docker-up.sh backend frontend`(WSL·리눅스·맥 공통), 전체 실행 규칙은 [AGENTS.md](../AGENTS.md)를 따른다.
 DB CLI는 최신 백엔드 컨테이너의 `/app`에서 실행하는 것을 권장한다. 아래 `python ...` 명령을
 호스트에서 실행할 때는 해당 가상환경·DB 주소·모델 설정을 별도로 확인한다.
 완료 수치·백업 위치는 [최신 인수인계](../docs/ai/HANDOFF.md)에 기록하며, 이 안내만으로 데이터 작업을 자동 실행하지 않는다.
