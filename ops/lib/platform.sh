@@ -112,10 +112,11 @@ tax_sha256() {
   fi
 }
 
+# Only -c: GNU, busybox (Alpine) and macOS shasum all take it; their quiet flags differ.
 tax_sha256_check() {
   if command -v sha256sum >/dev/null 2>&1; then
-    sha256sum --check --status "$1"
+    sha256sum -c "$1" >/dev/null 2>&1
   else
-    shasum -a 256 --check --status "$1"
+    shasum -a 256 -c "$1" >/dev/null 2>&1
   fi
 }
