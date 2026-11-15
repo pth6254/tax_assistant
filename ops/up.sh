@@ -23,7 +23,12 @@ if ollama_in_compose; then
   docker compose up -d --wait ollama
 fi
 OLLAMA_URL="$(ollama_probe_url)"
-echo "[INFO] ${PLATFORM}: Ollama ${OLLAMA_URL} (컨테이너에서는 ollama.windows.host → ${OLLAMA_WINDOWS_IP})"
+if ollama_in_compose; then
+  TARGET="tax_ollama 컨테이너"
+else
+  TARGET="${OLLAMA_WINDOWS_IP}"
+fi
+echo "[INFO] ${PLATFORM}: Ollama ${OLLAMA_URL} (컨테이너에서는 ollama.windows.host → ${TARGET})"
 
 TAGS_FILE="$(mktemp)"
 trap 'rm -f "${TAGS_FILE}"' EXIT

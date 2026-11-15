@@ -3,6 +3,27 @@
 이 문서는 **상태와 검증 수치의 원본**이다. 모든 수치는 기록된 날짜와 범위에 한정하며, 다른 문서에 복사하지 않고 링크한다.
 다음 작업은 [HANDOFF.md](HANDOFF.md), 설계 이유는 [DECISIONS.md](DECISIONS.md)에 있다.
 
+## 다른 OS로 옮기기 실측 — 2026-11-15
+
+- **방법**: 이 PC에서 실제 `ops/export.sh`(6분, 5.5GB: DB 3.5GB·그래프 2.4GB, Neo4j 정지 약 1분) → 이 PC 안의 별도 Docker 데몬(docker:dind, Alpine
+  리눅스, GPU 없음)을 새 리눅스 서버로 보고 clone → `ops/import.sh` → 검사. 이 PC의 서비스와 데이터는 건드리지 않았다(검증 뒤 컨테이너·볼륨·묶음 삭제).
+  dind는 WSL 커널을 공유해 `TAX_PLATFORM=linux`로 지정했다. 유료 모델 호출 없음.
+
+  | 확인 | 결과 |
+  |---|---|
+  | 가져오기(호스트 Ollama, `host-gateway`) | 6분 26초, 컨테이너→Ollama 연결 정상, ready |
+  | 데이터 | 조문 7,590·항 16,480·과거 시행본 5,400·회원 4·Alembic `20261107_0025`, 그래프 노드 8,395,802·관계 16,966,747 모두 원본과 같음 |
+  | 벡터 동일성(CPU, 조문 40·항 40) | 최솟값 0.99665·0.9954, 중앙값 0.9976·0.9972, 기준 0.995 통과(이 PC GPU는 0.9986·0.9979) |
+  | 조문 검색 평가셋 v1.2 167문항(같은 시각, 같은 데이터) | 상위 1·5·10: GPU 0.491·0.832·0.892, CPU 0.485·0.832·0.898. 검색 1회 중앙값 0.33초 → 1.20초 |
+  | Ollama compose 서비스(`docker-compose.ollama.yml`) | 별칭이 컨테이너로 연결(`/etc/hosts` 항목 없음), 임베딩 요청이 그 컨테이너로 감, 벡터 검사 통과, `ops/down.sh`에 포함 |
+  | 맥 대용: bash 3.2 + 가짜 docker·curl·python | 문법·시작(인자 없음/있음)·종료·내보내기·가져오기·망가진 파일 거부 24항목 통과(`tests/shell/ops_bash32.sh`, CI에 추가) |
+
+- **찾아 고친 결함 3개**(모두 이 PC에서는 드러나지 않음): busybox `sha256sum`이 긴 옵션(`--check --status`)을 받지 않음 → `-c`만 사용,
+  빈 DB에서 법령 존재 확인 질의가 `relation does not exist`로 실패 → 두 질의로 분리, 빈 DB에 `pg_restore --clean`이 pg_dump의 임시 뷰에서 오류 1건 →
+  DB를 새로 만든 뒤 `--clean` 없이 복원. compose Ollama 모드의 시작 안내 문구도 실제 대상(컨테이너)으로 고쳤다.
+- **하지 않은 것**: 실제 맥(Docker Desktop의 `host-gateway`, Metal 임베딩 수치)과 실제 별도 리눅스 장비, 우분투 같은 GNU 사용자 도구 서버에서의 가져오기
+  (GNU 도구는 이 PC WSL에서 단위 테스트로만), 분석 질문 생성(유료).
+
 ## 서버 이전 준비·실행 스크립트 OS 독립화 — 2026-11-15
 
 - **구현**: DB·그래프 내보내기/가져오기(`ops/export.sh`, `ops/import.sh`), 벡터 동일성 검사(`scripts/check_vector_identity.py`),

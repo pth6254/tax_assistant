@@ -325,11 +325,13 @@ PC에 있으므로 다른 저장소에도 복사해 두세요. 고정 주소가 
   ID가 옛 PC와 같은지(`df5bd2e3c74c`) 가져오기 스크립트가 확인합니다. **다르면 옮긴 벡터와 질문 벡터가 맞지 않습니다.**
 - 저장소를 clone하고 가상환경을 만듭니다: `python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt`(Windows WSL은 이 PC처럼
   `venv-wsl`도 됨, 실행 스크립트가 둘 다 찾음), `sh dev/install-git-hooks.sh`. 맥은 기본 bash 3.2로도 스크립트가 돕니다.
-- 같은 장비라도 계산 장치가 바뀌면(NVIDIA → CPU·Metal) 벡터가 미세하게 다를 수 있습니다. 4번의 벡터 검사가 0.995 아래면
-  `scripts/reindex_vectors.py`로 현행 조문·항을 서버에서 다시 임베딩하고, 전후로 조문 검색 평가셋(`evaluation/embedding_probe.py --mode issue`)을 비교합니다.
+- 같은 장비라도 계산 장치가 바뀌면(NVIDIA → CPU·Metal) 벡터가 미세하게 다를 수 있습니다. GPU 없는 리눅스(CPU)로 옮긴 시험에서는 최솟값이
+  0.9954~0.9967(이 PC GPU 0.998)로 기준을 넘었고 조문 검색 결과도 같았습니다(상위 5개 0.832 = 0.832). 대신 검색 1회가 0.33초 → 1.2초로 느려집니다.
+  4번의 벡터 검사가 0.995 아래면 `scripts/reindex_vectors.py`로 현행 조문·항을 서버에서 다시 임베딩하고, 전후로 조문 검색 평가셋
+  (`evaluation/embedding_probe.py --mode issue`)을 비교합니다.
 
-**2. 옛 PC에서 내보내기**: `./ops/export.sh`(Windows는 WSL에서). `transfer/YYYYMMDD-HHMM/`에 DB 덤프(약 3.3GB), Neo4j 덤프, 임베딩 모델 digest,
-커밋, 체크섬이 생깁니다. Neo4j는 덤프하는 몇 분 동안 멈춥니다. 이 폴더와 `.env`를 USB나 `scp`로 서버 저장소에 복사합니다. `.env`에는 API 키와
+**2. 옛 PC에서 내보내기**: `./ops/export.sh`(Windows는 WSL에서). `transfer/YYYYMMDD-HHMM/`에 DB 덤프(약 3.5GB), Neo4j 덤프(약 2.4GB), 임베딩
+모델 digest, 커밋, 체크섬이 생깁니다(이 PC 6분). Neo4j는 덤프하는 약 1분 동안 멈춥니다. 이 폴더와 `.env`를 USB나 `scp`로 서버 저장소에 복사합니다. `.env`에는 API 키와
 비밀값이 있으므로 Git·메신저로 보내지 않고, 회원 정보가 든 덤프도 옮긴 뒤 지웁니다.
 
 **3. 서버에서 가져오기**: `./ops/import.sh transfer/YYYYMMDD-HHMM`(Windows는 WSL에서). 체크섬 → Ollama 모델 digest → DB 복원(이미 법령이 있으면

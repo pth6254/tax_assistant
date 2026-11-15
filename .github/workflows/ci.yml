@@ -38,6 +38,10 @@ jobs:
         env:
           JWT_SECRET: ci-test-secret-not-a-real-key
 
+      # 서버가 맥일 때: 맥 기본 bash 3.2로 운영 스크립트 흐름을 끝까지 실행(docker·모델은 가짜)
+      - name: Ops scripts under bash 3.2 (macOS default shell)
+        run: docker run --rm -v "$PWD":/repo:ro bash:3.2 bash /repo/tests/shell/ops_bash32.sh
+
       - name: Validate versioned evaluation datasets
         run: |
           python scripts/evaluate.py validate --dataset evaluation/datasets/contracts.json

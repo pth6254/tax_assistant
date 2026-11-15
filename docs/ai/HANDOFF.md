@@ -17,7 +17,7 @@
 | # | 작업 | 실모델 비용 |
 |---|---|---|
 | 1 | 공식 회답 정답셋 시험: 개발용 10문항 먼저(약 70~110회 호출), 결과를 보고 개발용 55문항(385~605회). Neo4j를 켜고, `GOLD_JUDGE_MODEL`로 생성과 다른 계열 판정. 이어서 실패 분류 → 수치 검사 승격 판단 → 보류 기준 보정(ROADMAP 1~3) | 있음 |
-| 2 | 배포 D1: Tailscale 로그인 → Funnel → `frontend/vercel.json` 백엔드 주소 → Vercel 연결 → 외부 확인. DB 백업을 다른 저장소로 복사. 서버 PC(Windows·리눅스·맥)를 쓰면 먼저 SETUP "다른 PC로 옮기기"(스크립트는 구현, 실제 이전과 리눅스·맥 실기 확인은 아직 안 함) | 없음 |
+| 2 | 배포 D1: Tailscale 로그인 → Funnel → `frontend/vercel.json` 백엔드 주소 → Vercel 연결 → 외부 확인. DB 백업을 다른 저장소로 복사. 서버 PC(Windows·리눅스·맥)를 쓰면 먼저 SETUP "다른 PC로 옮기기"(이 PC 안의 리눅스 시험 서버로 끝까지 이전 확인, 실제 맥·별도 장비는 아직) | 없음 |
 | 3 | 채팅 계산 평가셋 40건 재측정(지금 수치 중 33건은 마지막 수정 전 코드로 잰 값, 약 37회). `python -m evaluation.chat_flexibility --output <새 폴더> --yes-paid` | 있음 |
 | 4 | 웹 확인: 금액 없는 계산 질문의 설명 답변·경우별 표·"네" 답 이어 가기, 공개 사실 조회(`public_facts.py`, "부산 해운대 조정대상지역"·"삼성전자 상장" 각 1회), 날짜+법령명 질문이 쟁점 계획으로 가는지, 사건일 시행본 안내 | 있음(질문 몇 개) |
 | 5 | 사건 당시 버전의 남은 범위: 부칙 적용례·경과조치, 그 사이 바뀐 조문 번호, 계획 단위 날짜를 주장 단위 날짜로([DATA_STRATEGY.md](DATA_STRATEGY.md) P5) | 없음 |
@@ -94,3 +94,12 @@
 - **고친 결함**: `.gitignore`의 `lib/`(파이썬 빌드 산출물 규칙) 때문에 `dev/lib/platform.sh`가 앞 커밋(`901f5bb`)에 들어가지 않았다. 새로 clone하면
   운영 스크립트가 모두 실패했을 것이다. `!ops/lib/` 예외를 두고 파일을 커밋했다. 새 clone 확인에서 `down.sh`·`backup-db.sh`·`law-history.sh`·
   `history-index.sh`가 처음부터 실행 권한 없이 저장된 것도 드러나 고쳤다. 테스트가 `ops/lib/platform.sh` 커밋 여부와 실행 권한을 검사한다.
+
+## 2026-11-15 다른 OS로 옮기기 검증
+
+- 이 PC에서 실제 내보내기 → 이 PC 안의 별도 Docker 데몬(Alpine 리눅스, GPU 없음)을 새 서버로 보고 가져오기까지 끝까지 실행했다. 데이터·그래프 개수가
+  원본과 같고, CPU 임베딩의 벡터 검사와 조문 검색 평가셋 결과가 원본 GPU와 같은 수준이었다(수치는 CURRENT_STATUS "다른 OS로 옮기기 실측").
+  호스트 Ollama(`host-gateway`)와 compose Ollama 서비스 두 방식 모두 확인. 맥 대용으로 bash 3.2에서 운영 스크립트 전체 흐름을 돌리는
+  `tests/shell/ops_bash32.sh`를 만들어 CI에 넣었다.
+- 고친 결함(`ops/lib/platform.sh` `tax_sha256_check`, `ops/import.sh` 빈 DB 확인·복원 방식, `ops/up.sh` 안내 문구)은 CURRENT_STATUS 같은 절.
+- 이전 묶음(`transfer/`, 회원 정보 포함)과 시험 서버 컨테이너·볼륨은 지웠다.
