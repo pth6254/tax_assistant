@@ -14,11 +14,9 @@ fi
 source "${VENV_ACTIVATE}"
 cd "${PROJECT_DIR}"
 
-export OLLAMA_WINDOWS_IP="$(ip -4 route show default | awk 'NR == 1 { print $3 }')"
-if [[ -z "${OLLAMA_WINDOWS_IP}" ]]; then
-  echo "[ERROR] Could not detect the Windows host IP." >&2
-  exit 1
-fi
+# shellcheck source=lib/platform.sh
+source "${SCRIPT_DIR}/lib/platform.sh"
+export_ollama_address
 
 if ! docker run --rm --gpus all --entrypoint nvidia-smi \
   ghcr.io/ggml-org/llama.cpp:server-cuda >/dev/null; then

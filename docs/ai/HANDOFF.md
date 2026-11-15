@@ -17,7 +17,7 @@
 | # | 작업 | 실모델 비용 |
 |---|---|---|
 | 1 | 공식 회답 정답셋 시험: 개발용 10문항 먼저(약 70~110회 호출), 결과를 보고 개발용 55문항(385~605회). Neo4j를 켜고, `GOLD_JUDGE_MODEL`로 생성과 다른 계열 판정. 이어서 실패 분류 → 수치 검사 승격 판단 → 보류 기준 보정(ROADMAP 1~3) | 있음 |
-| 2 | 배포 D1: Tailscale 로그인 → Funnel → `frontend/vercel.json` 백엔드 주소 → Vercel 연결 → 외부 확인. DB 백업을 다른 저장소로 복사. 서버용 Windows PC를 쓰면 먼저 SETUP "다른 Windows PC로 옮기기"(내보내기·가져오기 스크립트는 구현, 실제 이전은 아직 안 함) | 없음 |
+| 2 | 배포 D1: Tailscale 로그인 → Funnel → `frontend/vercel.json` 백엔드 주소 → Vercel 연결 → 외부 확인. DB 백업을 다른 저장소로 복사. 서버 PC(Windows·리눅스·맥)를 쓰면 먼저 SETUP "다른 PC로 옮기기"(스크립트는 구현, 실제 이전과 리눅스·맥 실기 확인은 아직 안 함) | 없음 |
 | 3 | 채팅 계산 평가셋 40건 재측정(지금 수치 중 33건은 마지막 수정 전 코드로 잰 값, 약 37회). `python -m evaluation.chat_flexibility --output <새 폴더> --yes-paid` | 있음 |
 | 4 | 웹 확인: 금액 없는 계산 질문의 설명 답변·경우별 표·"네" 답 이어 가기, 공개 사실 조회(`public_facts.py`, "부산 해운대 조정대상지역"·"삼성전자 상장" 각 1회), 날짜+법령명 질문이 쟁점 계획으로 가는지, 사건일 시행본 안내 | 있음(질문 몇 개) |
 | 5 | 사건 당시 버전의 남은 범위: 부칙 적용례·경과조치, 그 사이 바뀐 조문 번호, 계획 단위 날짜를 주장 단위 날짜로([DATA_STRATEGY.md](DATA_STRATEGY.md) P5) | 없음 |
@@ -65,7 +65,21 @@
   `dev/import-on-server.sh`(체크섬·모델 digest 확인, 법령이 있는 DB는 `--force` 없이 거부, 복원·적재 후 서비스 시작),
   `scripts/check_vector_identity.py`(저장 벡터를 기록된 입력으로 다시 임베딩해 코사인 비교, 읽기만 함). `docker-compose.yml`에 `name: tax_assistant`를 두어
   clone 폴더 이름과 무관하게 볼륨 이름이 같다(이 PC의 기존 컨테이너·볼륨 그대로 인식 확인). `transfer/`는 Git·Docker 빌드에서 제외.
-  절차는 SETUP "다른 Windows PC로 옮기기".
+  절차는 SETUP "다른 PC로 옮기기".
 - **검증(2026-11-15 · 이 PC · 유료 호출 없음)**: 벡터 동일성 검사 조문 40·항 40, 최솟값 0.9986·0.9979, 중앙값 1.0·0.9989(다른 양자화는 11-06에 평균 0.98).
   `neo4j-admin database dump/load` 옵션과 진입점의 neo4j 사용자 실행, 모델 digest 조회(`df5bd2e3c74c`), 빈 DB 확인 질의를 확인했다.
   **내보내기·가져오기 전체는 실행하지 않았다**(Neo4j가 몇 분 멈추고 서버가 아직 없음). 첫 실제 이전 때 결과를 여기에 고친다.
+
+## 2026-11-15 실행 스크립트의 OS 독립화(WSL·리눅스·맥)
+
+- **변경**: OS마다 다른 부분을 `dev/lib/platform.sh`에 모았다. 호스트 판별(`tax_platform`: `/proc/version`의 microsoft → wsl, Darwin → mac, 그 외 linux),
+  Ollama 주소(`ollama_container_address`: WSL은 Windows 게이트웨이, 리눅스·맥은 `host-gateway`), 체크섬(`tax_sha256`: sha256sum 없으면 shasum),
+  가상환경 탐색(`tax_python`: `TAX_VENV`·`venv-wsl`·`.venv`·`venv`). 새 시작 스크립트 `dev/docker-up.sh`(시작 뒤 백엔드 컨테이너에서 Ollama가
+  보이는지 확인, 안 보이면 경고)가 이를 쓰고, `dev/docker-up-wsl.sh`는 그쪽으로 넘기는 한 줄이 됐다. `docker-compose.ollama.yml`은 Ollama를 compose
+  서비스로 띄우고 `ollama.windows.host` 별칭을 그 컨테이너에 붙인다(`.env`의 `COMPOSE_FILE`로 켬, 백엔드 설정 변경 없음, `extra_hosts: !reset`).
+  이전·백업·종료·과거 법령 스크립트도 같은 함수를 쓰고(`xargs -r` 제거), 리눅스·맥용 `dev/share-tunnel.sh`를 더했다. compose 오류 문구와 문서의
+  실행 명령을 `dev/docker-up.sh`로 바꿨다(날짜별 기록·DECISIONS는 당시 이름 그대로).
+- **검증(2026-11-15 · WSL 이 PC · 유료 호출 없음)**: 새 테스트 `tests/test_platform_scripts.py`(WSL·리눅스·맥 판별, 경로 없는 WSL 실패, compose 서비스 모드,
+  shasum만 있는 PATH에서 체크섬, 리눅스 전용 명령·bash 4 문법 금지, 모든 `dev/*.sh` 문법). `docker-up-wsl.sh backend frontend`로 이미지 재빌드·재시작해
+  ready·컨테이너의 Ollama 연결·벡터 검사(10+10, 통과)를 확인했다. compose 병합 결과(`!reset`, 별칭, `host-gateway`)는 `docker compose config`로 확인.
+  **리눅스·맥 실기와 compose Ollama 서비스 실제 실행은 하지 않았다**(장비 없음, 모델 2.5GB 내려받기 필요).

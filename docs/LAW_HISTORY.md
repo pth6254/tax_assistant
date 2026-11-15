@@ -47,7 +47,7 @@ DB 및 Alembic 스키마는 먼저 준비되어 있어야 한다. 채팅 API/모
   최종 완료는 최신 검수 보고서와 컨테이너 종료 코드로 확인한다.
 
 WSL 프로젝트 루트에서 `source venv-wsl/bin/activate` 후 실행한다.
-현재 Ollama 개발 서비스는 `bash dev/docker-up-wsl.sh`로 최신화한다.
+현재 Ollama 개발 서비스는 `bash dev/docker-up.sh`로 최신화한다.
 
 ```bash
 docker exec tax_backend alembic upgrade head

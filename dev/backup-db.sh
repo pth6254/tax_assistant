@@ -7,5 +7,6 @@ mkdir -p "$root/backups"
 file="$root/backups/tax_db-$(date +%Y%m%d-%H%M).dump"
 docker exec tax_pgvector pg_dump -U postgres -d tax_db -Fc > "$file.part"
 mv "$file.part" "$file"
-ls -1t "$root"/backups/tax_db-*.dump | tail -n +4 | xargs -r rm --
+# A read loop: the empty-input flag of GNU xargs does not exist on macOS.
+ls -1t "$root"/backups/tax_db-*.dump | tail -n +4 | while IFS= read -r old; do rm -- "$old"; done
 echo "backup: $file ($(du -h "$file" | cut -f1))"

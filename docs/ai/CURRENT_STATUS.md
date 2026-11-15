@@ -3,6 +3,13 @@
 이 문서는 **상태와 검증 수치의 원본**이다. 모든 수치는 기록된 날짜와 범위에 한정하며, 다른 문서에 복사하지 않고 링크한다.
 다음 작업은 [HANDOFF.md](HANDOFF.md), 설계 이유는 [DECISIONS.md](DECISIONS.md)에 있다.
 
+## 서버 이전 준비·실행 스크립트 OS 독립화 — 2026-11-15
+
+- **구현**: DB·그래프 내보내기/가져오기(`dev/export-for-server.sh`, `dev/import-on-server.sh`), 벡터 동일성 검사(`scripts/check_vector_identity.py`),
+  WSL·리눅스·맥 공통 시작 스크립트(`dev/docker-up.sh`, `dev/lib/platform.sh`), Ollama compose 서비스(`docker-compose.ollama.yml`). 절차는 SETUP "다른 PC로 옮기기".
+- **검증(2026-11-15 · WSL 이 PC · 유료 호출 없음)**: 백엔드 1,621 passed, 2 skipped. 벡터 동일성(이 PC, 조문 40·항 40) 최솟값 0.9986·0.9979.
+  새 시작 스크립트로 재빌드·재시작해 ready 확인. **하지 않은 것**: 실제 이전, 리눅스·맥 실기, compose Ollama 서비스 실행.
+
 ## 점검 지적 정리(동작 변경 없음) — 2026-11-14
 
 - **채팅 계산 평가 결과 파일**: `evaluation/runs/chat-flexibility-final/results.json`을 지금 평가셋(v1.1)으로 다시 채점해 파일에 썼다(모델 호출 없음).

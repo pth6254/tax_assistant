@@ -3,7 +3,7 @@
 ## 현행 기준 — 2026-10-04
 
 - 생성·계획·Judge는 OpenRouter `openai/gpt-6-luna`, 임베딩은 Ollama `qwen3-embedding:4b`/v1/2,560차원이다. 코드의 Ollama 기본값과 실제 서비스의 명시적 OpenRouter 설정을 구분한다.
-- 실행·재빌드는 WSL의 `dev/docker-up-wsl.sh backend frontend`를 사용한다. llama.cpp overlay는 선택형 실험이다. 웹 3001/백엔드 8001, 현재 코드의 Alembic head는 `20260930_0010`이다.
+- 실행·재빌드는 `dev/docker-up.sh backend frontend`를 사용한다(WSL·리눅스·맥 공통). llama.cpp overlay는 선택형 실험이다. 웹 3001/백엔드 8001, 현재 코드의 Alembic head는 `20260930_0010`이다.
 - 공식 현행 쟁점 검색: Regex/Fuzzy → 벡터·BM25 병렬 → 가중 RRF/후보 보존 → 직접 조회/검증된 CITES GraphRAG → MMR → 근거 충족 검사/부족 쟁점 재검색. 업로드·유권해석·과거 법령은 공유 BM25에 포함하지 않는다.
 - 일반 분석은 `QuestionPlan` → `EvidenceRecord` → `AnswerClaim` → 공개 검사/구조화 표시이며, 계산은 전용 계산기 또는 공식 근거 기반 Decimal 산식 경로를 사용한다. 생성 초안은 사용자에게 전송하지 않는다.
 - 전용 Reranker 모델·API·컨테이너는 없다. 후보 풀 확대와 Qwen3-Reranker 시험은 [추가 개선 제안](RAG_IMPROVEMENT_PLAN.md)이다. MMR과 근거 충족 Judge는 구현된 별도 기능이다.
@@ -330,9 +330,9 @@ evaluation/
 
 - Windows Ollama는 WSL2 재시작 시 주소가 바뀔 수 있다.
 - IP를 코드나 Compose에 하드코딩하지 않는다.
-- `dev/docker-up-wsl.sh`가 Windows 게이트웨이를 탐지해 `OLLAMA_WINDOWS_IP`를 설정하고
-  필수 모델을 확인한 뒤 Compose를 실행한다.
-- 운영 환경에서는 Docker 서비스명 또는 사설 DNS 기반 Ollama endpoint를 사용한다.
+- `dev/docker-up.sh`가 호스트 종류를 판별해 `OLLAMA_WINDOWS_IP`(백엔드의 `ollama.windows.host`가 가리킬 주소)를 정한다.
+  WSL은 Windows 게이트웨이, 리눅스·맥은 Docker의 `host-gateway`. 필수 모델을 확인한 뒤 Compose를 실행한다.
+- Ollama를 compose 서비스로 쓸 때는 `.env`의 `COMPOSE_FILE`에 `docker-compose.ollama.yml`을 더한다(같은 별칭이 그 컨테이너를 가리킨다).
 - `.env`의 실제 값은 문서, 로그, 답변에 노출하지 않는다.
 
 ## 9. 더 자세한 문서

@@ -69,7 +69,7 @@ LAW_API_KEY=your-law-api-key-here
 답변/도구 선택 상태를 표시합니다.
 
 OpenRouter 키를 발급받아 **실제 `.env`의 `OPENROUTER_API_KEY`에만** 입력한 후 WSL에서
-`source venv-wsl/bin/activate`와 `bash dev/docker-up-wsl.sh backend`를 실행합니다.
+`source venv-wsl/bin/activate`와 `bash dev/docker-up.sh backend`를 실행합니다.
 키가 비어 있으면 LLM 상태는 `configuration_missing`이며 답변 생성은 사용할 수 없습니다.
 `openai/gpt-6-luna`는 OpenRouter의 **유료** 생성 모델입니다. 크레딧·사용량 한도를 확인하고
 [OpenRouter 모델 페이지](https://openrouter.ai/openai/gpt-6-luna)에서 현재 가격을 확인하세요.
@@ -126,7 +126,7 @@ Ollama의 `qwen3.5:9b`는 생성 또는 개별 작업을 Ollama로 전환할 때
 ```bash
 # WSL: Windows IP·Ollama 필수 모델 확인, Graph 사용 시 Neo4j 준비, 현재 provider로 실행
 source venv-wsl/bin/activate
-bash dev/docker-up-wsl.sh backend frontend
+bash dev/docker-up.sh backend frontend
 ```
 
 스크립트는 탐지한 IP를 `OLLAMA_WINDOWS_IP`로 Compose에 전달하고, 컨테이너에는 고정된
@@ -152,7 +152,7 @@ FastAPI → http://ollama.windows.host:11434
 ```bash
 cd '/mnt/c/Users/Laptop PC/Desktop/tax_assistant'
 source venv-wsl/bin/activate
-bash dev/docker-up-wsl.sh backend frontend
+bash dev/docker-up.sh backend frontend
 ```
 
 스크립트는 GraphRAG가 켜진 경우 Neo4j를 먼저 기동·확인합니다. 모델 이름·provider를 자동으로
@@ -203,7 +203,7 @@ bash dev/docker-up-llamacpp-wsl.sh
 ```
 
 선택형 overlay의 최초 실행은 모델 다운로드와 적재로 시간이 걸리며 `llama_cache` volume을 재사용합니다.
-현행 OpenRouter/Ollama 조합을 다시 사용하려면 기본 Compose의 `dev/docker-up-wsl.sh backend frontend`를 실행합니다.
+현행 OpenRouter/Ollama 조합을 다시 사용하려면 기본 Compose의 `dev/docker-up.sh backend frontend`를 실행합니다.
 
 `docker compose up -d --build`를 직접 실행하면 현재 Windows 주소를 알 수 없으므로 의도적으로
 설정 오류를 반환합니다. 자동 탐지 없이 직접 실행해야 한다면 먼저 `OLLAMA_WINDOWS_IP`를
@@ -288,7 +288,7 @@ npm run dev
 
 1. `.env`에 `SIGNUP_INVITE_CODE`(가입 초대 코드), `CHAT_DAILY_LIMIT_PER_USER`(이용자당 하루 질문 수, 기본 20),
    `CHAT_DAILY_LIMIT_TOTAL`(서비스 전체 하루 질문 수, 0이면 제한 없음), `COOKIE_SECURE=true`, `CHAT_TRACING_ENABLED=false`를 둡니다.
-2. WSL에서 `./dev/docker-up-wsl.sh backend frontend`, Windows에서 Ollama를 실행합니다.
+2. WSL에서 `./dev/docker-up.sh backend frontend`, Windows에서 Ollama를 실행합니다.
 3. PowerShell에서 `powershell -ExecutionPolicy Bypass -File dev/share-tunnel.ps1`을 실행하고 출력된
    `https://….trycloudflare.com` 주소와 초대 코드를 공유합니다. 창을 닫으면 공유가 끝나고, 다시 열면 주소가 바뀝니다.
 
@@ -307,29 +307,33 @@ PC에 있으므로 다른 저장소에도 복사해 두세요. 고정 주소가 
    바꾸기 전에는 화면만 열리고 로그인 화면에 "데모 서버가 꺼져 있습니다"가 표시됩니다.
 3. 백엔드 `.env`는 `COOKIE_SECURE=true`, `MAX_UPLOAD_MB=4`. 답변 스트림은 15초마다 SSE 주석을 보내 Vercel의 120초 무응답 차단을 피합니다.
 
-### 다른 Windows PC로 옮기기(서버용 PC)
+### 다른 PC로 옮기기(서버용 PC: Windows·리눅스·맥)
 
-서버도 이 PC와 같은 구성(Windows + WSL2 Ubuntu 안의 Docker + Windows에 설치한 Ollama)으로 둡니다. 법령을 다시 수집하거나 임베딩하지 않고
-DB(법령·과거 시행본·벡터·회원·대화)와 Neo4j 그래프를 그대로 옮깁니다. 서버에 GPU가 없어도 되지만 질문 임베딩이 CPU에서 돌아 느려질 수 있으니
-처음에 계산 질문 하나로 시간을 재 봅니다. 권장: 메모리 32GB(WSL에 24GB), 디스크 여유 60GB 이상.
+법령을 다시 수집하거나 임베딩하지 않고 DB(법령·과거 시행본·벡터·회원·대화)와 Neo4j 그래프를 그대로 옮깁니다. 두 덤프 형식은 OS·CPU 종류와 무관합니다.
+`dev/` 스크립트는 WSL·리눅스·맥을 스스로 판별합니다(`dev/lib/platform.sh`). 서버에 GPU가 없어도 되지만 질문 임베딩이 CPU에서 돌면 느려질 수 있으니
+처음에 계산 질문 하나로 시간을 재 봅니다. 권장: 메모리 32GB, 디스크 여유 60GB 이상.
 
-**1. 서버 준비(한 번)**
+**1. 서버 준비(한 번)** — 서버 종류에 맞는 것 하나
 
-- WSL2 Ubuntu 24.04를 설치하고 `/etc/wsl.conf`에 `[boot] systemd=true`, Docker Engine과 compose 플러그인을 WSL 안에 설치합니다
-  (`sudo systemctl enable docker`). 빌드 캐시 자동 정리는 이 PC의 `/etc/docker/daemon.json`(`builder.gc`)을 같게 둡니다.
-- `%USERPROFILE%\.wslconfig`: 이 PC는 `memory=24GB`, `swap=16GB`, `processors=8`, `vmIdleTimeout=-1`입니다. 서버 사양에 맞춰 둡니다.
-- Ollama for Windows를 설치하고 사용자 환경 변수 `OLLAMA_HOST=0.0.0.0`, Windows 방화벽에서 `ollama.exe` 들어오는 연결 허용.
-  `ollama pull qwen3-embedding:4b` 후 `ollama list`의 ID가 옛 PC와 같은지(`df5bd2e3c74c`) 확인합니다. **다르면 옮긴 벡터와 질문 벡터가 맞지 않습니다.**
-- WSL이 꺼지지 않게 작업 스케줄러에 로그온 시 `conhost.exe --headless wsl.exe -d Ubuntu -e sleep infinity`를 등록합니다(이 PC의 "WSL Ubuntu KeepAlive").
-- 저장소를 clone하고 `python3 -m venv venv-wsl && source venv-wsl/bin/activate && pip install -r requirements-dev.txt`(실행 스크립트가 쓴다),
-  `sh dev/install-git-hooks.sh`.
+| | Docker | Ollama | 꺼지지 않게 |
+|---|---|---|---|
+| Windows | WSL2 Ubuntu 24.04, `/etc/wsl.conf`에 `[boot] systemd=true`, WSL 안에 Docker Engine·compose(`sudo systemctl enable docker`). `%USERPROFILE%\.wslconfig`는 이 PC가 `memory=24GB`, `swap=16GB`, `processors=8`, `vmIdleTimeout=-1` | Ollama for Windows, 사용자 환경 변수 `OLLAMA_HOST=0.0.0.0`, 방화벽에서 `ollama.exe` 들어오는 연결 허용 | 작업 스케줄러에 로그온 시 `conhost.exe --headless wsl.exe -d Ubuntu -e sleep infinity`(이 PC의 "WSL Ubuntu KeepAlive") |
+| 리눅스 | Docker Engine·compose 플러그인, `sudo systemctl enable docker` | (가) 호스트에 설치: systemd 서비스에 `OLLAMA_HOST=0.0.0.0`(`systemctl edit ollama`), 방화벽에서 11434를 외부에 닫음. (나) compose 서비스: `.env`에 `COMPOSE_FILE=docker-compose.yml:docker-compose.ollama.yml`, NVIDIA GPU면 그 파일의 `gpus: all` 주석 해제 | 컨테이너는 `restart: unless-stopped`, Ollama는 systemd |
+| 맥 | Docker Desktop(설정에서 메모리 16GB 이상, 로그인 시 시작) | Ollama 앱을 맥에 직접 설치(Docker 안에서는 GPU를 못 씀). 설정 불필요: 컨테이너는 `host-gateway`로 닿음 | 시스템 설정에서 잠자기 끄기(또는 `caffeinate -s`), Ollama 로그인 시 시작 |
 
-**2. 옛 PC에서 내보내기**: WSL에서 `./dev/export-for-server.sh`. `transfer/YYYYMMDD-HHMM/`에 DB 덤프(약 3.3GB), Neo4j 덤프, 임베딩 모델 digest,
+- 모델: `ollama pull qwen3-embedding:4b`(compose 서비스면 `docker compose up -d ollama && docker compose exec ollama ollama pull qwen3-embedding:4b`).
+  ID가 옛 PC와 같은지(`df5bd2e3c74c`) 가져오기 스크립트가 확인합니다. **다르면 옮긴 벡터와 질문 벡터가 맞지 않습니다.**
+- 저장소를 clone하고 가상환경을 만듭니다: `python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt`(Windows WSL은 이 PC처럼
+  `venv-wsl`도 됨, 실행 스크립트가 둘 다 찾음), `sh dev/install-git-hooks.sh`. 맥은 기본 bash 3.2로도 스크립트가 돕니다.
+- 같은 장비라도 계산 장치가 바뀌면(NVIDIA → CPU·Metal) 벡터가 미세하게 다를 수 있습니다. 4번의 벡터 검사가 0.995 아래면
+  `scripts/reindex_vectors.py`로 현행 조문·항을 서버에서 다시 임베딩하고, 전후로 조문 검색 평가셋(`evaluation/embedding_probe.py --mode issue`)을 비교합니다.
+
+**2. 옛 PC에서 내보내기**: `./dev/export-for-server.sh`(Windows는 WSL에서). `transfer/YYYYMMDD-HHMM/`에 DB 덤프(약 3.3GB), Neo4j 덤프, 임베딩 모델 digest,
 커밋, 체크섬이 생깁니다. Neo4j는 덤프하는 몇 분 동안 멈춥니다. 이 폴더와 `.env`를 USB나 `scp`로 서버 저장소에 복사합니다. `.env`에는 API 키와
 비밀값이 있으므로 Git·메신저로 보내지 않고, 회원 정보가 든 덤프도 옮긴 뒤 지웁니다.
 
-**3. 서버에서 가져오기**: WSL에서 `./dev/import-on-server.sh transfer/YYYYMMDD-HHMM`. 체크섬 → Ollama 모델 digest → DB 복원(이미 법령이 있으면
-`--force` 없이는 멈춤) → Neo4j 적재 → `dev/docker-up-wsl.sh backend frontend` 순서입니다. 백엔드가 뜰 때 Alembic이 스키마를 최신으로 올립니다.
+**3. 서버에서 가져오기**: `./dev/import-on-server.sh transfer/YYYYMMDD-HHMM`(Windows는 WSL에서). 체크섬 → Ollama 모델 digest → DB 복원(이미 법령이 있으면
+`--force` 없이는 멈춤) → Neo4j 적재 → `dev/docker-up.sh backend frontend` 순서입니다. 백엔드가 뜰 때 Alembic이 스키마를 최신으로 올립니다.
 
 **4. 열기 전에 확인**
 
@@ -340,8 +344,9 @@ docker exec -w /app -e PYTHONPATH=/app tax_backend python scripts/audit_law_data
 ```
 
 마지막으로 웹에서 계산 질문 하나와 분석 질문 하나를 보냅니다(분석 질문은 유료 모델 호출). 확인이 끝나면 외부 주소(터널 또는 Tailscale Funnel)를
-서버에서 열고, 옛 PC의 서비스는 끕니다(`./dev/docker-down-wsl.sh`). 두 PC가 동시에 회원을 받으면 대화와 가입이 갈라집니다. 서버에서도
-`./dev/backup-db.sh`를 정기적으로 돌리고 백업을 서버 밖으로 복사합니다.
+서버에서 열고(빠른 터널은 Windows `dev/share-tunnel.ps1`, 리눅스·맥 `dev/share-tunnel.sh`), 옛 PC의 서비스는 끕니다(`./dev/docker-down-wsl.sh`,
+이름과 달리 어느 OS에서나 동작). 두 PC가 동시에 회원을 받으면 대화와 가입이 갈라집니다. 서버에서도 `./dev/backup-db.sh`를 정기적으로
+돌리고(리눅스·맥은 cron, Windows는 작업 스케줄러에서 `wsl -e`) 백업을 서버 밖으로 복사합니다.
 
 ## 테스트
 
@@ -534,7 +539,7 @@ WINDOWS_HOST_IP="$(ip -4 route show default | awk 'NR == 1 { print $3 }')"
 curl --connect-timeout 3 "http://${WINDOWS_HOST_IP}:11434/api/tags"
 
 # 3. 정상 실행 스크립트로 주소 재탐지 및 컨테이너 재생성
-bash dev/docker-up-wsl.sh
+bash dev/docker-up.sh
 
 # 4. 컨테이너: 별칭, 실제 환경변수와 연결 확인
 docker exec tax_backend getent hosts ollama.windows.host
@@ -562,10 +567,10 @@ ollama list
 ollama pull qwen3-embedding:4b
 ```
 
-`dev/docker-up-wsl.sh`는 WSL 게이트웨이 IP 변경을 자동 반영하고, Ollama 연결 또는 필수 모델
-검사에 실패하면 불완전한 상태로 Compose를 실행하지 않습니다. 운영 배포에서는 Windows 게이트웨이
-대신 Ollama를 Compose 서비스로 실행하여 `OLLAMA_BASE_URL=http://ollama:11434`처럼 서비스
-디스커버리를 사용합니다.
+`dev/docker-up.sh`는 WSL 게이트웨이 IP 변경을 자동 반영하고(리눅스·맥은 `host-gateway`), Ollama 연결 또는 필수 모델
+검사에 실패하면 불완전한 상태로 Compose를 실행하지 않습니다. 시작한 뒤 백엔드 컨테이너에서 Ollama가 보이지 않으면 경고합니다.
+Ollama를 Compose 서비스로 실행하려면 `.env`에 `COMPOSE_FILE=docker-compose.yml:docker-compose.ollama.yml`을 둡니다
+(아래 "다른 PC로 옮기기").
 
 ### 백엔드가 Alembic 오류로 계속 재시작됨
 

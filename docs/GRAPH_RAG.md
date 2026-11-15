@@ -103,7 +103,7 @@ docker exec tax_backend python scripts/query_law_graph.py --as-of 2026-09-13 --l
 ## 실행
 
 2026-09-13부터 Neo4j는 기본 `docker-compose.yml`에 포함된다(`tax_neo4j`).
-일반 `bash dev/docker-up-wsl.sh`로 전체 실행하면 Neo4j도 시작한다.
+일반 `bash dev/docker-up.sh`로 전체 실행하면 Neo4j도 시작한다.
 별도 Graph Compose나 전용 실행 셸 없이 기본 Compose를 사용한다.
 서비스를 지정해 `... backend`만 실행하면 Neo4j는 새로 시작하지 않는다.
 **기본 Compose 설정 해석에도 NEO4J_PASSWORD가 필요하다.** 기존 컨테이너는 설정 파일 수정만으로 바뀌지 않는다.
@@ -113,7 +113,7 @@ docker exec tax_backend python scripts/query_law_graph.py --as-of 2026-09-13 --l
 
 ```bash
 source venv-wsl/bin/activate
-bash dev/docker-up-wsl.sh
+bash dev/docker-up.sh
 docker exec tax_backend python scripts/sync_law_graph.py --all
 # 위 명령은 읽기 전용 미리보기. 범위를 확인한 뒤에만 아래 실행:
 docker exec tax_backend python scripts/sync_law_graph.py --all --apply
@@ -126,7 +126,7 @@ CLI는 PostgreSQL에 쓰거나 임베딩 모델을 호출하지 않는다.
 현재 Compose의 Windows Ollama 별칭은 `OLLAMA_WINDOWS_IP` 환경변수를 요구한다.
 직접 Compose를 실행하려면 현재 WSL Windows 게이트웨이를 export해야 한다. 스크립트는 이를 자동 처리한다.
 검토 후 `.env`의 `GRAPH_RAG_ENABLED=true`로 변경하고
-`bash dev/docker-up-wsl.sh backend`로 백엔드를 재생성한다.
+`bash dev/docker-up.sh backend`로 백엔드를 재생성한다.
 중단은 `bash dev/docker-down-wsl.sh`: 그래프 볼륨도 보존한다.
 즉시 검색 확장만 해제하려면 false로 변경하고 실행 스크립트로 backend를 재생성한다.
 

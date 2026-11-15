@@ -2,8 +2,9 @@
 # Operate the opt-in archive worker without restarting the chat API.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
-source venv-wsl/bin/activate
-export OLLAMA_WINDOWS_IP="$(ip -4 route show default | awk 'NR == 1 {print $3}')"
+# Runs on WSL, Linux and macOS; only compose's Ollama address is needed (dev/lib/platform.sh).
+source dev/lib/platform.sh
+export_ollama_address
 case "${1:-status}" in
   start) docker compose --profile history up -d --build --no-deps law-history-worker ;;
   status) docker compose --profile history ps -a law-history-worker

@@ -19,7 +19,7 @@ services:
       OLLAMA_BASE_URL: http://ollama.windows.host:11434
       NEO4J_URI: bolt://neo4j:7687
     extra_hosts:
-      - "ollama.windows.host=${OLLAMA_WINDOWS_IP:?Use WSL startup script}"
+      - "ollama.windows.host=${OLLAMA_WINDOWS_IP:?Use a dev/ script (dev/lib/platform.sh sets it)}"
     command: ["python", "-u", "scripts/index_law_history.py", "all"]
     volumes:
       - ./evaluation/runs/law-history-index:/app/evaluation/runs/law-history-index
@@ -95,7 +95,7 @@ services:
       LANGCHAIN_TRACING_V2: ${CHAT_TRACING_ENABLED:-false}
       # Docker 내부에서는 서비스명(postgres)으로 접속
       DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-tax_db}
-      # WSL 실행 스크립트가 현재 Windows 게이트웨이를 아래 별칭에 연결한다.
+      # dev/docker-up.sh가 아래 별칭을 Ollama 주소에 연결한다(WSL은 Windows IP, 리눅스·맥은 host-gateway).
       OLLAMA_BASE_URL: http://ollama.windows.host:11434
       GRAPH_RAG_ENABLED: ${GRAPH_RAG_ENABLED:-false}
       HISTORY_GRAPH_RAG_ENABLED: ${HISTORY_GRAPH_RAG_ENABLED:-true}
@@ -105,8 +105,8 @@ services:
       postgres:
         condition: service_healthy
     extra_hosts:
-      # WSL2 NAT의 Windows 호스트 IP는 재시작 시 바뀔 수 있으므로 하드코딩하지 않는다.
-      - "ollama.windows.host=${OLLAMA_WINDOWS_IP:?dev/docker-up-wsl.sh를 통해 실행하세요}"
+      # WSL2의 Windows 호스트 IP는 재시작 때 바뀔 수 있어 하드코딩하지 않는다(dev/lib/platform.sh).
+      - "ollama.windows.host=${OLLAMA_WINDOWS_IP:?dev/docker-up.sh로 실행하세요}"
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health/ready', timeout=5)"]
       interval: 15s

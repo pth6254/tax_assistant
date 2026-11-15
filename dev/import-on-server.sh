@@ -1,15 +1,17 @@
 #!/usr/bin/env bash
-# Restores a folder made by dev/export-for-server.sh on a new server PC (Windows + WSL + Windows Ollama,
-# the same layout as the current PC). Run in WSL from the cloned repository, with .env already in place:
+# Restores a folder made by dev/export-for-server.sh on a new server: a Windows PC with WSL, Linux or
+# macOS (dev/lib/platform.sh). Run from the cloned repository (in WSL on Windows), with .env in place:
 #
 #   ./dev/import-on-server.sh transfer/YYYYMMDD-HHMM
 #
 # It refuses to run when the checksums differ, when Ollama's embedding model is not the exact same
 # weights (stored vectors would no longer match new question vectors), or when the database already
-# holds law data (pass --force to overwrite it). Full steps: docs/SETUP.md "다른 Windows PC로 옮기기".
+# holds law data (pass --force to overwrite it). Full steps: docs/SETUP.md "다른 PC로 옮기기".
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$root"
+# shellcheck source=lib/platform.sh
+source "$root/dev/lib/platform.sh"
 
 dir="${1:?usage: ./dev/import-on-server.sh transfer/YYYYMMDD-HHMM [--force]}"
 force="${2:-}"
@@ -17,20 +19,23 @@ dir="$(cd "$dir" && pwd)"
 [[ -f .env ]] || { echo "[ERROR] .env is missing: copy it from the old PC first" >&2; exit 1; }
 
 echo "[1/5] checksums"
-(cd "$dir" && sha256sum -c --quiet SHA256SUMS)
+(cd "$dir" && tax_sha256_check SHA256SUMS) || { echo "[ERROR] checksums differ: copy the folder again" >&2; exit 1; }
 [[ "$(cat "$dir/COMMIT")" == "$(git rev-parse HEAD)" ]] ||
   echo "[WARN] code commit differs from the exported one ($(cat "$dir/COMMIT")); migrations will bring the schema forward"
 
 echo "[2/5] embedding model"
-export OLLAMA_WINDOWS_IP="$(ip -4 route show default | awk 'NR == 1 { print $3 }')"
+export_ollama_address
+PYTHON="$(tax_python)"
+ollama_in_compose && docker compose up -d --wait ollama
+url="$(ollama_probe_url)"
 read -r model want < "$dir/EMBEDDING"
-have="$(curl -fsS --max-time 10 "http://${OLLAMA_WINDOWS_IP}:11434/api/tags" | python3 -c '
+have="$(curl -fsS --max-time 10 "$url/api/tags" | "$PYTHON" -c '
 import json, sys
 print(next((m["digest"] for m in json.load(sys.stdin)["models"] if m["name"] == sys.argv[1]), ""))' "$model")" || {
-  echo "[ERROR] Ollama is not reachable at ${OLLAMA_WINDOWS_IP}:11434 (OLLAMA_HOST=0.0.0.0, firewall)" >&2; exit 1; }
+  echo "[ERROR] Ollama is not reachable at $url" >&2; exit 1; }
 if [[ "$have" != "$want" ]]; then
   echo "[ERROR] $model here is ${have:-missing}, the stored vectors were made with $want." >&2
-  echo "        Run 'ollama pull $model' on Windows and check the digest matches before importing." >&2
+  echo "        $(ollama_pull_hint "$model"), then check the digest matches before importing." >&2
   exit 1
 fi
 
@@ -49,7 +54,7 @@ docker compose run --rm --no-deps -v "$dir:/dump" neo4j neo4j-admin \
   database load neo4j --from-path=/dump --overwrite-destination=true
 
 echo "[5/5] start services"
-./dev/docker-up-wsl.sh backend frontend
+./dev/docker-up.sh backend frontend
 
 echo
 echo "[OK] restored. Check before opening it to anyone:"

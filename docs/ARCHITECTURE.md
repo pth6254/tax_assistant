@@ -179,7 +179,9 @@ tax-assistant/
 ├── config.py                    # 환경변수 중앙 관리 (dotenv)
 │
 ├── dev/
-│   ├── docker-up-wsl.sh          # 현행 실행: Windows Ollama·필수 모델·Graph 준비 후 Compose
+│   ├── docker-up.sh          # 현행 실행(WSL·리눅스·맥): Ollama·필수 모델·Graph 준비 후 Compose
+│   ├── lib/platform.sh       # 호스트 판별·Ollama 주소·OS별 명령(체크섬 등)
+│   ├── export-for-server.sh / import-on-server.sh # 다른 PC로 DB·그래프 이전
 │   └── docker-up-llamacpp-wsl.sh # 선택형 llama.cpp GPU overlay 실험
 │
 ├── AGENTS.md                     # Codex 및 공통 AI 작업 진입 지침

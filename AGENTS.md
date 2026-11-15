@@ -99,12 +99,12 @@
 
 ## 실행 및 검증
 
-- 현재 서비스의 개발 실행·재빌드는 WSL 가상환경을 활성화한 뒤 `dev/docker-up-wsl.sh`를 사용한다.
+- 현재 서비스의 개발 실행·재빌드는 `dev/docker-up.sh`를 사용한다(WSL·리눅스·맥 공통, 호스트 판별은 `dev/lib/platform.sh`). OS마다 다른 명령은 `dev/lib/platform.sh`의 함수로만 쓴다(`tests/test_platform_scripts.py`가 검사).
 
 ```bash
 cd '/mnt/c/Users/Laptop PC/Desktop/tax_assistant'
 source venv-wsl/bin/activate
-bash dev/docker-up-wsl.sh backend frontend
+bash dev/docker-up.sh backend frontend
 ```
 
 - 스크립트는 Windows Ollama 주소·필수 임베딩/로컬 작업 모델을 검사한다. GraphRAG 사용 설정이면 Neo4j를 먼저 준비하고 Compose를 실행한다. 생성 provider는 현재 설정을 따른다.
