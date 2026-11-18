@@ -31,7 +31,7 @@
 | `docs/ai/CURRENT_STATUS.md` | **상태·검증 수치의 원본** | 구현 완료 범위, 검증한 날짜·범위·결과, 제한 | 설계 이유, 작업 순서 |
 | `docs/ai/DECISIONS.md` | 설계 결정의 원본 | 결정, 이유, 바꾸는 조건 | 진행 상태 |
 | `docs/ai/HANDOFF.md` | 다음 작업자용, 시간순 | 맨 위 "현재 인계", 날짜별 세션 기록, 결과·백업 위치 | 규칙, 안정된 설계 설명 |
-| `docs/ai/archive/` | 옮긴 옛 기록 | HANDOFF·CURRENT_STATUS에서 옮긴 날짜별 기록(그 날짜 기준, 지금 상태 아님) | 새 기록 |
+| `docs/ai/archive/` | 옮긴 옛 기록 | HANDOFF·CURRENT_STATUS에서 옮긴 날짜별 기록, 끝난 날짜별 검증·검토 문서(`2026-09/` 등), 그 날짜 기준이며 지금 상태 아님 | 새 기록 |
 | `docs/ai/PROJECT_CONTEXT.md` | 구조·도메인 불변 규칙 | 목적, 코드 책임, 불변 규칙 | 상태, 수치 |
 | `docs/ai/DATA_STRATEGY.md` | 법령 데이터 구조 계획 | 원본·파생 구조, 원칙, 단계와 상태 | 검증 수치(CURRENT_STATUS 링크) |
 | `docs/ai/ROADMAP.md` | 앞으로의 단계별 계획 | 원칙, 트랙별 작업·방법·비용, 채택 기준, 진행 순서 | 검증 수치(CURRENT_STATUS 링크), 완료 기록 |

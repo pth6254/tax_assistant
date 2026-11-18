@@ -1,7 +1,7 @@
 # 세션 인수인계
 
 맨 위의 "현재 인계"는 항상 최신 하나만 두고 60줄을 넘기지 않는다. 세션을 마칠 때 덮어쓰고, 끝난 세션 기록은 아래에 날짜별로 둔다.
-이 파일이 300줄을 넘으면 오래된 세션 기록부터 [archive/](archive/)로 옮긴다(`tests/test_doc_sizes.py`가 검사한다).
+이 파일이 300줄을 넘으면 오래된 세션 기록부터 [archive/](archive)로 옮긴다(`tests/test_doc_sizes.py`가 검사한다).
 작성 형식과 다른 문서와의 역할 구분은 [AGENTS.md](../../AGENTS.md#문서-역할과-작성-형식)를 따른다.
 2026-11-08까지의 인계와 세션 기록: [archive/HANDOFF_until_2026-11-08.md](archive/HANDOFF_until_2026-11-08.md).
 
@@ -127,3 +127,18 @@
 - 검증(2026-11-15 · 유료 호출 없음): 백엔드 1,608 passed, 2 skipped, 프런트엔드 48 passed·빌드 성공, 재빌드·재시작 뒤 ready·의존성 정상·로그 오류 없음.
 - 판단이 필요한 나머지 후보(KG 관계 검수 도구, 국제세무 파일럿, 임베딩 후보 비교, 끝난 일회성 스크립트, 9월 진단 도구, `answer_pilot.json`,
   실험 중간 결과, 9월 기록 문서 보관 이동, 9월 면접 포트폴리오, 화면이 쓰지 않는 백엔드 API, `orphan_backup_*` 표)는 남겨 두었다.
+
+## 2026-11-18 점검 목록 B 1묶음 정리
+
+- **B4 끝난 일회성 스크립트**: `scripts/backfill_law_type.py`, `collect_missing_tax_laws.py`, `query_law_graph.py`, `sync_law_family.py`와 그것만 쓰던
+  `app/services/graph/family_service.py`·`tests/test_graph_family.py`, 스냅샷 조회 `temporal_service.query_snapshot`과 테스트 2개를 지웠다. 법령 계열
+  관계(`TaxLaw`, `HAS_ENFORCEMENT_*`)는 어느 검색도 읽지 않는다(과거 법령 색인의 `SAME_OFFICIAL_LAW`도 읽는 곳 없음). Neo4j에 저장된 노드는 그대로다.
+  스냅샷 저장(`sync_law_graph.py`)은 유지.
+- **B5**: `evaluation/current_index_audit.py`(→ `scripts/audit_law_data.py`), `search_algorithms_probe.py`(→ `embedding_probe.py --mode issue`)를 지웠다.
+- **B6**: 읽는 코드가 없던 `evaluation/datasets/answer_pilot.json`을 지웠다.
+- **B8**: 9월 기록 문서 16개(그래프 점검·GraphRAG 검증·평가 파이프라인 검증, `docs/evaluation/` 9개, 09-27 검토·계획·연구 3개, GraphRAG 검증 JSON)를
+  `docs/ai/archive/2026-09/`로 `git mv`했고, SETUP.md 트러블슈팅 중 Ollama로 답변을 만들던 시기의 개발 기록 9절을
+  `docs/ai/archive/2026-09/SETUP_dev_history.md`로 옮겼다(SETUP 798 → 604줄). 상대 링크를 일괄 보정했고 깨진 링크 0건.
+- **검증(2026-11-18 · 유료 호출 없음)**: 백엔드 1,599 passed, 2 skipped. 서비스 코드는 바뀌지 않아 재배포하지 않았다.
+- **남은 B 목록**: 2묶음(B1 KG 관계 검수 도구 일부, B2 국제세무 파일럿, B9 9월 면접 포트폴리오, B11 `orphan_backup_*` 표)은 결정 대기,
+  3묶음(B3 임베딩 후보 비교, B7 실험 중간 결과, B10 화면이 안 쓰는 API)은 유지 권장.

@@ -20,7 +20,7 @@
 | [현재 상태](ai/CURRENT_STATUS.md) | 구현 범위와 검증 수치의 원본(날짜·범위 포함) |
 | [설계 결정](ai/DECISIONS.md) | 결정, 이유, 바꾸는 조건(ADR) |
 | [인수인계](ai/HANDOFF.md) | 다음 작업과 결과 위치, 최근 날짜별 작업 기록 |
-| [보관 기록](ai/archive/) | 인수인계(2026-11-08까지)·현재 상태(2026-10-07까지)에서 옮긴 옛 날짜별 기록 |
+| [보관 기록](ai/archive/) | 인수인계(2026-11-08까지)·현재 상태(2026-10-07까지)에서 옮긴 기록, 9월 검증·검토 문서와 옛 개발 문제 해결 기록(`2026-09/`) |
 | [로드맵](ai/ROADMAP.md) | 평가 지표·성능 개선·배포의 단계별 계획 |
 | [데이터 구조 전략](ai/DATA_STRATEGY.md) | 법령 원문 한 원본에서 파생 데이터를 만드는 계획 |
 | [프로젝트 공통 컨텍스트](ai/PROJECT_CONTEXT.md) | 목적, 코드 책임, 도메인 불변 규칙 |
@@ -51,11 +51,11 @@
 
 | 날짜 | 문서 |
 |---|---|
-| 2026-09-13 | [법령 그래프 최초 저장·검수](GRAPH_AUDIT_2026-09-13.md) |
-| 2026-09-19 | [GraphRAG 구현·실행 검증](GRAPH_RAG_VALIDATION_2026-09-19.md), [평가 파이프라인 구현 검증](../evaluation/VALIDATION_2026-09-19.md) |
-| 2026-09-22 | [판례 기반 채팅 품질 실험](evaluation/2026-09-22-precedent-pilot.md) |
-| 2026-09-23~25 | [과거 법령 데이터 검수](evaluation/2026-09-23-law-history-audit.md), [수집 복구](evaluation/2026-09-24-law-history-recovery.md), [임베딩 검증](evaluation/2026-09-25-history-embedding-validation.md), [런타임 점검](evaluation/2026-09-25-history-runtime-review.md), [결함 수정](evaluation/2026-09-25-history-runtime-fixes.md), [국제세무 자료 수집](evaluation/international-tax-pilot-2026-09-25.md) |
-| 2026-09-27 | [프로젝트 분석·개선 제안](ai/PROJECT_REVIEW_2026-09-27.md), [도구·근거 신뢰성 개선안](ai/TOOL_AND_EVIDENCE_RELIABILITY_PLAN_2026-09-27.md), [LLM Judge 세무 정확성 연구](ai/LLM_JUDGE_TAX_VALIDATION_RESEARCH_2026-09-27.md), [세무 정확성 검증 설계 초안](ai/TAX_ACCURACY_GATE.md) |
+| 2026-09-13 | [법령 그래프 최초 저장·검수](ai/archive/2026-09/GRAPH_AUDIT_2026-09-13.md) |
+| 2026-09-19 | [GraphRAG 구현·실행 검증](ai/archive/2026-09/GRAPH_RAG_VALIDATION_2026-09-19.md), [평가 파이프라인 구현 검증](ai/archive/2026-09/VALIDATION_2026-09-19.md) |
+| 2026-09-22 | [판례 기반 채팅 품질 실험](ai/archive/2026-09/evaluation/2026-09-22-precedent-pilot.md) |
+| 2026-09-23~25 | [과거 법령 데이터 검수](ai/archive/2026-09/evaluation/2026-09-23-law-history-audit.md), [수집 복구](ai/archive/2026-09/evaluation/2026-09-24-law-history-recovery.md), [임베딩 검증](ai/archive/2026-09/evaluation/2026-09-25-history-embedding-validation.md), [런타임 점검](ai/archive/2026-09/evaluation/2026-09-25-history-runtime-review.md), [결함 수정](ai/archive/2026-09/evaluation/2026-09-25-history-runtime-fixes.md), [국제세무 자료 수집](ai/archive/2026-09/evaluation/international-tax-pilot-2026-09-25.md) |
+| 2026-09-27 | [프로젝트 분석·개선 제안](ai/archive/2026-09/PROJECT_REVIEW_2026-09-27.md), [도구·근거 신뢰성 개선안](ai/archive/2026-09/TOOL_AND_EVIDENCE_RELIABILITY_PLAN_2026-09-27.md), [LLM Judge 세무 정확성 연구](ai/archive/2026-09/LLM_JUDGE_TAX_VALIDATION_RESEARCH_2026-09-27.md), [세무 정확성 검증 설계 초안](ai/TAX_ACCURACY_GATE.md) |
 
 ## 운영 도구
 
