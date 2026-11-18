@@ -199,7 +199,6 @@ tax-assistant/
 │   ├── ingest_laws.py            # 법령 수집 CLI (수집/임베딩/재수집)
 │   ├── ingest_interpretations.py # 법령해석례(유권해석) 수집 CLI
 │   ├── sync_laws.py              # 법령 개정 자동 동기화 CLI (cron 등록 대상)
-│   ├── backfill_law_type.py      # law_type 일괄 보정 (일회성 데이터 보정)
 │   ├── embed_clauses.py          # 긴 조문 항(項) 단위 보조 임베딩 백필
 │   ├── repair_law_indexes.py     # 동일 시행본 원문/부모·항 벡터 보정·백업·rollback
 │   ├── sync_law_graph.py / audit_law_graph.py # 현행 그래프 동기화·원문 정합 감사

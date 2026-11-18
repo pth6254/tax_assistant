@@ -1,6 +1,4 @@
 from datetime import date
-from contextlib import asynccontextmanager
-from unittest.mock import AsyncMock
 
 import pytest
 from app.services.graph import temporal_service as service
@@ -38,39 +36,7 @@ def test_relation_change_creates_a_new_snapshot():
     assert a != service.prepare_snapshot(nodes, [], date(2026, 7, 1))[0]
 
 
-@pytest.mark.asyncio
-async def test_isolated_node_is_returned_without_invented_edges(monkeypatch):
-    driver = AsyncMock()
-    driver.execute_query.side_effect = [
-        ([{'key': 'snapshot', 'recorded_at': '2026-07-01'}], None, None),
-        ([{'source': {'key': 'node'}, 'edge': None, 'target': None}], None, None),
-    ]
-    @asynccontextmanager
-    async def connect():
-        yield driver
-    monkeypatch.setattr(service, 'connect', connect)
-    result = await service.query_snapshot('2026-07-01', '시험법', '제1조')
-    assert result['status'] == 'observed'
-    assert result['nodes'] == [{'key': 'node'}]
-    assert result['edges'] == []
-
-
 @pytest.mark.parametrize('value', ['2026-02-30', '2026/07/01', '', '202607011'])
 def test_invalid_dates_rejected(value):
     with pytest.raises(ValueError):
         service.parse_date(value)
-
-
-@pytest.mark.asyncio
-async def test_unrecorded_date_never_falls_back_to_current(monkeypatch):
-    driver = AsyncMock()
-    driver.execute_query.return_value = ([], None, None)
-    @asynccontextmanager
-    async def connect():
-        yield driver
-    monkeypatch.setattr(service, 'connect', connect)
-    result = await service.query_snapshot('2025-01-01', '시험법', '제1조')
-    assert result['status'] == 'unknown'
-    assert result['nodes'] == []
-    assert result['legal_applicability_verified'] is False
-    driver.execute_query.assert_awaited_once()

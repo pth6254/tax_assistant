@@ -29,7 +29,6 @@ DB CLI는 최신 백엔드 컨테이너의 `/app`에서 실행하는 것을 권�
 
 | 명령 | 용도 | 안전장치 |
 |---|---|---|
-| `python scripts/backfill_law_type.py` | 과거 빈 `law_type` 데이터 점검·보정 | 기본 dry-run, `--run`일 때만 반영 |
 | `python scripts/embed_clauses.py` | 항 단위 임베딩 대상 확인 | 기본 dry-run, `--run`일 때만 반영 |
 | `python scripts/repair_law_indexes.py preview --plan /tmp/law-repair-NEW/plan.json --scope all --include-clauses --graph-backup` | 동일 시행본 보정 후보/고정 계획·현행 그래프 사본 | DB 쓰기 없음, 새 출력 경로 사용 |
 | `python scripts/repair_law_indexes.py apply --plan /tmp/law-repair-NEW/plan.json` | 고정 plan의 원문/부모·항 벡터 보정 | 기본 20행; 임베딩 준비·영속 백업·행 잠금/대조·transaction |

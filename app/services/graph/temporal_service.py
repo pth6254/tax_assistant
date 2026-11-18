@@ -1,6 +1,6 @@
 """Observed graph snapshots, NOT inferred legal validity intervals.
 
-Only exact recorded dates are queryable. No carry-forward/backward substitution.
+Snapshots are written per observed date (scripts/sync_law_graph.py); nothing reads them back yet.
 Law-level publication/effect dates cannot establish article-level applicability.
 """
 import hashlib
@@ -80,41 +80,3 @@ async def save_snapshot(nodes, edges):
             await session.execute_write(write)
     return {'snapshot_key': key, 'observed_on': now.date().isoformat(),
             'nodes': len(selected), 'edges': len(links), 'excluded_nodes': len(nodes)-len(selected)}
-
-
-async def query_snapshot(as_of: str, law_name: str, article_no: str, limit: int = 50):
-    day = parse_date(as_of).isoformat()
-    if not 1 <= limit <= 100:
-        raise ValueError('limit must be 1..100')
-    response = {'as_of': day, 'basis': 'observed_snapshot',
-                'legal_applicability_verified': False, 'nodes': [], 'edges': []}
-    async with connect() as driver:
-        snapshots, _, _ = await driver.execute_query(Query('''
-            MATCH (s:TaxGraphSnapshot {observed_on:$day, scope:'all'})
-            RETURN s.key AS key, s.recorded_at AS recorded_at
-            ORDER BY recorded_at DESC, key LIMIT 1
-        ''', timeout=2), day=day, database_=config.NEO4J_DATABASE, routing_='r')
-        if not snapshots:
-            return response | {'status': 'unknown', 'reason': 'no_snapshot_for_date'}
-        snapshot = dict(snapshots[0])
-        rows, _, _ = await driver.execute_query(Query('''
-            MATCH (s:TaxGraphSnapshot {key:$key})-[:HAS_VERSION]->(a:TaxTemporalArticle)
-            WHERE a.law_name=$law AND a.article_no=$article
-              AND a.published_on <= $day AND a.effective_on <= $day
-            OPTIONAL MATCH (a)-[r:CITES_AT]->(b:TaxTemporalArticle)
-            WHERE r.snapshot_key=$key AND b.published_on <= $day AND b.effective_on <= $day
-              AND EXISTS { MATCH (s)-[:HAS_VERSION]->(b) }
-            RETURN properties(a) AS source, properties(r) AS edge, properties(b) AS target
-            ORDER BY b.key, r.reference LIMIT $limit
-        ''', timeout=2), key=snapshot['key'], law=law_name, article=article_no, day=day,
-            limit=limit+1, database_=config.NEO4J_DATABASE, routing_='r')
-        if not rows:
-            return response | {'status': 'unknown', 'reason': 'article_not_in_snapshot', 'snapshot': snapshot}
-        nodes = {}
-        for row in rows[:limit]:
-            nodes[row['source']['key']] = row['source']
-            if row['target']:
-                nodes[row['target']['key']] = row['target']
-                response['edges'].append(row['edge'] | {'source': row['source']['key'], 'target': row['target']['key']})
-        return response | {'status': 'observed', 'snapshot': snapshot,
-                           'nodes': list(nodes.values()), 'truncated': len(rows)>limit}

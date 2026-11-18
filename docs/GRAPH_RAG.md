@@ -41,34 +41,11 @@ pgvector 검색 + 직접 조문 조회 → 기본 상위 5개 유지
 미해결 참조 6,275건은 대상 미수집 또는 항·호 본문 확인 실패 등을 포함한다.
 검색 실험 및 활성화 판단은 [검증 기록](GRAPH_RAG_VALIDATION_2026-09-19.md)을 참고한다.
 
-## 법령 계열 관계
+## 법령 계열 관계(2026-11-18 도구 제거)
 
-전체 저장 계열은 `python scripts/sync_law_family.py --all`로 점검하고 `--apply`로 저장한다.
-이름이 정확히 대응하는 법률/시행령/시행규칙 3종을 Neo4j에서 탐색하고 공식 API로 검증한다.
-목적 조문의 `「상위법」 및 같은 법 시행령`/`동법 시행령`, 명시적 법/영 약칭 정의도 증거로 허용한다.
-목적 근거는 purpose_verified, 약칭 정의 근거는 alias_verified로 구분한다. 이 계열 CLI 자체는 일반 본문 생략 참조를 해석하지 않는다.
-완전한 3종 계열이 아닌 자료는 unmatched로 보고하며 없는 법령 원문을 자동 수집하지 않는다.
-2026-09-13 전체 적용: 13계열/TaxLaw 39개/계열 관계 39개/HAS_ARTICLE 6,546개, 실패·중복 0.
-국세청·관세청 직제 시행규칙은 상위 직제 원문 미저장으로 미연결(129개 조문). 기존 소득세법만 적용했던 상태를 대체한다.
-
-`scripts/sync_law_family.py --law '소득세법'`은 공식 API의 정확한 이름·법령ID·제1조 목적을 확인하는 미리보기다.
-`--apply`로 검증된 계열을 저장한다. 이름만 일치하거나 목적 조문에 상위 법령 인용/위임 문구가 없으면 실패한다.
-이 규칙은 모든 법령 형식의 범용 판정기가 아니며 미확정 계열은 수동 검수가 필요하다.
-
-- `TaxLaw(law_id)`는 버전과 독립적인 법령 식별자다. `HAS_ARTICLE`은 기존 `TaxArticle` 버전 노드의 소속이며 현행성 보증은 아니다.
-- 법률→시행령 `HAS_ENFORCEMENT_DECREE`, 법률→시행규칙 `HAS_ENFORCEMENT_RULE`, 시행령→시행규칙 `HAS_IMPLEMENTING_RULE`.
-- 관계에 목적 원문, 공식 출처/MST, 증거 버전 공포·시행일, 기록시각, `purpose_verified` 상태를 저장한다.
-- 이는 개별 조문의 위임/준용 연결이나 법적 적용기간 확정이 아니다. 증거 버전 날짜를 계열 관계 전체의 유효기간으로 사용하지 않는다.
-- 최초 소득세법 1계열 적용 이후 전체 13계열로 확대했다(위 전체 적용 기록 참고).
-- 계열 관계 자체는 시점 스냅샷/채팅 탐색에 포함하지 않는다. 별도의 원문 약칭 검증기가 CITES를 추가한다.
-- 법령 원문 갱신으로 새 조문 버전이 생기면 해당 계열 CLI를 명시적으로 재실행해야 한다. 전체 graph sync는 계열을 자동 갱신하지 않는다.
-
-Neo4j Browser에서 계열 조회:
-
-```cypher
-MATCH p=(l:TaxLaw {law_name:'소득세법'})-[:HAS_ENFORCEMENT_DECREE|HAS_ENFORCEMENT_RULE|HAS_IMPLEMENTING_RULE*1..2]->(:TaxLaw)
-RETURN p
-```
+법률·시행령·시행규칙 계열을 `TaxLaw` 노드와 `HAS_ENFORCEMENT_DECREE`·`HAS_ENFORCEMENT_RULE`·`HAS_IMPLEMENTING_RULE` 관계로
+저장하던 `scripts/sync_law_family.py`(2026-09-13 전체 적용: 13계열)는 지웠다. 서비스 검색은 이 관계를 읽지 않고, 같은 계열 판단은
+`graph_search_service`가 법령 이름으로 한다. 이미 저장된 노드·관계는 Neo4j에 남아 있으며 과거 법령 색인이 `SAME_OFFICIAL_LAW`로만 잇는다.
 
 ## 시점 관리 1단계: 관측 스냅샷
 
@@ -82,13 +59,7 @@ RETURN p
 - 동일 날짜·동일 내용은 중복 저장하지 않는다. 같은 날짜에 내용이 달라지면 별도 스냅샷을 보존하고 조회 시 그날 마지막으로 새로 기록된 스냅샷을 선택한다.
 - 공포일/시행일이 없거나 잘못됐거나 관측일 이후이면 제외한다. 공포일이 시행일보다 늦은 소급입법도 공포 전에는 관측하지 않은 것으로 처리한다.
 
-```bash
-docker exec tax_backend python scripts/query_law_graph.py --as-of 2026-09-13 --law '소득세법' --article '제26조'
-```
-
-조회 결과는 UI 연결용 nodes/edges JSON이다. 지정한 날짜의 기록이 없으면 `status=unknown`,
-`reason=no_snapshot_for_date`이고 가까운 날짜/현재 그래프로 대체하지 않는다. 최대 100개 인용, 기본 50개이며 잘림 여부를 반환한다.
-연결 없는 조문도 반환한다. 조회는 조 단위·출발 조문의 outgoing 1-hop이며 제품 UI/채팅에는 아직 연결하지 않는다.
+스냅샷을 날짜로 읽던 `scripts/query_law_graph.py`는 화면·채팅에 연결된 적이 없어 2026-11-18에 지웠다. 스냅샷 저장은 그대로다.
 
 **관측일은 법적 적용기간이 아니다.** `basis=observed_snapshot`, `legal_applicability_verified=false`를 항상 반환한다.
 현재 DB의 현행 표시나 법령 단위 시행일만으로 조문별 valid_from/valid_to를 만들어내지 않는다.
