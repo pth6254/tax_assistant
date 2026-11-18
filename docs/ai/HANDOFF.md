@@ -142,3 +142,15 @@
 - **검증(2026-11-18 · 유료 호출 없음)**: 백엔드 1,599 passed, 2 skipped. 서비스 코드는 바뀌지 않아 재배포하지 않았다.
 - **남은 B 목록**: 2묶음(B1 KG 관계 검수 도구 일부, B2 국제세무 파일럿, B9 9월 면접 포트폴리오, B11 `orphan_backup_*` 표)은 결정 대기,
   3묶음(B3 임베딩 후보 비교, B7 실험 중간 결과, B10 화면이 안 쓰는 API)은 유지 권장.
+
+## 2026-11-18 점검 목록 B 2묶음
+
+- **지움**: B2 국제세무 수집 파일럿(`evaluation/international_sources.py`, `scripts/collect_international_tax.py`, 테스트), B9 9월 면접 슬라이드와
+  그 캡처·빌드 도구(`docs/portfolio/tax_assistant.html` 등 7개와 `assets/`). README 화면 캡처(`capture-readme.cjs`, `readme-fixtures/`)는 남겼다.
+  백엔드 1,594 passed, 2 skipped.
+- **B1 확인 결과**: KG 관계 검수 도구 4개(`evaluation/kg_relation_review/judge/score/human_review.py`, 약 1,340줄 중 일부)는 서로와 자기 테스트만 쓴다.
+  서비스·`sync_tax_knowledge.py`·`knowledge_service`는 쓰지 않는다. `test_tax_knowledge.py`의 한 테스트도 검수 카드 생성기 자체를 시험하는 것이고,
+  `config.py`의 `KG_JUDGE_*` 설정은 `kg_relation_judge.py`만 읽는다. 전부 지워도 서비스 영향이 없다(결정 대기).
+- **B11 확인 결과**: `orphan_backup_conversations`·`orphan_backup_documents` 각 5행은 2026-09-26 `dev/probe_workspace_features.py` 시험 계정의 잔여물
+  ("Workspace integration probe", `workspace-probe-*.pdf`), `orphan_backup_chat_logs` 644행은 2026-07-11~19 평가 실행 기록(질문 40종 반복, 대화 행 없음).
+  실제 이용자 데이터는 없다. 지우려면 Alembic 마이그레이션으로 표 3개를 지운다(결정 대기).
