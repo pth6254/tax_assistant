@@ -42,10 +42,7 @@ draft/원문 없음/입력 예산 초과는 unknown, 호출·JSON·발췌 검증
 이 단독 평가 CLI의 Judge feedback 업로드·전체 채팅 A/B 수집은 별도 미연결 범위다.
 실사용 채팅의 LangSmith trace/verification v2 진단과 평가 결과 prepare/publish 경로는 이미 구현돼 있다.
 
-평가 항목·Judge 판정 설계는 [품질 기준서](QUALITY_CRITERIA.md), 대표 질문 5개는
-[초안 카드](datasets/answer_pilot.json)를 참고한다. 모두 dev/draft이며 아직 Judge 평가 대상 승인이 아니다.
-`python scripts/evaluate.py validate --dataset evaluation/datasets/answer_pilot.json`으로 형식을 검사한다.
-이 검사는 법적 정답 검수나 Judge 반례 판정이 아니다.
+평가 항목·Judge 판정 설계는 [품질 기준서](QUALITY_CRITERIA.md)를 참고한다.
 
 이 디렉터리는 **서비스 코드와 독립적인 평가 도구**다. 실행 명령은 `scripts/evaluate.py`, CLI 구현은 `evaluation/cli.py`이며
 앱에서 import하지 않는다. 기존 RAG 평가의 조문번호 부분 문자열 매칭과
