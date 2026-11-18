@@ -154,3 +154,12 @@
 - **B11 확인 결과**: `orphan_backup_conversations`·`orphan_backup_documents` 각 5행은 2026-09-26 `dev/probe_workspace_features.py` 시험 계정의 잔여물
   ("Workspace integration probe", `workspace-probe-*.pdf`), `orphan_backup_chat_logs` 644행은 2026-07-11~19 평가 실행 기록(질문 40종 반복, 대화 행 없음).
   실제 이용자 데이터는 없다. 지우려면 Alembic 마이그레이션으로 표 3개를 지운다(결정 대기).
+
+## 2026-11-18 점검 목록 B1·B11 삭제
+
+- **B1**: KG 관계 검수 도구 4개(`evaluation/kg_relation_review/judge/score/human_review.py`)와 테스트 2개·`test_tax_knowledge.py`의 카드 생성 테스트,
+  `config.py`의 `KG_JUDGE_*` 설정, `.env.example` 9줄, `evaluation/KG_RELATION_REVIEW.md`와 문서 언급을 지웠다.
+- **B11**: Alembic `20261118_0027`로 `orphan_backup_conversations`·`orphan_backup_chat_logs`·`orphan_backup_documents`를 지웠다(개발 시험 잔여물,
+  실제 이용자 데이터 없음). 지우기 전 백업 `backups/tax_db-20261118-2200.dump`(3.5GB, 목차 확인, 세 표 포함). 되돌리기는 빈 표만 다시 만든다.
+- **검증(2026-11-18 · 유료 호출 없음)**: 백엔드 1,566 passed, 2 skipped, Alembic 헤드 1개. 재시작 뒤 마이그레이션 적용·표 0개·ready 확인.
+- B 목록 중 남은 것은 유지 권장 3개(B3 임베딩 후보 비교, B7 실험 중간 결과, B10 화면이 안 쓰는 API)뿐이다.
