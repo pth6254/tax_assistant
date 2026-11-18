@@ -307,7 +307,7 @@ python scripts/audit_law_graph.py
 
 `rollback --plan <동일 계획>`은 해당 실행의 원문/벡터/항을 백업으로 복원한다. 후속 변경이 있으면 거부하며, 복원 후 현행 그래프를 다시 동기화한다. `--all --apply` 그래프 동기화는 현행 `TaxArticle`의 오래된 키를 정리하고 별도 역사 스냅샷은 유지한다.
 
-알고리즘 비교 진단은 `python evaluation/issue_retrieval_probe.py /tmp/baseline.json --all --no-algorithms`, 같은 명령의 플래그 없는 실행, `python evaluation/search_algorithms_probe.py /tmp/algorithms.json`을 사용한다. 마지막 명령은 오타·복수/인용 조문·알 수 없는 법령·부정 의미를 같은 코퍼스로 비교한다. draft 라벨은 독립적인 세무 정답 평가가 아니다. 최신 실행 결과와 남은 제한은 `docs/ai/CURRENT_STATUS.md`와 `HANDOFF.md`를 따른다.
+알고리즘 비교 진단은 `python evaluation/issue_retrieval_probe.py /tmp/baseline.json --all --no-algorithms`와 같은 명령의 플래그 없는 실행을 비교한다. 조문 검색 품질은 `python evaluation/embedding_probe.py --mode issue`로 잰다. draft 라벨은 독립적인 세무 정답 평가가 아니다. 최신 실행 결과와 남은 제한은 `docs/ai/CURRENT_STATUS.md`와 `HANDOFF.md`를 따른다.
 
 2026-10-01까지 원문 복원 1,503개와 누락 항 색인 생성 1,471개를 처리했다. 보정한 2,974개 조문/13,203개 항의 입력 이력·구조 감사 오류 0, 현행 전체 6,675개 조문/16,437개 항의 활성 벡터 누락과 항 미생성 0이다. 그래프는 6,675노드/11,216인용 관계로 맞췄다. 동일 시행본 복구가 확인되지 않은 누락 의심 27행은 별도 검수 대상으로 남겼으며 다른 버전으로 교체하지 않았다.
 

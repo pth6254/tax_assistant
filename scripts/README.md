@@ -62,7 +62,6 @@ DB CLI는 최신 백엔드 컨테이너의 `/app`에서 실행하는 것을 권�
 ```bash
 python evaluation/issue_retrieval_probe.py /tmp/issue-baseline-NEW.json --all --no-algorithms
 python evaluation/issue_retrieval_probe.py /tmp/issue-algorithms-NEW.json --all
-python evaluation/search_algorithms_probe.py /tmp/typos-exact-NEW.json
 python evaluation/index_repair_audit.py
 python dev/probe_reliable_answer.py /tmp/answer-NEW.json general --warm-bm25
 ```

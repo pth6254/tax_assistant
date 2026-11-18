@@ -419,7 +419,7 @@ python scripts/evaluate.py run --dataset evaluation/datasets/retrieval.json --mo
 python scripts/evaluate.py suite --mode live --include-draft --output evaluation/runs/review-batch
 ```
 새 결과는 Git/Docker 빌드에서 제외되는 `evaluation/runs/`에 보존합니다. 정답 데이터와 관측 결과는 별도 파일이며, 미판정 후보는 오답으로 간주하지 않습니다.
-쟁점별 검색 후보 추적은 `python evaluation/issue_retrieval_probe.py /tmp/issue-retrieval.json --all`, 현행 법령 인덱스의 읽기 전용 감사는 `python evaluation/current_index_audit.py --all-core-recovery`로 실행할 수 있습니다. 두 진단은 백엔드 컨테이너에서 실행하며 DB를 수정하지 않습니다. 제목 일치 보완은 공식 법률 조문 후보를 최대 2건 추가하며 최종 관련성·시점·주장 검증을 대신하지 않습니다.
+쟁점별 검색 후보 추적은 `python evaluation/issue_retrieval_probe.py /tmp/issue-retrieval.json --all`, 현행 법령 데이터의 읽기 전용 감사는 `python scripts/audit_law_data.py`로 실행할 수 있습니다. 두 진단은 백엔드 컨테이너에서 실행하며 DB를 수정하지 않습니다. 제목 일치 보완은 공식 법률 조문 후보를 최대 2건 추가하며 최종 관련성·시점·주장 검증을 대신하지 않습니다.
 출처·기준일·검수 이력이 없는 기존 39문항은 draft로 이관했습니다. 합성 계약 통과를 세무 정답률로 표시하지 않습니다.
 답변의 의미·법적 적용은 기준별 인간 검수를 요구하며 키워드/인용 존재만으로 통과시키지 않습니다. 반복 실행은 `--repeat N`, 동일 데이터셋 비교는 `compare`를 사용합니다.
 기존 `eval_rag.py`·`eval_graph_rag.py`는 제거했습니다. 실행 명령은 `scripts/evaluate.py`로 통일하고, CLI 구현은 `evaluation/cli.py`에 둡니다. 과거 결과 파일은 보존합니다.
