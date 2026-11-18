@@ -45,7 +45,6 @@
 | [자동 질문·평가 카드](../evaluation/AUTO_EVALUATION.md) | 공식 원문에서 질문과 평가 카드를 만드는 도구 |
 | [세무 답변 품질 기준](../evaluation/QUALITY_CRITERIA.md) | 답변 품질 판정 기준 v0.1 |
 | [LangSmith 연동](../evaluation/LANGSMITH.md) | 평가 결과 게시와 검수 |
-| [Knowledge Graph 관계 검수](../evaluation/KG_RELATION_REVIEW.md) | 과거 법령 관계 검수 절차 |
 
 ## 날짜별 검증·검토 기록
 

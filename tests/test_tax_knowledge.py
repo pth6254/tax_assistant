@@ -8,7 +8,6 @@ from app.services.law.history_parser import sha, tree
 from app.services.law.history_structure import article_excerpt
 from app.services.law.reference_parser import parse_law_reference
 from app.services.search import history_search
-from evaluation.kg_relation_review import make_cards, parse_scope
 
 
 def sample():
@@ -45,18 +44,6 @@ def test_provision_identity_and_explicit_relations_are_version_scoped():
     assert {a['kind'] for a in assertions} == {'DEFINES', 'CITES'}
     assert knowledge.build(version | {'snapshot_id': 10}, [article])[0][0]['key'] != provisions[0]['key']
     assert knowledge._matched_terms('비거주자 정의', ['거주자', '비거주자']) == {'비거주자'}
-
-
-def test_relation_review_cards_are_deterministic_and_never_auto_approved():
-    version, article = sample()
-    first = make_cards(version, [article], max_per_kind=2)
-    assert first == make_cards(version, [article], max_per_kind=2)
-    assert {card['kind'] for card in first} == {'DEFINES', 'CITES'}
-    assert all(card['review']['status'] == 'unreviewed'
-               and card['review']['label'] is None for card in first)
-    assert all(card['source']['article_id'] == article['id']
-               and card['source']['article_hash'] == article['content_hash'] for card in first)
-    assert parse_scope('306:제1조의2') == (306, '제1조의2')
 
 
 def test_duplicate_reference_occurrences_do_not_overwrite_each_other():
