@@ -137,6 +137,15 @@ def test_a_reply_holds_today_when_the_paragraph_it_turns_on_reads_the_same():
     assert gold.split_of("21-0469") == gold.split_of("21-0469") in {"dev", "test"}
 
 
+def test_archive_paragraph_marks_on_their_own_line_are_not_the_paragraph():
+    # The law history archive writes "①\n①세무공무원은 …". Taking the bare mark made 국세기본법 제81조의10 (비밀유지 in
+    # 2009, 장부 보관 금지 since 2010) compare as "①" == "①" and gold-09-0365 count as unchanged.
+    secrecy = "제81조의10 (비밀유지)\n①\n①세무공무원은 과세정보를 타인에게 제공하여서는 아니된다.\n②\n② 종전"
+    records = "제81조의10(장부ㆍ서류 보관 금지)\n①\n① 세무공무원은 장부를 임의로 보관할 수 없다.\n②\n② 반환"
+    assert gold.paragraph_text(secrecy, {1}).startswith("①세무공무원은 과세정보")
+    assert gold.provision_text(gold.paragraph_text(secrecy, {1})) != gold.provision_text(gold.paragraph_text(records, {1}))
+
+
 # ── evaluation run (fake pipeline and judge) ───────────────────────────────────
 
 CASE = {"id": "gold-21-0469", "interpretation": "21-0469", "split": "dev", "question": "면제할 수 있는지?",

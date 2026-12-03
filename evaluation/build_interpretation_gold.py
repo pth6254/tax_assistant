@@ -100,8 +100,10 @@ def paragraph_text(body: str, paragraphs) -> str:
     if not paragraphs:
         return body
     parts = {}
+    # The archive writes each paragraph mark on a line of its own before the paragraph ("①\n①세무공무원은 …"):
+    # a segment that is only the mark is skipped, or every cited paragraph would compare as "①" alone.
     for segment in re.split(r"(?=[①-⑳])", body or ""):
-        if segment and "①" <= segment[0] <= "⑳":
+        if segment and "①" <= segment[0] <= "⑳" and segment[1:].strip():
             parts.setdefault(ord(segment[0]) - ord("①") + 1, segment)
     chosen = [parts[p] for p in sorted(paragraphs) if p in parts]
     return "\n".join(chosen) if len(chosen) == len(set(paragraphs)) else body
