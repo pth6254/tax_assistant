@@ -90,9 +90,11 @@ def issue_law(name: str) -> str | None:
     return next((law for law in KNOWN_LAWS if law.replace(" ", "") == family), None)
 
 
-# A dotted date ("2008. 9. 21.") is an event date unless it dates a law: "2008. 12. 26. 법률 제9270호로 개정되기 전".
+# A dotted date ("2008. 9. 21.") is an event date unless it dates a law ("2008. 12. 26. 법률 제9270호로 개정되기 전")
+# or bounds a period ("2008. 9. 21. 이전에 양도"): a boundary read as the event's day withheld a correct comparison
+# of the versions before and after it (paid smoke 2026-12-03, gold-10-0412).
 _DOTTED_DATE = re.compile(r"(\d{4})\.\s*(\d{1,2})\.\s*(\d{1,2})\.?(?!\d)")
-_DATES_A_LAW = re.compile(r"\s*(?:[가-힣]+\s*제\s*\d+\s*호|(?:전부|일부|타법)?\s*개정|시행|공포|신설|삭제|제정)")
+_DATES_A_LAW = re.compile(r"\s*(?:[가-힣]+\s*제\s*\d+\s*호|(?:전부|일부|타법)?\s*개정|시행|공포|신설|삭제|제정|이전|이후|[전후](?:에|까지|부터)?(?![가-힣])|까지|부터)")
 
 
 def event_dates(query: str) -> list[str]:

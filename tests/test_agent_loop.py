@@ -13,7 +13,7 @@ from app.services.agent import answer as agent_answer
 from app.services.agent.deciders import Action, Decision, JsonDecider, NativeDecider
 from app.services.agent.session import AgentSession
 from app.services.calculator import capital_gains as cg
-from app.services.law import api_service, outside_law
+from app.services.law import api_service, lookup_service, outside_law
 from tests.test_agent_tools import FACTS, HISTORY, OUTSIDE_LAW, OUTSIDE_XML, QUERY, knows, search_row
 from tests.test_capital_gains import params as cg_params
 
@@ -324,3 +324,27 @@ async def test_native_turn_without_tool_calls_is_unproductive():
         return {"content": "답을 모르겠습니다."}
     result = await run(NativeDecider(call))
     assert result.stop_reason == "stuck" and result.status == "no_answer"
+
+
+async def test_a_claim_may_name_the_item_that_was_read(monkeypatch, services):
+    """Paid smoke 2026-12-03, gold-10-0075: the item was read alone, so a correct claim naming it could not be located."""
+    from tests.test_agent_tools import detail
+    article = lookup_service.article_detail(
+        lookup_service.requested_unit("제89조 제1항 제1호")[0],
+        **detail().model_dump(exclude={"reference", "target"}))
+    monkeypatch.setattr(tools.lookup_service, "get_law_article", AsyncMock(return_value=article))
+    decider = Scripted(
+        act("read_article", law="소득세법", article="제89조 제1항 제1호", as_of=None),
+        submit_with_first_record(text="소득세법 제89조제1항제1호에 따라 파산선고에 의한 처분으로 발생하는 소득에는 양도소득세를 과세하지 않습니다."))
+    result = await run(decider)
+    shown = json.loads(decider.seen[1][0].observations[0].content)
+    assert shown["text"].endswith("1. 파산선고에 의한 처분으로 발생하는 소득") and "다음 각 호" not in shown["text"]
+    assert "제89조 전체" in shown["note"]
+    assert result.status == "answered" and result.trace[1]["withheld"] == {}
+
+
+def test_a_date_that_bounds_a_period_is_not_the_events_day():
+    dates = agent_answer.event_dates
+    assert dates("임야를 2008. 9. 21. 이전에 양도한 경우") == [] and dates("2008. 2. 28. 이전 시행령에 따른") == []
+    assert dates("2010. 1. 1.부터 2010. 12. 31.까지 지급한 금액") == [] and dates("2008. 9. 21. 전에 양도") == []
+    assert dates("2008. 9. 21. 전세계약을 맺고 2009. 3. 2. 양도") == ["2008.9.21", "2009.3.2"]

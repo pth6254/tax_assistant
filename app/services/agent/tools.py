@@ -159,18 +159,22 @@ async def search_law(session: AgentSession, args: SearchLawInput) -> ToolResult:
 
 
 def _article_record(article):
-    reference = article.reference.canonical if article.reference else article.article_no
-    text = article.target.text if article.target and article.target.text else article.article_text
+    """The whole article as evidence, also when one paragraph or item was asked for: a claim that names that unit
+    ("제20조제1항제1호") is checked against the article's text, where the unit can be located."""
     return record_from_result(HybridSearchResult(
-        content=f"{reference}\n{text}", source=article.source_url, law_name=article.law_name,
+        content=f"{article.law_name} {article.article_no}\n{article.article_text}", source=article.source_url,
+        law_name=article.law_name,
         category=article.law_type, source_type="law", similarity_score=1, priority=0,
         article_no=article.article_no, origin_kind="official_law", source_id=article.source_id,
         effective_date=article.effective_date, in_force_since=article.in_force_since,
         content_hash=article.content_hash, original_text=article.article_text))
 
 
-def _article_view(record, note=""):
-    text, clipped = _clip(record.text, ARTICLE_CHARS)
+def _article_view(record, note="", article=None):
+    unit = article is not None and article.target is not None and article.target.text and article.reference is not None
+    text, clipped = _clip(f"{article.reference.canonical}\n{article.target.text}" if unit else record.text, ARTICLE_CHARS)
+    if unit:
+        note = f"요청한 항·호만 보입니다. 근거(evidence_id)는 {record.reference} 전체입니다. {note}".strip()
     view = {"evidence_id": record.id, "law": record.law_name, "article": record.reference,
             "in_force_since": record.in_force_since or record.effective_from, "in_force_until": record.effective_to or None,
             "official": is_official(record), "text": text}
@@ -243,7 +247,7 @@ async def read_article(session: AgentSession, args: ReadArticleInput) -> ToolRes
         note = "" if interval is None else f"이 문구는 {current.in_force_since or current.effective_from}부터 시행 중이라 기준일에도 적용됩니다."
         if outside:
             note = f"{OUTSIDE_NOTE} {note}".strip()
-        return ToolResult("ok", _json(_article_view(current, note)), evidence_ids=[current.id])
+        return ToolResult("ok", _json(_article_view(current, note, article)), evidence_ids=[current.id])
     # The event falls before the current wording: only the archive's text for that period may be cited.
     # A law read from outside has no archive, so its earlier wording stays undetermined.
     reference = extract_law_reference(current.reference)
