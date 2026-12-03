@@ -136,6 +136,9 @@ def run_paid(client: httpx.Client, model: str) -> list[dict]:
 
 
 def main() -> int:
+    # Like the service: CHAT_MODEL and OPENROUTER_API_KEY come from the project's .env unless already set.
+    from dotenv import load_dotenv
+    load_dotenv(Path(__file__).resolve().parents[1] / ".env", override=False)
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--model", default=os.getenv("CHAT_MODEL", "openai/gpt-6-luna"))
