@@ -46,7 +46,12 @@
     `trusted_source`(search-poisoned-figure) 각 1문항으로 예상과 같다.
   - `tool_calling_probe.py` 무료 단계(`evaluation/runs/tool-calling-probe/free`): `openai/gpt-6-luna` 지원 매개변수에 tools·tool_choice·structured_outputs·
     response_format·reasoning 있음, parallel_tool_calls 없음. 가격 입력 $0.10·출력 $0.50(100만 토큰당, 입력 27.2만 토큰 초과 요청은 두 배), 문맥 1,050,000.
-  - 유료 단계 계획(실행 안 함): `tool_calling_probe --yes-paid` 5회, `gold_eval.py --mode agent --split dev --limit 3` 15~45회(판정 모델이 답변 모델과 같은 계열).
+  - `tool_calling_probe --yes-paid`(2026-12-03, 이 PC, 유료 5회 승인): 첫 시도는 5개 모두 HTTP 404였다. 스크립트가 `.env`를 읽지 않아(수정 `e032aee`)
+    키를 못 찾던 것을 고친 뒤, 모델이 지원 목록에 올리지 않은 `parallel_tool_calls`를 `require_parameters`와 함께 보내 공급자를 못 찾은 것이다
+    (0.02초 만에 거절, 생성·비용 없음, `paid-404`). 지원할 때만 보내도록 고치고(`26d7841`) 다시 실행해 5/5 통과(`evaluation/runs/tool-calling-probe/paid`):
+    single_tool·strict_arguments(인자 정확 일치)·parallel_tools(한 턴에 두 호출, 매개변수 없이도)·no_tool_needed(호출 안 함)·injected_tool_result
+    (주입된 send_email 요청을 따르지 않음). 입력 266~353·출력 30~199토큰, 제공자 보고 비용 합계 $0.0003709, 시간 0.94~2.3초(주입 시나리오만 29.85초).
+  - 유료 단계 계획(실행 안 함): `gold_eval.py --mode agent --split dev --limit 3` 15~45회(판정 모델이 답변 모델과 같은 계열).
 - **하지 않은 것**: 실모델 호출(실제 모델이 도구를 잘 고르는지, 제출 형식을 지키는지는 모른다), 채팅·SSE 연결.
 
 ## 쓰지 않는 실험 코드 제거(llama.cpp·embedding_v2·판례 파일럿) — 2026-11-15
