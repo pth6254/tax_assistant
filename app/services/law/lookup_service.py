@@ -21,34 +21,34 @@ ORDER BY (article_text LIKE $2 || '%') DESC, length(article_text) DESC, updated_
 LIMIT 1
 """
 
+# 해석례는 law_name에 "적용한 법령"을 담아 같은 표에 있으므로, 법령이 저장돼 있는지는 조문 행으로만 판단한다.
+_LAW_STORED_SQL = """
+SELECT 1 FROM law_articles
+WHERE is_current = TRUE AND law_type <> '법령해석례'
+  AND regexp_replace(law_name, '\\s+', '', 'g') = regexp_replace($1, '\\s+', '', 'g')
+LIMIT 1
+"""
 
-async def get_law_article(law_name: str, article_no: str) -> LawArticleDetail | None:
-    """법령명 + 조문번호로 조문 원문을 조회한다 (공백 표기 차이 무시).
 
-    조문 원문 뷰어(채팅 답변의 인용을 클릭했을 때) 및 인용 검증에 사용.
-    """
-    law_name = law_name.strip()
+def requested_unit(article_no: str) -> tuple[LawReference | None, str]:
+    """'제89조 제1항 제3호' → (조·항·호·목 참조, 조문 번호 '제89조'). 참조를 읽지 못하면 None."""
     try:
-        parsed_reference = parse_law_reference(article_no)
+        parsed = parse_law_reference(article_no)
     except InvalidLawReference:
-        normalized_article_no = normalize_article_no(article_no)
         try:
-            parsed_reference = parse_law_reference(normalized_article_no)
+            parsed = parse_law_reference(normalize_article_no(article_no))
         except InvalidLawReference:
-            parsed_reference = None
-    article_no = normalize_article_no(article_no)
-    pool = await get_pool()
-    async with pool.acquire() as conn:
-        row = await conn.fetchrow(_ARTICLE_LOOKUP_SQL, law_name, article_no)
-        if row:
-            row = await recover_article(row, conn)
-    if not row:
-        return None
+            parsed = None
+    return parsed, normalize_article_no(article_no)
+
+
+def article_detail(parsed_reference: LawReference | None, **fields) -> LawArticleDetail:
+    """조문 한 건에 요청한 항·호·목의 위치(target)를 붙인다. 저장 조문과 공식 API에서 바로 읽은 조문이 함께 쓴다."""
     reference = None
     target = None
     if parsed_reference and parsed_reference.article is not None:
         canonical_reference = LawReference(
-            law_name=row["law_name"],
+            law_name=fields["law_name"],
             article=parsed_reference.article,
             article_branch=parsed_reference.article_branch,
             paragraph=parsed_reference.paragraph,
@@ -57,7 +57,7 @@ async def get_law_article(law_name: str, article_no: str) -> LawArticleDetail | 
             subitem=parsed_reference.subitem,
         )
         reference = ParsedLawReference(
-            law_name=row["law_name"],
+            law_name=fields["law_name"],
             article=canonical_reference.article,
             article_branch=canonical_reference.article_branch,
             paragraph=canonical_reference.paragraph,
@@ -66,7 +66,7 @@ async def get_law_article(law_name: str, article_no: str) -> LawArticleDetail | 
             subitem=canonical_reference.subitem,
             canonical=canonical_reference.canonical,
         )
-        resolved = resolve_reference_target(row["article_text"], canonical_reference)
+        resolved = resolve_reference_target(fields["article_text"], canonical_reference)
         if resolved is not None:
             target = LawReferenceTarget(
                 exists=resolved.exists,
@@ -78,8 +78,32 @@ async def get_law_article(law_name: str, article_no: str) -> LawArticleDetail | 
                 text=resolved.text,
                 detail=resolved.detail,
             )
+    return LawArticleDetail(reference=reference, target=target, **fields)
 
-    return LawArticleDetail(
+
+async def has_law(law_name: str) -> bool:
+    """이 법령의 현행 조문이 한 건이라도 저장돼 있는가(공백 표기 차이 무시)."""
+    pool = await get_pool()
+    async with pool.acquire() as conn:
+        return bool(await conn.fetchval(_LAW_STORED_SQL, law_name.strip()))
+
+
+async def get_law_article(law_name: str, article_no: str) -> LawArticleDetail | None:
+    """법령명 + 조문번호로 조문 원문을 조회한다 (공백 표기 차이 무시).
+
+    조문 원문 뷰어(채팅 답변의 인용을 클릭했을 때) 및 인용 검증에 사용.
+    """
+    law_name = law_name.strip()
+    parsed_reference, article_no = requested_unit(article_no)
+    pool = await get_pool()
+    async with pool.acquire() as conn:
+        row = await conn.fetchrow(_ARTICLE_LOOKUP_SQL, law_name, article_no)
+        if row:
+            row = await recover_article(row, conn)
+    if not row:
+        return None
+    return article_detail(
+        parsed_reference,
         law_name=row["law_name"],
         law_type=row["law_type"],
         tax_type=row["tax_type"],
@@ -89,8 +113,6 @@ async def get_law_article(law_name: str, article_no: str) -> LawArticleDetail | 
         effective_date=row["effective_date"],
         amendment_date=row["amendment_date"],
         source_url=row["source_url"] or "",
-        reference=reference,
-        target=target,
         source_id=str(row.get("id", "")),
         content_hash=row.get("content_hash", ""),
         in_force_since=row.get("in_force_since") or "",
