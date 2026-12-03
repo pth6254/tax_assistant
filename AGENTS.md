@@ -66,7 +66,7 @@
 
 - 생성·질문 계획·Judge: OpenRouter `openai/gpt-6-luna`. 임베딩: Windows Ollama `qwen3-embedding:4b`, `v1`, 2,560차원.
 - `config.py`의 기본 생성 provider는 `ollama`이므로 실제 실행 환경에는 `LLM_PROVIDER=openrouter`, `CHAT_MODEL=openai/gpt-6-luna`를 명시한다. 사용자 요청 없이 모델 역할이나 벡터 버전을 바꾸지 않는다.
-- LLM 작업은 `answer`, `history_answer`, `citation_extraction`, `query_classification`, `tool_selection`, `document_classification`, `question_planning`, `answer_judge`, `fact_reading`(채팅 계산의 대화 사실 읽기)의 9개다. 작업별 설정은 공통 provider/model을 상속한다.
+- LLM 작업은 `answer`, `history_answer`, `citation_extraction`, `query_classification`, `tool_selection`, `document_classification`, `question_planning`, `answer_judge`, `fact_reading`(채팅 계산의 대화 사실 읽기), `agent`(실험 에이전트 모드의 다음 행동 선택, ADR-084)의 10개다. 작업별 설정은 공통 provider/model을 상속한다.
 - 공식 현행 쟁점 검색은 BM25·벡터·검증된 GraphRAG와 Fuzzy·Regex·MMR을 사용한다. 사용자 문서 소유권과 과거 법령의 별도 경로를 유지한다.
 - 전용 Reranker는 미구현이다. `docs/ai/RAG_IMPROVEMENT_PLAN.md`의 모델·서비스·설정은 제안이며 현재 기능으로 기술하지 않는다.
 - 운영자 평가·검수는 LangSmith다. 사용자에게는 SSE 진행 상태와 채팅 근거 패널을 제공한다.

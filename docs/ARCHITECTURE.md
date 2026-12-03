@@ -159,7 +159,7 @@ PDF·DOCX·HWPX·PPTX·HTML 업로드
 | 프론트엔드 | React 18, Vite |
 | 데이터베이스 | PostgreSQL 17 + pgvector |
 | 인증 | JWT, httpOnly 쿠키, bcrypt |
-| LLM·계획·Judge | OpenRouter `openai/gpt-6-luna`, 9개 작업별 설정 |
+| LLM·계획·Judge | OpenRouter `openai/gpt-6-luna`, 10개 작업별 설정 |
 | 임베딩 | Ollama qwen3-embedding:4b (2560차원, 로컬) |
 | 검색 | Kiwi BM25, pgvector, Neo4j GraphRAG, Fuzzy·Regex·MMR |
 | 선택형 로컬 서빙 | Ollama 생성(작업별 설정) |

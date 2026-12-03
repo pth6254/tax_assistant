@@ -3,16 +3,23 @@
 이 문서는 **상태와 검증 수치의 원본**이다. 모든 수치는 기록된 날짜와 범위에 한정하며, 다른 문서에 복사하지 않고 링크한다.
 다음 작업은 [HANDOFF.md](HANDOFF.md), 설계 이유는 [DECISIONS.md](DECISIONS.md)에 있다.
 
-## 에이전트 모드 도구 계층(실험, 루프 없음) — 2026-12-03
+## 에이전트 모드 도구 계층·루프(실험, 채팅 미연결) — 2026-12-03
 
 - **구현**: `app/services/agent/tools.py`의 도구 5개(`search_law`, `read_article`, `follow_references`, `calculate`, `search_my_documents`)와
   세션 장부 `session.py`([ADR-084](DECISIONS.md)). 계산 도구는 채팅 사실 읽기와 같은 증명·계산 함수(`understanding.calculation_from_proven`,
-  이번에 `understood_calculation`에서 분리, 동작 변경 없음)를 쓴다. 에이전트 루프·최종 답변 제출·서비스 연결은 아직 없다(도구를 부르는 곳 없음).
+  이번에 `understood_calculation`에서 분리, 동작 변경 없음)를 쓴다.
+- **루프**: `agent/loop.py`의 `run_agent`, 행동 선택 어댑터 `agent/deciders.py`(`JsonDecider` 기본, `NativeDecider`), 최종 답 검사 `agent/answer.py`
+  (워크플로의 `check_claims`·Judge·`release_claims` 그대로). LLM 작업 `agent` 추가(10개), provider tool calling `call_llm_tools`, 사용량 합계 `usage_totals`.
+  **채팅·평가 실행기에는 아직 연결하지 않았다**(서비스 동작 변경 없음).
 - **tool calling 확인 스크립트**: `evaluation/tool_calling_probe.py`(무료 모델 목록 조회 + `--yes-paid` 5회). **아직 실행하지 않았다.**
-- **검증(2026-12-03 · 클라우드 컨테이너 Python 3.13 · 모델·DB 호출 없음)**: 새 테스트 17개(도구 12, 확인 스크립트 채점 5) 포함 1,569 passed, 2 skipped,
+- **검증(2026-12-03 · 클라우드 컨테이너 Python 3.13 · 모델·DB 호출 없음)**: 새 테스트 32개(도구 12, 루프·어댑터 13, provider tool calling 2,
+  확인 스크립트 채점 5) 포함 1,584 passed, 2 skipped,
   8 failed + 1 수집 오류(`test_pdf_chunking.py`). 실패 9건은 모두 이 컨테이너에서 tiktoken 인코딩 파일 다운로드가 네트워크 정책으로 막힌 것이며
   코드 변경과 무관하다. 사용자 PC(WSL)의 전체 테스트·서비스 재빌드는 하지 않았다.
-- **하지 않은 것**: 실제 DB·Neo4j·법령 데이터로 도구 실행(검색·과거 법령·위임 조회 SQL은 가짜 서비스로만 확인), 실모델 호출.
+  루프 테스트는 정해진 행동을 내는 가짜 모델로 했다: 검색 → 제출 → 공개, 지어낸 세액·인용 보류와 고칠 점 반환 → 재제출, 같은 호출 반복 → 중단,
+  단계·시간·비용 한도, 행동 선택 실패, 문서 속 지시를 따르는 모델(없는 도구 거절, 문서 근거의 법적 주장 `official_source_required` 보류), 계산 결과 표시.
+- **하지 않은 것**: 실제 DB·Neo4j·법령 데이터로 도구 실행(검색·과거 법령·위임 조회 SQL은 가짜 서비스로만 확인), 실모델 호출(실제 모델이 도구를
+  잘 고르는지, 제출 형식을 지키는지는 모른다), 채팅·SSE 연결.
 
 ## 쓰지 않는 실험 코드 제거(llama.cpp·embedding_v2·판례 파일럿) — 2026-11-15
 

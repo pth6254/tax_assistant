@@ -51,7 +51,7 @@ LAW_API_KEY=your-law-api-key-here
 > JWT_SECRET 생성: `python -c "import secrets; print(secrets.token_hex(32))"`
 
 운영 LLM 호출은 `ANSWER`, `HISTORY_ANSWER`, `CITATION_EXTRACTION`, `QUERY_CLASSIFICATION`,
-`TOOL_SELECTION`, `DOCUMENT_CLASSIFICATION`, `QUESTION_PLANNING`, `ANSWER_JUDGE`, `FACT_READING`(채팅 계산의 대화 사실 읽기)의 9개 작업으로 구분합니다. 기본은 모두
+`TOOL_SELECTION`, `DOCUMENT_CLASSIFICATION`, `QUESTION_PLANNING`, `ANSWER_JUDGE`, `FACT_READING`(채팅 계산의 대화 사실 읽기), `AGENT`(실험 에이전트 모드)의 10개 작업으로 구분합니다. 기본은 모두
 `LLM_PROVIDER`/`CHAT_MODEL`을 상속하므로 OpenRouter GPT-6 Luna 하나로 실행됩니다.
 각 작업에 `LLM_TASK_<작업명>_PROVIDER`, `_MODEL`, `_BASE_URL`, `_API_KEY`,
 `_REASONING_EFFORT`, `_THINK_ENABLED`, `_TIMEOUT_SEC`, `_TEMPERATURE`, `_MAX_TOKENS`를
@@ -64,7 +64,7 @@ LAW_API_KEY=your-law-api-key-here
 원격 호출에는 `LLM_REMOTE_MAX_TOKENS` 전역 상한이 계속 적용됩니다. 설정 변경 후 백엔드를
 재시작하고 `python dev/probe_chat_routing.py`로 비식별 점검을 수행하세요.
 `TEMPERATURE`는 해당 모델이 허용할 때만 전달되며 Luna처럼 추론 모델에서는 적용되지 않습니다.
-`/api/health/dependencies`의 `llm_tasks`는 9개 작업 상태를, 기존 `llm`/`routing_llm`은
+`/api/health/dependencies`의 `llm_tasks`는 10개 작업 상태를, 기존 `llm`/`routing_llm`은
 답변/도구 선택 상태를 표시합니다.
 
 OpenRouter 키를 발급받아 **실제 `.env`의 `OPENROUTER_API_KEY`에만** 입력한 후 WSL에서
@@ -431,12 +431,14 @@ python scripts/evaluate.py suite --mode live --include-draft --output evaluation
 | `JWT_EXPIRE_MIN` | — | `1440` | JWT 만료 시간 (분, 기본 24시간) |
 | `COOKIE_SECURE` | — | `false` | `true` 설정 시 HTTPS 전용 쿠키 (운영 환경에서 활성화) |
 | `OLLAMA_BASE_URL` | — | `http://localhost:11434` | FastAPI 기준 Ollama 주소. WSL2 Docker 개발환경은 Windows 게이트웨이, 운영 Compose는 `http://ollama:11434` 권장 |
-| `CHAT_MODEL` | — | `qwen3.5:9b` | 코드 기본값. 현행 서비스는 `openai/gpt-6-luna` 명시; 9개 작업이 상속 |
+| `CHAT_MODEL` | — | `qwen3.5:9b` | 코드 기본값. 현행 서비스는 `openai/gpt-6-luna` 명시; 10개 작업이 상속 |
 | `LLM_TASK_<작업명>_PROVIDER` | — | `LLM_PROVIDER` 값 | 각 AI 작업의 provider 독립 선택 |
 | `LLM_TASK_<작업명>_MODEL` | — | `CHAT_MODEL` 값 | 각 AI 작업의 모델 독립 선택 |
 | `LLM_TASK_<작업명>_REASONING_EFFORT` | — | Luna 작업별 `none`/`low` | 원격 추론 수준; 모델 지원값 사용 |
 | `LLM_TASK_<작업명>_THINK_ENABLED` | — | `THINK_ENABLED` 값 | 로컬 Ollama thinking 여부 |
 | `LLM_TASK_<작업명>_BASE_URL`·`API_KEY`·`TIMEOUT_SEC`·`TEMPERATURE`·`MAX_TOKENS` | — | 공통 설정 또는 호출값 | 작업별 연결·출력 설정 |
+| `AGENT_DECIDER` | — | `json` | 실험 에이전트 모드의 행동 선택 방식: `json`(구조화 출력) 또는 `native`(provider tool calling). 채팅에는 아직 연결되지 않음 |
+| `AGENT_MAX_STEPS`·`AGENT_MAX_SUBMISSIONS`·`AGENT_TIME_LIMIT_SEC`·`AGENT_MAX_COST` | — | `12`·`2`·`240`·`0`(제한 없음) | 에이전트 한 질문의 단계·제출·시간·provider 보고 비용 한도 |
 | `LLM_PROVIDER` | — | `ollama` | 코드 기본값. 현행 서비스는 `openrouter` 명시. `openai`·`openai-compatible`도 지원 |
 | `LLM_BASE_URL` | — | provider별 기본값 | OpenRouter 사용 시 `https://openrouter.ai/api/v1` |
 | `OPENROUTER_API_KEY` | OpenRouter 사용 시 | — | OpenRouter 인증 키. 실제 `.env`에만 입력 |
