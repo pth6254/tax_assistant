@@ -9,7 +9,7 @@
 
 **상태**: `main`에 직접 커밋하고 푸시는 요청이 있을 때만 한다. 계산기 7종(공식 계산 사례로 검증)과 쟁점별 근거 답변이 이 PC의 Docker에서
 돌고, 임시 터널로 지인에게 공유할 수 있다(초대 코드·하루 질문 한도). **세무 정답률은 아직 재지 않았다**: 공식 회답 정답셋·실행기·보류 보정기는
-구현돼 있고 실행 전이다. 에이전트 모드(실험, [ADR-084](DECISIONS.md))는 도구·장부·루프(JSON·native 어댑터)·제출 검사까지 만들었고, 루프는 가짜 모델로만 확인했다. 12-03 이 PC에서 도구를 실데이터로 확인했고(위임 조회 결함 수정), 주입 회귀·tool calling 무료 단계도 통과했다. 실모델은 tool calling 5회와 스모크 3문항만 돌렸고 채팅 연결은 아직이다. `read_article`은 DB에 없는 법령의 지목된 조문을 국가법령정보 API에서 읽는다(12-03, 실제 API로 확인).
+구현돼 있고 실행 전이다. 에이전트 모드(실험, [ADR-084](DECISIONS.md))는 도구·장부·루프(JSON·native 어댑터)·제출 검사까지 만들었고, 루프는 가짜 모델로만 확인했다. 12-03 이 PC에서 도구를 실데이터로 확인했고(위임 조회 결함 수정), 주입 회귀·tool calling 무료 단계도 통과했다. 실모델은 tool calling 5회와 스모크 3문항만 돌렸고 채팅 연결은 아직이다. 12-03에 `read_article`이 DB에 없는 법령의 지목된 조문을 국가법령정보 API에서 읽게 했고, 법제처 해석례 검색·읽기 도구를 더했다(도구 7개, 실제 API로 확인, 정답셋 평가에서는 해석례 도구 기본 꺼짐).
 수치는 [CURRENT_STATUS.md](CURRENT_STATUS.md), 결정은 [DECISIONS.md](DECISIONS.md), 순서와 채택 기준은 [ROADMAP.md](ROADMAP.md).
 
 ### 다음 작업
@@ -20,7 +20,7 @@
 | A1 | (구현됨) 평가 실행기 `--mode agent --repeat k`, 주입 회귀 `agent_injection.py`, 비교 `compare_modes.py`. PC에서 `python evaluation/agent_injection.py --output evaluation/runs/agent-injection/free`(무료) 확인. 워크플로 기준선은 `answer_usage`(비용)가 기록되는 지금 코드로 다시 돌려야 비용 비교가 된다 | 없음(실행은 유료) |
 | A2 | (완료 12-03) 실서비스 도구 확인 9항목 모두 정상(`evaluation/runs/agent-tool-check/after-fix`). 위임 조회가 해석례를 위임 조문으로 내놓고 정답셋 숨김을 우회하던 결함을 고쳤다(`0aca09c`). 검색 결과에 종류(법률·시행령·시행규칙·해석례) 표시를 더했다(`94efb75`) | 없음 |
 | A3 | 실모델 스모크: 12-03 3문항 실행(일치 1·결론 없음 2, $0.0108, CURRENT_STATUS). 다음: ① 보류된 제출의 검사 결과를 `agent.trace`에 기록 ② 정답셋 재생성(아래 1) 뒤 unchanged 문항으로 다시, `native`도 비교 | 있음(문항당 약 5~15회) |
-| A5 | (완료 12-03) DB 밖 법령의 지목된 조문 읽기(`outside_law.py`, 실제 API 15항목 확인 `evaluation/runs/agent-tool-check/outside-law`). **다음(사용자 승인된 순서)**: 법제처 해석례 실시간 검색을 도구로(공식 API `api_service.search_expc`·`get_expc_detail`, 정답셋 평가에서는 `EXCLUDED_INTERPRETATIONS`를 이 길에도 적용) | 없음(공식 API 무료) |
+| A5 | (완료 12-03) DB 밖 법령의 지목된 조문 읽기(`outside_law.py`)와 법제처 해석례 검색·읽기 도구(`live_interpretations.py`). 실제 API 25항목 확인(`evaluation/runs/agent-tool-check/interpretations`). 다음: 실제 모델이 이 길을 쓰는지 스모크(타법 조문이 필요한 정답셋 문항 3개면 약 15~45회 호출; 해석례 도구는 정답셋에서 꺼지므로 따로 고른 질문이 필요) | 있음(승인 필요) |
 | A6 | (제안, 승인 전) 스모크 재생에서 본 제출 처리: 형식 오류는 제출 횟수에서 빼기, 쟁점 `law`에 시행령·시행규칙 이름 받기, `request_quote` 공백 차이 허용, 동점이면 뒤 제출, 점 표기 날짜 읽기(법령 공포일 표기와 구분), 조문 없는 세법 11개 수집(CURRENT_STATUS) | 없음 |
 | A4 | 채팅 연결(`AGENT_MODE` 같은 플래그, SSE 진행 표시) — 비교 결과가 나온 뒤 | 없음 |
 | 1 | **먼저 정답셋 재생성 결정**: 유효성 판정 결함 수정(`aeb358f`) 후 unchanged는 89가 아니라 20(개발 12·시험 8, 항 단위). 호 단위 비교로 넓힐지, 해석례를 더 모을지 정한 뒤 `build_interpretation_gold.py`로 다시 만든다. 그다음 공식 회답 정답셋 시험: 개발용 10문항 먼저(약 70~110회 호출), 결과를 보고 개발용 55문항(385~605회). Neo4j를 켜고, `GOLD_JUDGE_MODEL`로 생성과 다른 계열 판정. 이어서 실패 분류 → 수치 검사 승격 판단 → 보류 기준 보정(ROADMAP 1~3) | 있음 |
@@ -34,6 +34,7 @@
 ### 알려진 결함·미확인
 
 - 에이전트 모드의 실모델 실행은 스모크 3문항뿐이다(도구는 실데이터로 확인, 루프·주입 회귀는 가짜 모델). DB 밖 조문 읽기는 실제 API로 확인했지만 실제 모델이 그 길을 쓰는지는 재지 않았고, 현행본만 읽어 그 시행일 이전 사건일은 확정하지 못한다. 법령명이 정식 명칭과 다르면(약칭) 찾지 못하고 비슷한 이름만 알려 준다.
+- 해석례 도구는 법제처 법령해석례만 찾는다(국세청 예규·판례 아님). 회신일 뒤 조문이 바뀐 해석례는 안내 문구로만 알리고 코드로 거르지 않는다. 정답셋으로는 이 도구의 효과를 잴 수 없다(같은 자료가 출처라 기본으로 끔).
 - 질문 사실에 규칙을 적용하는 주장은 계획·생성·판정 지시만 바꿨다. 모델이 따르는지, Judge가 얼마나 인정하는지는 재지 않았다.
 - 사건 당시 버전은 현행 검색이 찾은 조문 번호로만 과거 보관소를 조회한다. 그 사이 번호가 바뀌었거나 그때만 있던 조문은 찾지 못한다.
 - 계획 모델이 전체 세법에서 법을 고르는 정확도는 재지 않았다. 법령명이 명시된 조문은 쟁점의 법과 무관하게 후보에 들어온다.
@@ -45,9 +46,9 @@
 
 - DB 백업: `backups/tax_db-20261118-2200.dump`(최신)·`tax_db-20261108-0930.dump`(복원 명령은 `ops/backup-db.sh` 머리말). 11-07 이전 기록의 `rollback` 명령·폴더·백업은 지워져 쓸 수 없다.
 - `evaluation/runs/`: `law-history`·`law-history-index`(Docker가 씀), `chat-flexibility-*`(`final`이 합친 결과, 11-14 지금 평가셋으로 다시 채점),
-  `embedding-probe`(조문 검색 기준값), `law-audit`, 에이전트 무료 확인 `agent-tool-check/{first,after-fix,outside-law}`·`agent-injection/free`·`tool-calling-probe/free`, 유료 `tool-calling-probe/{paid,paid-404}`·`gold-agent/smoke`. 10-04 자동 평가 결과(`auto-evaluation-20261004`)는 11-08에 지웠다.
+  `embedding-probe`(조문 검색 기준값), `law-audit`, 에이전트 무료 확인 `agent-tool-check/{first,after-fix,outside-law,interpretations}`·`agent-injection/{free,free-7tools}`·`tool-calling-probe/free`, 유료 `tool-calling-probe/{paid,paid-404}`·`gold-agent/smoke`. 10-04 자동 평가 결과(`auto-evaluation-20261004`)는 11-08에 지웠다.
 
-## 2026-12-03 DB 밖 법령의 지목된 조문 읽기
+## 2026-12-03 DB 밖 법령 조문 읽기·법제처 해석례 실시간 검색
 
 - **계기**: 스모크 3문항을 무료로 재생해 보니 gold-09-0365는 질문이 지목한 타법 조문(「질서위반행위규제법」 제23조)을 읽을 수 없어 그 조문을 말한 주장이
   차단됐다. 정답셋 151문항 중 67문항이 DB에 조문이 없는 법령을 인용한다.
@@ -55,7 +56,10 @@
   `lookup_service`의 `requested_unit`·`article_detail`·`has_law`(저장 조회에서 분리, 동작 같음), `tools.read_article`의 연결(문서 본 세션 차단·질문당 4개),
   설정 `AGENT_OUTSIDE_LAW`. 테스트 13개. `agent_tool_check.py`에 6항목 추가.
 - **확인**: 전체 1,628 passed, 2 skipped. 백엔드 재빌드 뒤 실제 API로 15항목 모두 기대대로(수치는 CURRENT_STATUS).
-- **남은 것**: 실제 모델로 다시 재기(유료, 승인 필요), 해석례 실시간 검색(A5), 제출 처리 결함(A6).
+- **해석례(같은 날)**: `app/services/law/live_interpretations.py`와 도구 `search_interpretations`·`read_interpretation`(후보 → 한 건 읽기, 회신일 안내,
+  저장된 해석례는 DB에서, 키워드만 전송, 문서 본 세션 차단, 검색 4번·공식 읽기 4건, `AGENT_LIVE_INTERPRETATIONS`). 평가가 숨긴 사건번호는 목록·읽기
+  모두에서 빠지고, `gold_eval.py`는 `--live-interpretations` 없이는 두 도구를 끈다. 테스트 11개, 전체 1,639 passed. 실제 API 25항목 확인.
+- **남은 것**: 실제 모델로 재기(유료, 승인 필요: 타법 조문·해석례가 필요한 질문으로), 제출 처리 결함(A6).
 
 ## 2026-12-03 에이전트 모드 0·2·3주차(확인 스크립트·도구 계층·루프)
 
