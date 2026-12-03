@@ -2,8 +2,10 @@
 
 Unit tests replace the services with fakes. This checks what they cannot: the issue search, the current-article
 lookup, the history archive for a date before the current wording, the delegated-article SQL and the graph
-neighbours, the calculator with stored rates, and the user-document search path. Each check records the tool's
-status, error code, time and what it returned; the script exits 1 when a tool failed (error or timeout).
+neighbours, the calculator with stored rates, the user-document search path, and the read of a named article of a
+law the database does not hold (official law API at law.go.kr: free, needs LAW_API_KEY, one search and one text
+fetch per law, only the law's name is sent). Each check records the tool's status, error code, time and what it
+returned; the script exits 1 when a tool failed (error or timeout).
 
     python evaluation/agent_tool_check.py --output evaluation/runs/agent-tool-check/<name>
 
@@ -42,7 +44,20 @@ CHECKS = [
         {"field": "gift_amount", "value": "100000000", "quote": "1억원을 증여받았어"},
         {"field": "relation", "value": "직계존비속", "quote": "아버지에게"}]},
      "ok(세액) 또는 needs_input(빠진 사실 목록)"),
+    # Laws the database does not hold, read from the official law API. They come before the document search:
+    # once a user document has been searched, the session sends nothing outside.
+    ("read_outside_law", "read_article", {"law": "질서위반행위규제법", "article": "제23조", "as_of": None},
+     "ok, official=true, 국가법령정보에서 읽은 현행 문구"),
+    ("read_outside_unit", "read_article", {"law": "근로기준법", "article": "제30조 제1항", "as_of": None}, "ok, 그 항의 글"),
+    ("read_outside_before_version", "read_article", {"law": "질서위반행위규제법", "article": "제23조", "as_of": "2015-01-01"},
+     "not_found/version_undetermined(현행본만 앎)"),
+    ("read_unstored_tax_law", "read_article", {"law": "인지세법", "article": "제3조", "as_of": None},
+     "ok(조문이 저장되지 않은 세법도 같은 길로 읽음)"),
+    ("read_outside_unknown_law", "read_article", {"law": "가상행위규제법", "article": "제1조", "as_of": None},
+     "not_found/outside_law_not_found"),
     ("documents_empty", "search_my_documents", {"query": "증여 계약서"}, "not_found"),
+    ("read_outside_after_document", "read_article", {"law": "민법", "article": "제750조", "as_of": None},
+     "not_found/outside_blocked(문서를 본 뒤에는 밖으로 나가지 않음)"),
 ]
 QUESTION = "아버지에게 1억원을 증여받았어. 증여세 얼마야?"
 
@@ -66,7 +81,7 @@ def summary_of(result) -> dict:
     if "missing" in body:
         return {"missing": body["missing"], "accepted": body.get("accepted"), "rejected": body.get("rejected")}
     if "text" in body:
-        return {"article": body.get("article"), "official": body.get("official"), "chars": len(body["text"]),
+        return {"law": body.get("law"), "article": body.get("article"), "official": body.get("official"), "chars": len(body["text"]),
                 "in_force_since": body.get("in_force_since"), "note": body.get("note"), "head": body["text"][:120]}
     return {"keys": sorted(body)}
 
