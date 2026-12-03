@@ -156,18 +156,32 @@ async def understood_calculation(query, history, *, conversation=None, tool_hint
     `query` and `history` are what the readers see (a reply already joined with the question it
     answers); `conversation` is (history, message) as written, which the model reads and the proofs check.
     """
-    from app.services.tools.executor import ToolRun
     today = today or date.today()
     talk_history, talk_query = conversation or (history, query)
     asked = last_asked(talk_history)
     read = await fact_reading.read_facts(talk_query, talk_history, asked=asked, tool_hint=tool_hint, today=today)
     if read is None:
         return None
-    users = [str(m.get("content", "")) for m in (talk_history or [])[-8:] if m.get("role") == "user"] + [talk_query]
-    proven = fact_reading.prove(read, users, asked, today)
+    proven = fact_reading.prove(read, user_words(talk_query, talk_history), asked, today)
     if proven.rejected:
         logger.info("Read facts not supported by the user's words: %s",
                     [(f, reason) for f, _, _, reason in proven.rejected])
+    return await calculation_from_proven(proven, query, history, today=today)
+
+
+def user_words(query, history):
+    """The user's own messages the fact quotes are checked against (never tool results or documents)."""
+    return [str(m.get("content", "")) for m in (history or [])[-8:] if m.get("role") == "user"] + [query]
+
+
+async def calculation_from_proven(proven, query, history, *, today=None, allow_web=True):
+    """ToolRun from facts already proven against the user's words, or None when no calculator takes them.
+
+    The chat reaches it through the model's fact reading; the agent mode through its calculate tool. `allow_web`
+    False skips the official-site lookup of public facts (an agent session that read user documents).
+    """
+    from app.services.tools.executor import ToolRun
+    today = today or date.today()
     tool = proven.tool
     if tool == "none":
         return None
@@ -180,7 +194,7 @@ async def understood_calculation(query, history, *, conversation=None, tool_hint
     # sites before it becomes a case or a question; the note names the page.
     from app.services.calculator import public_facts
     try:
-        found = await public_facts.resolve(proven, base, today)
+        found = await public_facts.resolve(proven, base, today) if allow_web else public_facts.Found()
     except Exception as exc:
         logger.warning("Public fact lookup unavailable (%s)", type(exc).__name__)
         found = public_facts.Found()
