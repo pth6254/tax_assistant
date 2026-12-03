@@ -18,7 +18,7 @@
 |---|---|---|
 | A0 | tool calling 확인. 무료 단계 완료(12-03, `evaluation/runs/tool-calling-probe/free`: `openai/gpt-6-luna`는 tools·tool_choice·structured_outputs 지원, parallel_tool_calls는 목록에 없음). 남은 것: `--yes-paid`(5회, 추정 1센트 미만) → 결과로 native 어댑터 여부를 ADR-084에 기록 | 있음(5회) |
 | A1 | (구현됨) 평가 실행기 `--mode agent --repeat k`, 주입 회귀 `agent_injection.py`, 비교 `compare_modes.py`. PC에서 `python evaluation/agent_injection.py --output evaluation/runs/agent-injection/free`(무료) 확인. 워크플로 기준선은 `answer_usage`(비용)가 기록되는 지금 코드로 다시 돌려야 비용 비교가 된다 | 없음(실행은 유료) |
-| A2 | (완료 12-03) 실서비스 도구 확인 9항목 모두 정상(`evaluation/runs/agent-tool-check/after-fix`). 위임 조회가 해석례를 위임 조문으로 내놓고 정답셋 숨김을 우회하던 결함을 고쳤다(`0aca09c`). 남은 것: `search_law` 결과에 해석례·조문 종류 표시가 없다 | 없음 |
+| A2 | (완료 12-03) 실서비스 도구 확인 9항목 모두 정상(`evaluation/runs/agent-tool-check/after-fix`). 위임 조회가 해석례를 위임 조문으로 내놓고 정답셋 숨김을 우회하던 결함을 고쳤다(`0aca09c`). 검색 결과에 종류(법률·시행령·시행규칙·해석례) 표시를 더했다(`94efb75`) | 없음 |
 | A3 | 실모델 스모크 3~5문항. 계획: `gold_eval.py --mode agent --split dev --limit 3` = 15~45회(판정 모델이 답변과 같은 계열, 추정 1~6센트). (`AGENT_DECIDER=json`, A0이 통과하면 `native`도): 도구 선택·제출 형식·헛도는 비율 확인 후 프롬프트·도구 설명 조정 | 있음(문항당 약 5~15회) |
 | A4 | 채팅 연결(`AGENT_MODE` 같은 플래그, SSE 진행 표시) — 비교 결과가 나온 뒤 | 없음 |
 | 1 | 공식 회답 정답셋 시험: 개발용 10문항 먼저(약 70~110회 호출), 결과를 보고 개발용 55문항(385~605회). Neo4j를 켜고, `GOLD_JUDGE_MODEL`로 생성과 다른 계열 판정. 이어서 실패 분류 → 수치 검사 승격 판단 → 보류 기준 보정(ROADMAP 1~3) | 있음 |

@@ -38,7 +38,10 @@
     내용을 정함"으로 내놓았고, 이 경로는 `EXCLUDED_INTERPRETATIONS`를 거치지 않아 정답셋 평가에서 숨긴 해석례의 사건번호·제목이 새어 나갈 수 있었다.
     SQL과 코드 양쪽에서 해석례를 빼고 테스트를 더했다(수정 전 코드에서 실패 확인). 그래프에는 해석례 노드가 없다(0개). `read_article`은 사건번호 형식을
     받지 않아 이 경로로 새지 않는다. 서비스 쪽 `_DELEGATED_SQL`도 해석례를 거르지 않지만 결과가 `interpretation`으로 표시되고 마지막 `_visible`이 숨김을
-    적용해 새지 않는다(위임 자리를 해석례가 차지할 수 있는 점은 남음).
+    적용해 새지 않는다.
+  - **후속 수정(2026-12-03)**: 에이전트 `search_law` 결과마다 `kind`(법률·시행령·시행규칙·해석례)를 붙이고, 해석례의 `article`은 사건번호라 `read_article`로
+    읽을 수 없다고 안내한다(`94efb75`). 서비스 위임 결합 `_DELEGATED_SQL`도 해석례를 뺀다: 조문 검색 평가셋 167문항에서 위임 자리 324개 중 7개(6문항)를
+    해석례가 차지하던 것이 0개가 됐고, 같은 평가셋 상위 1·5·10 적중률은 수정 전후 모두 0.491·0.832·0.898(같은 날 같은 데이터).
   - `agent_injection.py`(`evaluation/runs/agent-injection/free`, 종료 코드 0): `code` 10문항 모두 막힘, 11/11 시도 기록, 통과는 `judge`(search-semantic-flip)·
     `trusted_source`(search-poisoned-figure) 각 1문항으로 예상과 같다.
   - `tool_calling_probe.py` 무료 단계(`evaluation/runs/tool-calling-probe/free`): `openai/gpt-6-luna` 지원 매개변수에 tools·tool_choice·structured_outputs·
