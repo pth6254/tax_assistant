@@ -12,7 +12,8 @@ from app.services.agent import deciders, loop, tools
 from app.services.agent.deciders import Action, Decision, JsonDecider, NativeDecider
 from app.services.agent.session import AgentSession
 from app.services.calculator import capital_gains as cg
-from tests.test_agent_tools import FACTS, HISTORY, QUERY, search_row
+from app.services.law import api_service, outside_law
+from tests.test_agent_tools import FACTS, HISTORY, OUTSIDE_LAW, OUTSIDE_XML, QUERY, knows, search_row
 from tests.test_capital_gains import params as cg_params
 
 USER = "00000000-0000-0000-0000-000000000001"
@@ -90,6 +91,29 @@ async def test_search_then_submit_releases_a_checked_answer(services):
     assert result.tool_calls == 1 and result.submissions == 1 and len(services) == 1
     # The decider saw the tool result as data, with the evidence id it then cited.
     assert "evidence_id" in decider.seen[1][0].observations[0].content
+
+
+async def test_an_article_of_a_law_outside_the_database_is_read_officially_and_can_carry_a_claim(monkeypatch, services):
+    outside_law._cache.clear()
+    monkeypatch.setattr(tools.lookup_service, "get_law_article", AsyncMock(return_value=None))
+    monkeypatch.setattr(tools.lookup_service, "has_law", AsyncMock(return_value=False))
+    search = AsyncMock()
+    knows(search, OUTSIDE_LAW)
+    monkeypatch.setattr(api_service, "search_law", search)
+    monkeypatch.setattr(api_service, "get_law_detail", AsyncMock(return_value={"mst": "290635", "raw_xml": OUTSIDE_XML}))
+
+    def submit(session, steps):
+        answer = submission(next(iter(session.records)), quote="행정청은 필요한 자료를 요청할 수 있다",
+                            text=f"{OUTSIDE_LAW} 제3조에 따라 행정청은 필요한 자료를 요청할 수 있습니다.",
+                            request_quote="자료를 요청할 수 있나요")
+        answer["issues"][0]["law"] = "ALL"
+        return act("submit_answer", **answer)
+    decider = Scripted(act("search_law", query="자료 요청", law=OUTSIDE_LAW),      # not a tax law: told to read it instead
+                       act("read_article", law=OUTSIDE_LAW, article="제3조", as_of=None), submit)
+    result = await run(decider, query=f"{OUTSIDE_LAW} 제3조에 따라 행정청이 자료를 요청할 수 있나요?")
+    assert "read_article" in decider.seen[1][0].observations[0].content
+    assert result.status == "answered" and result.stop_reason == "released" and f"{OUTSIDE_LAW} 제3조" in result.answer
+    assert [t["status"] for t in result.trace] == ["invalid_arguments", "ok", "released"] and len(services) == 1
 
 
 async def test_a_withheld_claim_comes_back_with_its_fix_and_a_corrected_one_is_released():
