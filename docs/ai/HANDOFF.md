@@ -19,7 +19,7 @@
 | A0 | (완료 12-03) tool calling 확인: `openai/gpt-6-luna`가 provider 고유 tool calling 5개 시나리오 모두 통과(실비용 $0.00037, `evaluation/runs/tool-calling-probe/paid`). 남은 것: A3에서 `AGENT_DECIDER=native`도 쓸지 결정해 ADR-084에 기록 | 없음 |
 | A1 | (구현됨) 평가 실행기 `--mode agent --repeat k`, 주입 회귀 `agent_injection.py`, 비교 `compare_modes.py`. PC에서 `python evaluation/agent_injection.py --output evaluation/runs/agent-injection/free`(무료) 확인. 워크플로 기준선은 `answer_usage`(비용)가 기록되는 지금 코드로 다시 돌려야 비용 비교가 된다 | 없음(실행은 유료) |
 | A2 | (완료 12-03) 실서비스 도구 확인 9항목 모두 정상(`evaluation/runs/agent-tool-check/after-fix`). 위임 조회가 해석례를 위임 조문으로 내놓고 정답셋 숨김을 우회하던 결함을 고쳤다(`0aca09c`). 검색 결과에 종류(법률·시행령·시행규칙·해석례) 표시를 더했다(`94efb75`) | 없음 |
-| A3 | 실모델 스모크: 12-03 3문항 실행(일치 1·결론 없음 2, $0.0108, CURRENT_STATUS). 보류 이유는 이제 `agent.trace`에 남는다(`fc97a7d`). 다음: 정답셋 재생성(아래 1) 뒤 unchanged 문항으로 다시, `native`도 비교 | 있음(문항당 약 5~15회) |
+| A3 | 실모델 스모크 두 번(12-03, 같은 3문항): 첫 번째 일치 1·결론 없음 2($0.0108), 두 번째 부분 1·결론 없음 2($0.0127). 두 번째에서 옳은 주장을 막은 코드 결함 2건(호만 읽은 근거, 경계 날짜)을 고쳤고 무료 재생으로 통과를 확인했다(CURRENT_STATUS). 다음: 고친 코드로 같은 3문항 다시(약 15~45회 호출), 정답셋 재생성(아래 1) 뒤 unchanged 문항으로, `native`도 비교 | 있음(승인 필요) |
 | A5 | (완료 12-03) DB 밖 법령의 지목된 조문 읽기(`outside_law.py`)와 법제처 해석례 검색·읽기 도구(`live_interpretations.py`). 실제 API 25항목 확인(`evaluation/runs/agent-tool-check/interpretations`). 다음: 실제 모델이 이 길을 쓰는지 스모크(타법 조문이 필요한 정답셋 문항 3개면 약 15~45회 호출; 해석례 도구는 정답셋에서 꺼지므로 따로 고른 질문이 필요) | 있음(승인 필요) |
 | A6 | (완료 12-03 `fc97a7d`) 제출 처리 수정 5건과 보류 이유 기록. 남은 제안(승인 전): 조문이 저장되지 않은 세법 11개 수집(CURRENT_STATUS; 지금은 `read_article`이 공식 API에서 현행본만 읽고 검색은 안 됨) | 없음 |
 | A4 | 채팅 연결(`AGENT_MODE` 같은 플래그, SSE 진행 표시) — 비교 결과가 나온 뒤 | 없음 |
@@ -46,7 +46,7 @@
 
 - DB 백업: `backups/tax_db-20261118-2200.dump`(최신)·`tax_db-20261108-0930.dump`(복원 명령은 `ops/backup-db.sh` 머리말). 11-07 이전 기록의 `rollback` 명령·폴더·백업은 지워져 쓸 수 없다.
 - `evaluation/runs/`: `law-history`·`law-history-index`(Docker가 씀), `chat-flexibility-*`(`final`이 합친 결과, 11-14 지금 평가셋으로 다시 채점),
-  `embedding-probe`(조문 검색 기준값), `law-audit`, 에이전트 무료 확인 `agent-tool-check/{first,after-fix,outside-law,interpretations}`·`agent-injection/{free,free-7tools}`·`tool-calling-probe/free`, 유료 `tool-calling-probe/{paid,paid-404}`·`gold-agent/smoke`. 10-04 자동 평가 결과(`auto-evaluation-20261004`)는 11-08에 지웠다.
+  `embedding-probe`(조문 검색 기준값), `law-audit`, 에이전트 무료 확인 `agent-tool-check/{first,after-fix,outside-law,interpretations}`·`agent-injection/{free,free-7tools}`·`tool-calling-probe/free`, 유료 `tool-calling-probe/{paid,paid-404}`·`gold-agent/{smoke,smoke-2}`. 10-04 자동 평가 결과(`auto-evaluation-20261004`)는 11-08에 지웠다.
 
 ## 2026-12-03 DB 밖 법령 조문 읽기·법제처 해석례 실시간 검색
 
