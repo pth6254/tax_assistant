@@ -1,0 +1,126 @@
+"""Run the agent-mode tools once against the real services (DB, BM25, embedding, Neo4j). No model call, free.
+
+Unit tests replace the services with fakes. This checks what they cannot: the issue search, the current-article
+lookup, the history archive for a date before the current wording, the delegated-article SQL and the graph
+neighbours, the calculator with stored rates, and the user-document search path. Each check records the tool's
+status, error code, time and what it returned; the script exits 1 when a tool failed (error or timeout).
+
+    python evaluation/agent_tool_check.py --output evaluation/runs/agent-tool-check/<name>
+
+Start the services first (`ops/up.sh backend`; Neo4j when GRAPH_RAG_ENABLED). Reads only; writes nothing to the DB.
+"""
+import argparse
+import asyncio
+import json
+import os
+import sys
+import time
+from datetime import date
+from pathlib import Path
+
+os.environ.setdefault("LANGSMITH_TRACING", "false")
+os.environ.setdefault("LANGCHAIN_TRACING_V2", "false")
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+NO_USER = "00000000-0000-0000-0000-000000000000"   # a user with no documents: the search path runs, finds none
+
+CHECKS = [
+    # (name, tool, arguments, what a working tool shows)
+    ("search_issue", "search_law", {"query": "1세대 1주택 양도소득세 비과세 요건", "law": "소득세법"},
+     "ok, 공식 조문 1개 이상"),
+    ("read_current", "read_article", {"law": "소득세법", "article": "제89조", "as_of": None}, "ok, official=true"),
+    ("read_unit", "read_article", {"law": "소득세법", "article": "제89조 제1항 제3호", "as_of": None}, "ok, 그 호의 글"),
+    ("read_covered_date", "read_article", {"law": "소득세법", "article": "제89조", "as_of": "2024-03-01"},
+     "ok, 현행 문구가 그날도 적용"),
+    ("read_archive_date", "read_article", {"law": "소득세법", "article": "제89조", "as_of": "2021-06-01"},
+     "ok(versions, 보관소 문구) 또는 not_found/version_undetermined(확정 못 함)"),
+    ("unknown_article", "read_article", {"law": "소득세법", "article": "제999조", "as_of": None},
+     "not_found/article_not_found"),
+    ("follow_delegation", "follow_references", {"evidence_id": "@read_current"},
+     "ok, 시행령 위임 조문·그래프 이웃 후보"),
+    ("calculate_gift", "calculate", {"tax": "gift", "facts": [
+        {"field": "gift_amount", "value": "100000000", "quote": "1억원을 증여받았어"},
+        {"field": "relation", "value": "직계존비속", "quote": "아버지에게"}]},
+     "ok(세액) 또는 needs_input(빠진 사실 목록)"),
+    ("documents_empty", "search_my_documents", {"query": "증여 계약서"}, "not_found"),
+]
+QUESTION = "아버지에게 1억원을 증여받았어. 증여세 얼마야?"
+
+
+def summary_of(result) -> dict:
+    try:
+        body = json.loads(result.content)
+    except (json.JSONDecodeError, TypeError):
+        return {"text": result.content[:300]}
+    if "results" in body:
+        return {"count": len(body["results"]), "official": sum(r["official"] for r in body["results"]),
+                "articles": [f"{r['law']} {r['article']}" for r in body["results"]]}
+    if "versions" in body:
+        return {"versions": [{"article": v["article"], "in_force_since": v["in_force_since"],
+                              "in_force_until": v["in_force_until"], "official": v["official"]} for v in body["versions"]]}
+    if "references" in body:
+        return {"references": [f"{r['law']} {r['article']} ({r['relation'][:40]})" for r in body["references"]]}
+    if "final_tax" in body:
+        return {"final_tax": body["final_tax"], "as_of": body["as_of"], "cases": body.get("cases"),
+                "rejected": body.get("rejected"), "open_facts": body.get("open_facts")}
+    if "missing" in body:
+        return {"missing": body["missing"], "accepted": body.get("accepted"), "rejected": body.get("rejected")}
+    if "text" in body:
+        return {"article": body.get("article"), "official": body.get("official"), "chars": len(body["text"]),
+                "in_force_since": body.get("in_force_since"), "note": body.get("note"), "head": body["text"][:120]}
+    return {"keys": sorted(body)}
+
+
+async def run_checks() -> list[dict]:
+    from app.services.agent.session import AgentSession
+    from app.services.agent.tools import run_tool
+    session = AgentSession(user_id=NO_USER, query=QUESTION, today=date.today())
+    ids, rows = {}, []
+    for name, tool, arguments, expected in CHECKS:
+        if arguments.get("evidence_id", "").startswith("@"):
+            source = ids.get(arguments["evidence_id"][1:])
+            if not source:
+                rows.append({"check": name, "tool": tool, "status": "skipped", "reason": "앞 단계가 근거를 주지 않음"})
+                continue
+            arguments = {"evidence_id": source[0]}
+        started = time.monotonic()
+        result = await run_tool(session, tool, arguments)
+        ids[name] = result.evidence_ids
+        rows.append({"check": name, "tool": tool, "arguments": arguments, "expected": expected,
+                     "status": result.status, "error_code": result.error_code,
+                     "seconds": round(time.monotonic() - started, 2), "result": summary_of(result)})
+        print(f"{name:20} {result.status:18} {result.error_code or '':24} {rows[-1]['seconds']}s", flush=True)
+    return rows
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--output", required=True, type=Path)
+    args = parser.parse_args()
+
+    async def go():
+        import config
+        from app.database import close_pool
+        from app.services.embedding_service import close_http_client
+        from app.services.graph.store import close_graph_reader
+        from app.services.search.bm25_search_service import warm_bm25_index
+        await warm_bm25_index()
+        try:
+            rows = await run_checks()
+        finally:
+            await close_http_client()
+            await close_graph_reader()
+            await close_pool()
+        return {"generated_at": time.strftime("%Y-%m-%d %H:%M"), "graph_rag_enabled": config.GRAPH_RAG_ENABLED,
+                "checks": rows}
+
+    report = asyncio.run(go())
+    args.output.mkdir(parents=True, exist_ok=True)
+    (args.output / "report.json").write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8")
+    failed = [r["check"] for r in report["checks"] if r["status"] in {"error", "timeout"}]
+    print(json.dumps({"failed": failed, "report": str(args.output / "report.json")}, ensure_ascii=False))
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
