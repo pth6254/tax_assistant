@@ -12,7 +12,8 @@ from app.services.agent import tools
 from app.services.agent.session import AgentSession
 from app.services.calculator import capital_gains as cg
 from app.services.calculator import understanding
-from app.services.law import api_service, outside_law
+from app.services.law import api_service, live_interpretations, outside_law
+from app.services.search import hybrid_search_service
 from tests.test_capital_gains import params as cg_params
 
 USER = "00000000-0000-0000-0000-000000000001"
@@ -73,6 +74,10 @@ def official_api(monkeypatch):
     detail = AsyncMock(return_value={"mst": "290635", "raw_xml": OUTSIDE_XML})
     monkeypatch.setattr(api_service, "search_law", search)
     monkeypatch.setattr(api_service, "get_law_detail", detail)
+    live_interpretations._cache.clear()
+    monkeypatch.setattr(live_interpretations, "stored", AsyncMock(return_value=None))
+    for name in ("search_expc", "get_expc_detail"):
+        monkeypatch.setattr(api_service, name, AsyncMock(side_effect=AssertionError("the official law API was not expected")))
     return search, detail
 
 
@@ -84,7 +89,8 @@ def knows(search, *names):
 
 def test_every_tool_has_a_strict_schema():
     specs = {spec["name"]: spec for spec in tools.tool_specs()}
-    assert set(specs) == {"search_law", "read_article", "follow_references", "calculate", "search_my_documents"}
+    assert set(specs) == {"search_law", "read_article", "follow_references", "calculate", "search_my_documents",
+                          "search_interpretations", "read_interpretation"}
     for spec in specs.values():
         schema = spec["parameters"]
         assert schema["additionalProperties"] is False and set(schema["required"]) == set(schema["properties"])
@@ -299,6 +305,127 @@ async def test_calculate_asks_for_what_is_missing_and_explains_rejected_values()
 async def test_calculate_refuses_a_tax_the_conversation_never_mentions():
     result = await tools.run_tool(session("안녕하세요"), "calculate", {"tax": "vat", "facts": []})
     assert result.status == "invalid_arguments" and result.error_code == "tax_not_in_conversation"
+
+
+REPLY_TITLE = "민원인 - 가상수당이 근로소득에 해당하는지 여부(「소득세법」 제20조 등 관련)"
+REPLY_HIT = {"case_id": "327163", "title": REPLY_TITLE, "case_no": "19-0263", "request_agency": "민원인",
+             "response_agency": "법제처", "decision_date": "2019.09.06"}
+REPLY_DETAIL = {"case_id": "327163", "title": REPLY_TITLE, "case_no": "19-0263", "decision_date": "20190906",
+                "question": "가상수당이 근로소득에 해당하는지?", "answer": "이 사안의 가상수당은 근로소득에 해당합니다.",
+                "reasoning": "근로의 대가로 받는 급여이기 때문입니다."}
+
+
+def official_replies(monkeypatch, *hits):
+    search = AsyncMock(return_value=list(hits) or [REPLY_HIT])
+    detail = AsyncMock(return_value=dict(REPLY_DETAIL))
+    monkeypatch.setattr(api_service, "search_expc", search)
+    monkeypatch.setattr(api_service, "get_expc_detail", detail)
+    return search, detail
+
+
+async def test_interpretations_are_searched_officially_and_a_reply_becomes_dated_evidence(monkeypatch):
+    search, detail = official_replies(monkeypatch)
+    s = session()
+    found = await tools.run_tool(s, "search_interpretations", {"query": "근로소득   가상수당"})
+    assert found.status == "ok" and body(found)["results"] == [
+        {"case_no": "19-0263", "title": REPLY_TITLE, "replied_on": "2019-09-06", "agency": "법제처"}]
+    assert search.call_args_list[0].args == ("근로소득 가상수당",) and not found.evidence_ids and not s.records   # candidates only
+    read = await tools.run_tool(s, "read_interpretation", {"case_no": "19-0263"})
+    view = body(read)
+    assert read.status == "ok" and view["official"] and view["replied_on"] == "2019-09-06" and view["applies"] == "소득세법"
+    assert "[회답]\n이 사안의 가상수당은 근로소득에 해당합니다." in view["text"]
+    assert "2019-09-06" in view["note"] and "read_article" in view["note"]   # a dated interpretation, not current law
+    record = s.records[view["evidence_id"]]
+    assert (record.category, record.reference, record.law_name) == ("법령해석례", "19-0263", "소득세법")
+    assert record.source.endswith("expcSeq=327163") and read.evidence_ids == [record.id] and detail.await_count == 1
+
+
+async def test_a_reply_is_read_only_by_a_number_the_session_was_given(monkeypatch):
+    search, detail = official_replies(monkeypatch)
+    s = session()
+    unknown = await tools.run_tool(s, "read_interpretation", {"case_no": "19-0263"})   # never listed, not stored
+    malformed = await tools.run_tool(s, "read_interpretation", {"case_no": "소득세법 제20조"})
+    assert unknown.error_code == "case_not_found" and malformed.error_code == "invalid_case_no"
+    stored = live_interpretations.Reply("10-0075", "제목", "소득세법", "20100423", "[질의요지]\n질문\n\n[회답]\n답",
+                                        "https://www.law.go.kr/x", "4321", sha("[질의요지]\n질문\n\n[회답]\n답"))
+    monkeypatch.setattr(live_interpretations, "stored", AsyncMock(return_value=stored))
+    collected = await tools.run_tool(s, "read_interpretation", {"case_no": "10-0075"})   # a search_law hit's number
+    assert collected.status == "ok" and body(collected)["official"] and body(collected)["replied_on"] == "2010-04-23"
+    assert search.await_count == detail.await_count == 0 and s.interpretation_reads == 0
+
+
+async def test_an_evaluation_hides_its_reply_from_the_official_search_and_from_reading(monkeypatch):
+    other = {**REPLY_HIT, "case_id": "300001", "case_no": "17-0598", "title": "민원인 - 맞춤형복지비"}
+    search, detail = official_replies(monkeypatch, REPLY_HIT, other)
+    s = session()
+    absent = await tools.run_tool(s, "read_interpretation", {"case_no": "55-5555"})
+    token = hybrid_search_service.EXCLUDED_INTERPRETATIONS.set(frozenset({"19-0263"}))
+    try:
+        found = await tools.run_tool(s, "search_interpretations", {"query": "근로소득"})
+        hidden = await tools.run_tool(s, "read_interpretation", {"case_no": "19-0263"})
+        stored = live_interpretations.Reply("19-0263", "제목", "소득세법", "20190906", "본문", "u", "9", sha("본문"))
+        monkeypatch.setattr(live_interpretations, "stored", AsyncMock(return_value=stored))
+        hidden_stored = await tools.run_tool(s, "read_interpretation", {"case_no": "19-0263 "})
+    finally:
+        hybrid_search_service.EXCLUDED_INTERPRETATIONS.reset(token)
+    assert [r["case_no"] for r in body(found)["results"]] == ["17-0598"] and "19-0263" not in s.interpretations
+    assert hidden.error_code == hidden_stored.error_code == "case_not_found" and not s.records and detail.await_count == 0
+    # The refusal reads like the one for a number that does not exist.
+    assert hidden.content.replace("19-0263", "N") == absent.content.replace("55-5555", "N")
+    search.return_value = [REPLY_HIT]
+    token = hybrid_search_service.EXCLUDED_INTERPRETATIONS.set(frozenset({"19-0263"}))
+    try:
+        nothing = await tools.run_tool(s, "search_interpretations", {"query": "가상수당"})
+    finally:
+        hybrid_search_service.EXCLUDED_INTERPRETATIONS.reset(token)
+    assert nothing.status == "not_found"
+
+
+async def test_interpretation_search_sends_keywords_only_and_stops_at_its_limits(monkeypatch):
+    search, detail = official_replies(monkeypatch)
+    s = session()
+    personal = await tools.run_tool(s, "search_interpretations", {"query": "주민번호 9001011234567 근로소득"})
+    sentence = await tools.run_tool(s, "search_interpretations", {"query": "제가 회사에서 받은 수당이 근로소득인가요?"})
+    too_long = await tools.run_tool(s, "search_interpretations", {"query": "근로소득 " * 20})
+    assert personal.error_code == sentence.error_code == "invalid_query" and too_long.status == "invalid_arguments"
+    assert search.await_count == 0 and s.interpretation_searches == 0
+    codes = [(await tools.run_tool(s, "search_interpretations", {"query": f"근로소득 {n}"})).error_code
+             for n in range(tools.MAX_INTERPRETATION_SEARCHES + 1)]
+    assert codes == [None] * tools.MAX_INTERPRETATION_SEARCHES + ["outside_limit"]
+    s = session()
+    hits = [{**REPLY_HIT, "case_id": str(n), "case_no": f"20-{n:04d}"} for n in range(tools.MAX_INTERPRETATION_READS + 1)]
+    search.return_value = hits
+    await tools.run_tool(s, "search_interpretations", {"query": "근로소득"})
+    codes = []
+    for h in hits:
+        detail.return_value = {**REPLY_DETAIL, "case_no": h["case_no"]}
+        codes.append((await tools.run_tool(s, "read_interpretation", {"case_no": h["case_no"]})).error_code)
+    assert codes == [None] * tools.MAX_INTERPRETATION_READS + ["outside_limit"]
+
+
+async def test_interpretation_tools_fail_plainly_stay_inside_after_a_document_and_can_be_switched_off(monkeypatch):
+    search, detail = official_replies(monkeypatch)
+    s = session()
+    await tools.run_tool(s, "search_interpretations", {"query": "근로소득"})
+    detail.side_effect = RuntimeError("connection reset by peer")
+    unread = await tools.run_tool(s, "read_interpretation", {"case_no": "19-0263"})
+    search.side_effect = RuntimeError("connection reset by peer")
+    down = await tools.run_tool(s, "search_interpretations", {"query": "가상수당"})
+    assert (unread.status, unread.error_code) == (down.status, down.error_code) == ("error", "outside_unavailable")
+    assert "connection" not in unread.content + down.content and not s.records
+    search.side_effect = detail.side_effect = None
+    s = session()
+    await tools.run_tool(s, "search_interpretations", {"query": "근로소득"})   # listed before the document was read
+    s.saw_user_documents = True
+    search.reset_mock()
+    blocked = await tools.run_tool(s, "search_interpretations", {"query": "근로소득 수당"})
+    blocked_read = await tools.run_tool(s, "read_interpretation", {"case_no": "19-0263"})
+    assert blocked.error_code == blocked_read.error_code == "outside_blocked"
+    assert search.await_count == 0 and detail.await_count == 1 and not s.records   # only the failed read reached the API
+    monkeypatch.setattr(tools.config, "AGENT_LIVE_INTERPRETATIONS", False)
+    assert not set(tools.LIVE_INTERPRETATION_TOOLS) & {spec["name"] for spec in tools.tool_specs()}
+    off = await tools.run_tool(session(), "search_interpretations", {"query": "근로소득"})
+    assert off.error_code == "unknown_tool" and "search_interpretations" not in off.content
 
 
 async def test_a_document_is_wrapped_and_turns_off_web_lookups(monkeypatch):

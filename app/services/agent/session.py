@@ -30,6 +30,9 @@ class AgentSession:
     # the document's text could otherwise steer what is sent.
     saw_user_documents: bool = False
     outside_laws: set = field(default_factory=set)     # laws outside the database read from the official API
+    interpretations: dict = field(default_factory=dict)   # case number -> the official search hit that listed it
+    interpretation_searches: int = 0
+    interpretation_reads: int = 0                      # replies read from the official API (stored ones are free)
 
     def add_records(self, records):
         added = []

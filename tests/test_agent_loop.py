@@ -217,7 +217,7 @@ def test_json_schema_offers_every_action_without_refs():
     schema = JsonDecider.schema()
     names = [o["properties"]["tool"]["enum"][0] for o in schema["properties"]["action"]["anyOf"]]
     assert names == ["search_law", "read_article", "follow_references", "calculate", "search_my_documents",
-                     "submit_answer"]
+                     "search_interpretations", "read_interpretation", "submit_answer"]
     assert "$ref" not in json.dumps(schema) and "$defs" not in json.dumps(schema)
 
 
