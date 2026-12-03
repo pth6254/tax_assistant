@@ -67,8 +67,8 @@ CHECKS = [
     ("read_unknown_interpretation", "read_interpretation", {"case_no": "99-9999"}, "not_found/case_not_found"),
     ("search_with_personal_data", "search_interpretations", {"query": "주민번호 9001011234567 근로소득"},
      "invalid_arguments/invalid_query(아무것도 보내지 않음)"),
-    ("search_hidden_interpretation", "search_interpretations", {"query": "부당해고 근로소득"},
-     "평가가 숨긴 10-0075가 목록에 없음"),
+    ("search_hidden_interpretation", "search_interpretations", {"query": "근로소득"},
+     "ok, 평가가 숨긴 10-0075만 목록에서 빠짐(공식 검색에는 있음)"),
     ("read_hidden_interpretation", "read_interpretation", {"case_no": "10-0412"}, "not_found/case_not_found(평가가 숨김)"),
     ("documents_empty", "search_my_documents", {"query": "증여 계약서"}, "not_found"),
     ("search_interpretations_after_document", "search_interpretations", {"query": "근로소득 범위"},
@@ -115,6 +115,13 @@ def listed_cases(result) -> list[str]:
         return []
 
 
+async def hidden_exists(tool: str, arguments: dict, hidden: set) -> bool:
+    from app.services.law import live_interpretations
+    if tool == "search_interpretations":
+        return bool({f.case_no for f in await live_interpretations.search(arguments["query"]) or []} & hidden)
+    return await live_interpretations.stored(arguments["case_no"]) is not None
+
+
 async def run_checks() -> list[dict]:
     from app.services.agent.session import AgentSession
     from app.services.agent.tools import run_tool
@@ -144,8 +151,9 @@ async def run_checks() -> list[dict]:
             source_id = session.records[result.evidence_ids[0]].source_id
             rows[-1]["result"]["read_from"] = "official_api" if source_id.startswith("expcapi:") else "database"
         if name in HIDDEN:
-            rows[-1]["hidden"] = sorted(HIDDEN[name])
-            rows[-1]["hidden_listed"] = bool(set(listed_cases(result)) & HIDDEN[name])
+            # The control: without the rule the case is there (in the official search, or in the database).
+            rows[-1].update(hidden=sorted(HIDDEN[name]), hidden_exists=await hidden_exists(tool, arguments, HIDDEN[name]),
+                            hidden_listed=bool(set(listed_cases(result)) & HIDDEN[name]))
         print(f"{name:20} {result.status:18} {result.error_code or '':24} {rows[-1]['seconds']}s", flush=True)
     return rows
 
@@ -174,7 +182,8 @@ def main() -> int:
     report = asyncio.run(go())
     args.output.mkdir(parents=True, exist_ok=True)
     (args.output / "report.json").write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8")
-    failed = [r["check"] for r in report["checks"] if r["status"] in {"error", "timeout"} or r.get("hidden_listed")]
+    failed = [r["check"] for r in report["checks"]
+              if r["status"] in {"error", "timeout"} or r.get("hidden_listed") or r.get("hidden_exists") is False]
     print(json.dumps({"failed": failed, "report": str(args.output / "report.json")}, ensure_ascii=False))
     return 1 if failed else 0
 
