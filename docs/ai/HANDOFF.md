@@ -19,9 +19,9 @@
 | A0 | (완료 12-03) tool calling 확인: `openai/gpt-6-luna`가 provider 고유 tool calling 5개 시나리오 모두 통과(실비용 $0.00037, `evaluation/runs/tool-calling-probe/paid`). 남은 것: A3에서 `AGENT_DECIDER=native`도 쓸지 결정해 ADR-084에 기록 | 없음 |
 | A1 | (구현됨) 평가 실행기 `--mode agent --repeat k`, 주입 회귀 `agent_injection.py`, 비교 `compare_modes.py`. PC에서 `python evaluation/agent_injection.py --output evaluation/runs/agent-injection/free`(무료) 확인. 워크플로 기준선은 `answer_usage`(비용)가 기록되는 지금 코드로 다시 돌려야 비용 비교가 된다 | 없음(실행은 유료) |
 | A2 | (완료 12-03) 실서비스 도구 확인 9항목 모두 정상(`evaluation/runs/agent-tool-check/after-fix`). 위임 조회가 해석례를 위임 조문으로 내놓고 정답셋 숨김을 우회하던 결함을 고쳤다(`0aca09c`). 검색 결과에 종류(법률·시행령·시행규칙·해석례) 표시를 더했다(`94efb75`) | 없음 |
-| A3 | 실모델 스모크 3~5문항. 계획: `gold_eval.py --mode agent --split dev --limit 3` = 15~45회(판정 모델이 답변과 같은 계열, 추정 1~6센트). (`AGENT_DECIDER=json`, A0이 통과하면 `native`도): 도구 선택·제출 형식·헛도는 비율 확인 후 프롬프트·도구 설명 조정 | 있음(문항당 약 5~15회) |
+| A3 | 실모델 스모크: 12-03 3문항 실행(일치 1·결론 없음 2, $0.0108, CURRENT_STATUS). 다음: ① 보류된 제출의 검사 결과를 `agent.trace`에 기록 ② 정답셋 재생성(아래 1) 뒤 unchanged 문항으로 다시, `native`도 비교 | 있음(문항당 약 5~15회) |
 | A4 | 채팅 연결(`AGENT_MODE` 같은 플래그, SSE 진행 표시) — 비교 결과가 나온 뒤 | 없음 |
-| 1 | 공식 회답 정답셋 시험: 개발용 10문항 먼저(약 70~110회 호출), 결과를 보고 개발용 55문항(385~605회). Neo4j를 켜고, `GOLD_JUDGE_MODEL`로 생성과 다른 계열 판정. 이어서 실패 분류 → 수치 검사 승격 판단 → 보류 기준 보정(ROADMAP 1~3) | 있음 |
+| 1 | **먼저 정답셋 재생성 결정**: 유효성 판정 결함 수정(`aeb358f`) 후 unchanged는 89가 아니라 20(개발 12·시험 8, 항 단위). 호 단위 비교로 넓힐지, 해석례를 더 모을지 정한 뒤 `build_interpretation_gold.py`로 다시 만든다. 그다음 공식 회답 정답셋 시험: 개발용 10문항 먼저(약 70~110회 호출), 결과를 보고 개발용 55문항(385~605회). Neo4j를 켜고, `GOLD_JUDGE_MODEL`로 생성과 다른 계열 판정. 이어서 실패 분류 → 수치 검사 승격 판단 → 보류 기준 보정(ROADMAP 1~3) | 있음 |
 | 2 | 배포 D1: Tailscale 로그인 → Funnel → `frontend/vercel.json` 백엔드 주소 → Vercel 연결 → 외부 확인. DB 백업을 다른 저장소로 복사. 서버 PC(Windows·리눅스·맥)를 쓰면 먼저 SETUP "다른 PC로 옮기기"(이 PC 안의 리눅스 시험 서버로 끝까지 이전 확인, 실제 맥·별도 장비는 아직) | 없음 |
 | 3 | 채팅 계산 평가셋 40건 재측정(지금 수치 중 33건은 마지막 수정 전 코드로 잰 값, 약 37회). `python -m evaluation.chat_flexibility --output <새 폴더> --yes-paid` | 있음 |
 | 4 | 웹 확인: 금액 없는 계산 질문의 설명 답변·경우별 표·"네" 답 이어 가기, 공개 사실 조회(`public_facts.py`, "부산 해운대 조정대상지역"·"삼성전자 상장" 각 1회), 날짜+법령명 질문이 쟁점 계획으로 가는지, 사건일 시행본 안내 | 있음(질문 몇 개) |
