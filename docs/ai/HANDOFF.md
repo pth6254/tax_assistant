@@ -19,9 +19,9 @@
 | A0 | (완료 12-03) tool calling 확인: `openai/gpt-6-luna`가 provider 고유 tool calling 5개 시나리오 모두 통과(실비용 $0.00037, `evaluation/runs/tool-calling-probe/paid`). 남은 것: A3에서 `AGENT_DECIDER=native`도 쓸지 결정해 ADR-084에 기록 | 없음 |
 | A1 | (구현됨) 평가 실행기 `--mode agent --repeat k`, 주입 회귀 `agent_injection.py`, 비교 `compare_modes.py`. PC에서 `python evaluation/agent_injection.py --output evaluation/runs/agent-injection/free`(무료) 확인. 워크플로 기준선은 `answer_usage`(비용)가 기록되는 지금 코드로 다시 돌려야 비용 비교가 된다 | 없음(실행은 유료) |
 | A2 | (완료 12-03) 실서비스 도구 확인 9항목 모두 정상(`evaluation/runs/agent-tool-check/after-fix`). 위임 조회가 해석례를 위임 조문으로 내놓고 정답셋 숨김을 우회하던 결함을 고쳤다(`0aca09c`). 검색 결과에 종류(법률·시행령·시행규칙·해석례) 표시를 더했다(`94efb75`) | 없음 |
-| A3 | 실모델 스모크: 12-03 3문항 실행(일치 1·결론 없음 2, $0.0108, CURRENT_STATUS). 다음: ① 보류된 제출의 검사 결과를 `agent.trace`에 기록 ② 정답셋 재생성(아래 1) 뒤 unchanged 문항으로 다시, `native`도 비교 | 있음(문항당 약 5~15회) |
+| A3 | 실모델 스모크: 12-03 3문항 실행(일치 1·결론 없음 2, $0.0108, CURRENT_STATUS). 보류 이유는 이제 `agent.trace`에 남는다(`fc97a7d`). 다음: 정답셋 재생성(아래 1) 뒤 unchanged 문항으로 다시, `native`도 비교 | 있음(문항당 약 5~15회) |
 | A5 | (완료 12-03) DB 밖 법령의 지목된 조문 읽기(`outside_law.py`)와 법제처 해석례 검색·읽기 도구(`live_interpretations.py`). 실제 API 25항목 확인(`evaluation/runs/agent-tool-check/interpretations`). 다음: 실제 모델이 이 길을 쓰는지 스모크(타법 조문이 필요한 정답셋 문항 3개면 약 15~45회 호출; 해석례 도구는 정답셋에서 꺼지므로 따로 고른 질문이 필요) | 있음(승인 필요) |
-| A6 | (제안, 승인 전) 스모크 재생에서 본 제출 처리: 형식 오류는 제출 횟수에서 빼기, 쟁점 `law`에 시행령·시행규칙 이름 받기, `request_quote` 공백 차이 허용, 동점이면 뒤 제출, 점 표기 날짜 읽기(법령 공포일 표기와 구분), 조문 없는 세법 11개 수집(CURRENT_STATUS) | 없음 |
+| A6 | (완료 12-03 `fc97a7d`) 제출 처리 수정 5건과 보류 이유 기록. 남은 제안(승인 전): 조문이 저장되지 않은 세법 11개 수집(CURRENT_STATUS; 지금은 `read_article`이 공식 API에서 현행본만 읽고 검색은 안 됨) | 없음 |
 | A4 | 채팅 연결(`AGENT_MODE` 같은 플래그, SSE 진행 표시) — 비교 결과가 나온 뒤 | 없음 |
 | 1 | **먼저 정답셋 재생성 결정**: 유효성 판정 결함 수정(`aeb358f`) 후 unchanged는 89가 아니라 20(개발 12·시험 8, 항 단위). 호 단위 비교로 넓힐지, 해석례를 더 모을지 정한 뒤 `build_interpretation_gold.py`로 다시 만든다. 그다음 공식 회답 정답셋 시험: 개발용 10문항 먼저(약 70~110회 호출), 결과를 보고 개발용 55문항(385~605회). Neo4j를 켜고, `GOLD_JUDGE_MODEL`로 생성과 다른 계열 판정. 이어서 실패 분류 → 수치 검사 승격 판단 → 보류 기준 보정(ROADMAP 1~3) | 있음 |
 | 2 | 배포 D1: Tailscale 로그인 → Funnel → `frontend/vercel.json` 백엔드 주소 → Vercel 연결 → 외부 확인. DB 백업을 다른 저장소로 복사. 서버 PC(Windows·리눅스·맥)를 쓰면 먼저 SETUP "다른 PC로 옮기기"(이 PC 안의 리눅스 시험 서버로 끝까지 이전 확인, 실제 맥·별도 장비는 아직) | 없음 |
@@ -59,7 +59,9 @@
 - **해석례(같은 날)**: `app/services/law/live_interpretations.py`와 도구 `search_interpretations`·`read_interpretation`(후보 → 한 건 읽기, 회신일 안내,
   저장된 해석례는 DB에서, 키워드만 전송, 문서 본 세션 차단, 검색 4번·공식 읽기 4건, `AGENT_LIVE_INTERPRETATIONS`). 평가가 숨긴 사건번호는 목록·읽기
   모두에서 빠지고, `gold_eval.py`는 `--live-interpretations` 없이는 두 도구를 끈다. 테스트 11개, 전체 1,639 passed. 실제 API 25항목 확인.
-- **남은 것**: 실제 모델로 재기(유료, 승인 필요: 타법 조문·해석례가 필요한 질문으로), 제출 처리 결함(A6).
+- **제출 처리(같은 날 `fc97a7d`)**: 형식 오류는 제출 횟수에서 뺌, 쟁점 `law`에 시행령·시행규칙 이름, `request_quote` 느슨하게, 동점이면 뒤 제출,
+  점 표기 사건일 읽기(법령 날짜 제외), `trace`에 보류 이유·Judge 사유. 전체 1,643 passed.
+- **남은 것**: 실제 모델로 재기(유료, 승인 필요: 타법 조문·해석례가 필요한 질문으로), 조문 없는 세법 11개 수집(A6).
 
 ## 2026-12-03 에이전트 모드 0·2·3주차(확인 스크립트·도구 계층·루프)
 
