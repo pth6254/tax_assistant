@@ -6,10 +6,13 @@ fix its next call ("이 항목은 계산기 항목이 아닙니다. 가능한 �
 
 Boundaries kept from the workflow:
 - Law text comes only from the stored official articles (current table or the history archive), with the same
-  EvidenceRecord integrity fields; the model never supplies law text.
+  EvidenceRecord integrity fields; the model never supplies law text. A named article of a law the database
+  does not hold is read from the official law API (outside_law): the current version only, and only the law's
+  name leaves the server.
 - A calculator input must be a fact with a quote of the user's own words, proven by fact_reading.prove; tool
   results and documents cannot be quoted. The tax is the calculator's (ADR-009, ADR-082).
-- User documents are wrapped as untrusted data, and once one is read no tool sends anything outside the server.
+- User documents are wrapped as untrusted data, and once one is read no tool sends anything outside the server
+  (no web lookup in a calculation, no outside law read).
 """
 import asyncio
 import json
@@ -28,7 +31,7 @@ from app.services.agent.session import AgentSession, ToolCall
 from app.services.calculator import fact_reading, understanding
 from app.services.evidence import is_official, record_from_result
 from app.services.graph import store as graph_store
-from app.services.law import lookup_service
+from app.services.law import lookup_service, outside_law
 from app.services.law.reference_parser import InvalidLawReference, extract_law_reference, parse_law_reference
 from app.services.search import hybrid_search_service as search_service
 from app.services.tax_laws import KNOWN_LAWS
@@ -41,6 +44,7 @@ MAX_SEARCH_RESULTS = 8
 SNIPPET_CHARS = 280
 ARTICLE_CHARS = 6000
 MAX_REFERENCES = 12
+MAX_OUTSIDE_LAWS = 4       # laws outside the database one question may read from the official API
 CALCULATORS = tuple(fact_reading.FIELDS)   # capital_gains, inheritance, gift, vat, retirement, income_tax
 
 
@@ -120,7 +124,8 @@ def _kind(record) -> str:
 async def search_law(session: AgentSession, args: SearchLawInput) -> ToolResult:
     if args.law and not _known_law(args.law):
         return ToolResult("invalid_arguments", f"'{args.law}'은(는) 알려진 세법이 아닙니다. law를 null로 두거나 다음 중에서 "
-                          f"고르세요: {', '.join(KNOWN_LAWS)}", "unknown_law")
+                          f"고르세요: {', '.join(KNOWN_LAWS)}. 세법이 아닌 법령은 검색할 수 없지만, 정식 법령명과 조문 번호를 "
+                          "알면 read_article로 그 조문을 읽을 수 있습니다.", "unknown_law")
     results = await search_service.hybrid_search([args.query], args.law or "ALL", user_id=session.user_id,
                                                  original_query=args.query, official_only=True, issue_mode=True)
     records = session.add_records([record_from_result(r) for r in results])[:MAX_SEARCH_RESULTS]
@@ -160,6 +165,38 @@ def _article_view(record, note=""):
     return view
 
 
+OUTSIDE_NOTE = ("저장된 세법 밖의 법령이라 국가법령정보에서 지금 읽은 현행 문구입니다. 과거 시행본과 이 법령의 다른 조문·하위 "
+                "법령은 확인되지 않았으니, 필요하면 그 조문도 read_article로 읽으세요.")
+
+
+async def _outside_article(session: AgentSession, args: ReadArticleInput):
+    """The named article of a law the database does not hold, or the ToolResult that says why it was not read."""
+    name = await outside_law.candidate(args.law)
+    if name is None:
+        return ToolResult("not_found", f"{args.law} {args.article}을(를) 저장된 현행 법령에서 찾지 못했습니다. 법령명·조문 번호를 "
+                          "search_law로 먼저 확인하세요. 원문을 추측하지 마세요.", "article_not_found")
+    if session.saw_user_documents:
+        return ToolResult("not_found", f"{name}은(는) 저장된 법령이 아닙니다. 사용자 문서를 읽은 뒤에는 서버 밖 조회를 하지 않으므로 "
+                          "이 조문을 읽을 수 없습니다. 내용을 추측하지 말고 확인하지 못했다고 답하세요.", "outside_blocked")
+    key = name.replace(" ", "")
+    if key not in session.outside_laws and len(session.outside_laws) >= MAX_OUTSIDE_LAWS:
+        return ToolResult("not_found", f"한 질문에서 읽을 수 있는 저장 밖 법령은 {MAX_OUTSIDE_LAWS}개까지입니다. {name}의 내용은 "
+                          "추측하지 말고 확인하지 못했다고 답하세요.", "outside_limit")
+    session.outside_laws.add(key)
+    outcome = await outside_law.read_article(name, args.article)
+    if outcome.status == "found":
+        return outcome.article
+    if outcome.status == "law_not_found":
+        similar = f" 비슷한 이름: {', '.join(outcome.candidates)}." if outcome.candidates else ""
+        return ToolResult("not_found", f"'{name}'(이)라는 이름의 현행 법령을 저장된 법령과 국가법령정보에서 찾지 못했습니다. 법령의 "
+                          f"정식 명칭으로 다시 읽으세요.{similar} 원문을 추측하지 마세요.", "outside_law_not_found")
+    if outcome.status == "article_not_found":
+        return ToolResult("not_found", f"{outcome.law_name}의 현행본(국가법령정보)에 {args.article}이(가) 없습니다. 조문 번호를 "
+                          "확인하세요. 원문을 추측하지 마세요.", "article_not_found")
+    return ToolResult("error", f"{name}은(는) 저장된 법령이 아니고, 국가법령정보 조회에 실패했습니다. 이 조문 내용을 추측하지 말고 "
+                      "확인하지 못했다고 답하세요.", "outside_unavailable")
+
+
 async def read_article(session: AgentSession, args: ReadArticleInput) -> ToolResult:
     try:
         parse_law_reference(args.article)
@@ -172,21 +209,30 @@ async def read_article(session: AgentSession, args: ReadArticleInput) -> ToolRes
         if interval is None or interval[1] > session.today:
             return ToolResult("invalid_arguments", "as_of는 오늘 이전의 YYYY-MM-DD, YYYY-MM 또는 YYYY로 쓰세요.", "invalid_date")
     article = await lookup_service.get_law_article(args.law, args.article)
-    if article is None:
-        return ToolResult("not_found", f"{args.law} {args.article}을(를) 저장된 현행 법령에서 찾지 못했습니다. 법령명·조문 번호를 "
-                          "search_law로 먼저 확인하세요. 원문을 추측하지 마세요.", "article_not_found")
+    outside = article is None
+    if outside:
+        article = await _outside_article(session, args)
+        if isinstance(article, ToolResult):
+            return article
     if article.target is not None and not article.target.exists:
         return ToolResult("not_found", "조문은 있으나 요청한 항·호·목이 본문에 없습니다. 조문 전체(제N조)로 다시 읽으세요.",
                           "unit_not_found")
     current = _article_record(article)
+    if outside and not is_official(current):
+        return ToolResult("not_found", f"{article.law_name} {article.article_no}을(를) 국가법령정보에서 읽었지만 공식 근거로 "
+                          "확인하지 못했습니다(시행 전이거나 본문이 온전하지 않음). 이 조문 내용을 단정하지 마세요.",
+                          "outside_not_verified")
     if interval is None or not unresolved_dates([when], [current], session.today):
         session.add_records([current])
         note = "" if interval is None else f"이 문구는 {current.in_force_since or current.effective_from}부터 시행 중이라 기준일에도 적용됩니다."
+        if outside:
+            note = f"{OUTSIDE_NOTE} {note}".strip()
         return ToolResult("ok", _json(_article_view(current, note)), evidence_ids=[current.id])
     # The event falls before the current wording: only the archive's text for that period may be cited.
+    # A law read from outside has no archive, so its earlier wording stays undetermined.
     reference = extract_law_reference(current.reference)
     archived = []
-    if reference and reference.article is not None:
+    if reference and reference.article is not None and not outside:
         try:
             archived = await historical_evidence.archived_articles(current.law_name, reference, *interval)
         except Exception as exc:
@@ -349,7 +395,8 @@ class Tool:
 
 TOOLS = {tool.name: tool for tool in (
     Tool("search_law", "세법 조문을 검색한다(벡터·키워드·조문 관계). 결과는 조문 일부와 evidence_id다.", SearchLawInput, search_law),
-    Tool("read_article", "조문 원문을 읽는다. as_of를 주면 그날 시행된 문구를 읽고, 확정할 수 없으면 알려 준다.",
+    Tool("read_article", "조문 원문을 읽는다. as_of를 주면 그날 시행된 문구를 읽고, 확정할 수 없으면 알려 준다. 저장된 세법에 "
+         "없는 법령(예: 민법, 근로기준법)도 정식 법령명과 조문 번호를 주면 국가법령정보에서 현행 문구를 읽는다.",
          ReadArticleInput, read_article),
     Tool("follow_references", "조문이 인용하거나 위임한 조문, 그 조문을 인용하는 조문의 후보를 찾는다.",
          FollowReferencesInput, follow_references),

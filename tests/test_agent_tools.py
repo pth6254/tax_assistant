@@ -6,12 +6,13 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from app.schemas.law import HybridSearchResult, LawArticleDetail
+from app.schemas.law import HybridSearchResult, LawArticleDetail, LawSummary
 from app.services import historical_evidence
 from app.services.agent import tools
 from app.services.agent.session import AgentSession
 from app.services.calculator import capital_gains as cg
 from app.services.calculator import understanding
+from app.services.law import api_service, outside_law
 from tests.test_capital_gains import params as cg_params
 
 USER = "00000000-0000-0000-0000-000000000001"
@@ -50,6 +51,35 @@ def stored_figures(monkeypatch):
     async def cg_load(as_of=None):
         return cg_params()
     monkeypatch.setattr(cg, "load_parameters", cg_load)
+
+
+STORED_LAWS = {"소득세법", "소득세법시행령"}
+OUTSIDE_LAW = "가상행위규제법"
+OUTSIDE_XML = ("<법령><기본정보><법령명_한글>가상행위규제법</법령명_한글><법종구분>법률</법종구분><시행일자>20251002</시행일자>"
+               "<공포일자>20250401</공포일자></기본정보><조문><조문단위><조문번호>3</조문번호><조문여부>조문</조문여부>"
+               "<조문제목>자료 요청</조문제목><조문내용>제3조(자료 요청) 행정청은 필요한 자료를 요청할 수 있다.</조문내용>"
+               "</조문단위></조문></법령>")
+
+
+@pytest.fixture(autouse=True)
+def official_api(monkeypatch):
+    """Which laws are stored, and an official law API that no test reaches unless it sets `return_value`."""
+    outside_law._cache.clear()
+
+    async def has_law(name):
+        return name.replace(" ", "") in STORED_LAWS
+    monkeypatch.setattr(tools.lookup_service, "has_law", has_law)
+    search = AsyncMock(side_effect=AssertionError("the official law API was not expected"))
+    detail = AsyncMock(return_value={"mst": "290635", "raw_xml": OUTSIDE_XML})
+    monkeypatch.setattr(api_service, "search_law", search)
+    monkeypatch.setattr(api_service, "get_law_detail", detail)
+    return search, detail
+
+
+def knows(search, *names):
+    search.side_effect = None
+    search.return_value = [LawSummary(mst="290635", law_name=n, law_type="법률", promulgation_date="20250401",
+                                      ministry="법무부") for n in names]
 
 
 def test_every_tool_has_a_strict_schema():
@@ -91,7 +121,7 @@ async def test_search_labels_each_hit_so_an_interpretation_is_not_read_as_an_art
 async def test_an_unknown_law_is_answered_with_the_known_laws(monkeypatch):
     monkeypatch.setattr(tools.search_service, "hybrid_search", AsyncMock(side_effect=AssertionError("not searched")))
     result = await tools.run_tool(session(), "search_law", {"query": "비과세", "law": "양도세법"})
-    assert result.status == "invalid_arguments" and "소득세법" in result.content
+    assert result.status == "invalid_arguments" and "소득세법" in result.content and "read_article" in result.content
     ok = await tools.run_tool(session(), "search_law", {"query": "비과세", "law": None})
     assert ok.status == "error"   # null passes validation; the fake search then refuses
 
@@ -133,7 +163,65 @@ async def test_read_article_rejects_bad_inputs_with_a_fix(monkeypatch):
     absent = await tools.run_tool(s, "read_article", {"law": "소득세법", "article": "제999조", "as_of": None})
     assert bad_ref.error_code == "invalid_reference" and "제89조" in bad_ref.content
     assert future.error_code == "invalid_date"
-    assert absent.error_code == "article_not_found" and "search_law" in absent.content
+    assert absent.error_code == "article_not_found" and "search_law" in absent.content   # a stored law: no outside read
+
+
+async def test_read_article_reads_a_law_outside_the_database_from_the_official_api(monkeypatch, official_api):
+    search, detail = official_api
+    knows(search, OUTSIDE_LAW)
+    monkeypatch.setattr(tools.lookup_service, "get_law_article", AsyncMock(return_value=None))
+    monkeypatch.setattr(historical_evidence, "archived_articles", AsyncMock(side_effect=AssertionError("no archive for it")))
+    s = session()
+    current = await tools.run_tool(s, "read_article", {"law": OUTSIDE_LAW, "article": "제3조", "as_of": None})
+    view = body(current)
+    assert current.status == "ok" and view["official"] and view["law"] == OUTSIDE_LAW and view["in_force_since"] == "2025-10-02"
+    assert "행정청은 필요한 자료를 요청할 수 있다" in view["text"] and "국가법령정보" in view["note"]
+    assert current.evidence_ids == [view["evidence_id"]] and view["evidence_id"] in s.records
+    assert s.records[view["evidence_id"]].source == "https://www.law.go.kr/lsInfoP.do?lsiSeq=290635"
+    covered = await tools.run_tool(s, "read_article", {"law": OUTSIDE_LAW, "article": "제3조", "as_of": "2026-03-01"})
+    before = await tools.run_tool(s, "read_article", {"law": OUTSIDE_LAW, "article": "제3조", "as_of": "2020-03-01"})
+    unit = await tools.run_tool(s, "read_article", {"law": OUTSIDE_LAW, "article": "제3조 제2항", "as_of": None})
+    absent = await tools.run_tool(s, "read_article", {"law": OUTSIDE_LAW, "article": "제99조", "as_of": None})
+    assert covered.status == "ok" and "2025-10-02부터 시행 중" in body(covered)["note"]
+    assert before.error_code == "version_undetermined"   # only the current version is known
+    assert unit.error_code == "unit_not_found" and absent.error_code == "article_not_found" and "현행본" in absent.content
+    assert search.await_count == detail.await_count == 1 and s.outside_laws == {OUTSIDE_LAW}
+
+
+async def test_an_outside_law_that_cannot_be_read_says_so_without_a_guess(monkeypatch, official_api):
+    search, detail = official_api
+    monkeypatch.setattr(tools.lookup_service, "get_law_article", AsyncMock(return_value=None))
+    knows(search, "가상행위규제법 시행령")
+    s = session()
+    unknown = await tools.run_tool(s, "read_article", {"law": "가상규제법", "article": "제3조", "as_of": None})
+    assert unknown.status == "not_found" and unknown.error_code == "outside_law_not_found"
+    assert "가상행위규제법 시행령" in unknown.content and detail.await_count == 0
+    search.side_effect = RuntimeError("connection reset by peer")
+    down = await tools.run_tool(s, "read_article", {"law": OUTSIDE_LAW, "article": "제3조", "as_of": None})
+    assert down.status == "error" and down.error_code == "outside_unavailable" and "connection" not in down.content
+    knows(search, OUTSIDE_LAW)
+    detail.return_value = {"mst": "290635", "raw_xml": OUTSIDE_XML.replace("20251002", "20991002")}
+    future = await tools.run_tool(s, "read_article", {"law": OUTSIDE_LAW, "article": "제3조 ", "as_of": None})
+    assert future.error_code == "outside_not_verified" and not s.records   # not yet in force: not evidence
+
+
+async def test_no_outside_read_after_a_user_document_and_no_more_than_the_limit(monkeypatch, official_api):
+    search, _ = official_api
+    monkeypatch.setattr(tools.lookup_service, "get_law_article", AsyncMock(return_value=None))
+    s = session()
+    s.saw_user_documents = True
+    blocked = await tools.run_tool(s, "read_article", {"law": OUTSIDE_LAW, "article": "제3조", "as_of": None})
+    stored = await tools.run_tool(s, "read_article", {"law": "소득세법", "article": "제999조", "as_of": None})
+    assert blocked.error_code == "outside_blocked" and stored.error_code == "article_not_found"
+    assert search.await_count == 0 and not s.outside_laws
+    s = session()
+    codes = []
+    for n in range(tools.MAX_OUTSIDE_LAWS + 1):
+        knows(search, f"가상{n}법")
+        codes.append((await tools.run_tool(s, "read_article", {"law": f"가상{n}법", "article": "제3조", "as_of": None})).error_code)
+    assert codes == [None] * tools.MAX_OUTSIDE_LAWS + ["outside_limit"] and search.await_count == tools.MAX_OUTSIDE_LAWS
+    again = await tools.run_tool(s, "read_article", {"law": "가상0법", "article": "제3조 제1항", "as_of": None})
+    assert again.error_code == "unit_not_found"   # a law already read stays readable past the limit
 
 
 async def test_follow_references_lists_candidates_not_evidence(monkeypatch):

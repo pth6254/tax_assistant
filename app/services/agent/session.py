@@ -29,6 +29,7 @@ class AgentSession:
     # Once a user document has entered the session, no tool may send anything outside (web lookups):
     # the document's text could otherwise steer what is sent.
     saw_user_documents: bool = False
+    outside_laws: set = field(default_factory=set)     # laws outside the database read from the official API
 
     def add_records(self, records):
         added = []
