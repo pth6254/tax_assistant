@@ -231,6 +231,27 @@ def test_the_threshold_bounds_delivered_wrong_conclusions_on_the_development_spl
 
 
 @pytest.mark.asyncio
+async def test_the_gold_run_keeps_the_agents_interpretation_search_off_unless_asked(tmp_path, monkeypatch):
+    from app.services.agent import tools
+    monkeypatch.setattr(gold_eval.config, "AGENT_LIVE_INTERPRETATIONS", True)
+    offered = []
+
+    async def observe(question):
+        offered.append("search_interpretations" in tools.available())
+        return {"answer": "할 수 없습니다.", "verification": {"status": "answered"}, "contexts": [], "elapsed_seconds": 1,
+                "agent": {"decider": "json", "status": "answered", "stop_reason": "released", "steps": 1, "tool_calls": 0,
+                          "submissions": 1, "usage": {}, "trace": []}}
+
+    async def call(messages):
+        return {"outcome": "agree", "answer_quote": "할 수 없습니다.", "reason": "-"}
+
+    hidden = await gold_eval.run([CASE], tmp_path / "off", observe=observe, call=call, mode="agent")
+    shown = await gold_eval.run([CASE], tmp_path / "on", observe=observe, call=call, mode="agent", live_interpretations=True)
+    assert offered == [False, True] and (hidden["live_interpretations"], shown["live_interpretations"]) == (False, True)
+    assert gold_eval.config.AGENT_LIVE_INTERPRETATIONS is True   # restored after each question
+
+
+@pytest.mark.asyncio
 async def test_agent_mode_repeats_each_case_and_reports_pass_k_and_agent_metrics(tmp_path):
     answers = iter(["할 수 없습니다.", "할 수 있습니다.", "할 수 없습니다."])
 
@@ -255,6 +276,7 @@ async def test_agent_mode_repeats_each_case_and_reports_pass_k_and_agent_metrics
     assert dev["repeats"] == 2 and dev["pass_all_k"] == 0.0 and dev["pass_any_k"] == 1.0
     assert dev["agent"]["mean_steps"] == 3 and dev["agent"]["unproductive_action_rate"] == 0.5
     assert dev["agent"]["stop_reasons"] == {"released": 2} and dev["agent"]["cost_total"] == 0.02
+    assert summary["live_interpretations"] is False
     # A third repeat runs only the missing attempt.
     await gold_eval.run([CASE], tmp_path, observe=observe, call=call, mode="agent", repeat=3)
     assert len((tmp_path / "results.jsonl").read_text(encoding="utf-8").splitlines()) == 3

@@ -16,6 +16,9 @@ Results are appended to <output>/results.jsonl, so a stopped run resumes where i
 the same cases, the same hidden interpretation and the same judge; each row adds the agent's steps, tool calls,
 submissions, stop reason, provider-reported usage and decider. --repeat k answers every case k times (pass^k: the
 share of cases whose k answers all agree with the official reply). Use one output folder per mode.
+The agent's official interpretation search (search_interpretations, read_interpretation) is switched off here:
+the questions are 법제처 replies, and hiding a case number hides that reply but not a later reply that restates
+it. --live-interpretations leaves the tools on for a run whose summary is then labelled so.
 
 GOLD_JUDGE_MODEL (an OpenRouter model id) sets a judge from another family than the answer model; without it
 the judge is the service's answer_judge task and the report says so (same family judges are lenient).
@@ -222,7 +225,7 @@ async def observe_agent(question, *, run=None):
                       "usage": result.usage, "trace": result.trace}}
 
 
-async def run(cases, output: Path, *, observe=None, call=call_judge, mode="workflow", repeat=1):
+async def run(cases, output: Path, *, observe=None, call=call_judge, mode="workflow", repeat=1, live_interpretations=False):
     from app.services.llm_client import usage_totals
     from app.services.search.hybrid_search_service import EXCLUDED_INTERPRETATIONS
     if observe is None:
@@ -234,16 +237,19 @@ async def run(cases, output: Path, *, observe=None, call=call_judge, mode="workf
     path = output / "results.jsonl"
     done = ({(row["id"], row.get("repeat", 1)) for row in map(json.loads, path.open(encoding="utf-8"))}
             if path.exists() else set())
+    live = bool(live_interpretations and config.AGENT_LIVE_INTERPRETATIONS)
     for index, case in enumerate(cases, 1):
         for attempt in range(1, repeat + 1):
             if (case["id"], attempt) in done:
                 continue
             token = EXCLUDED_INTERPRETATIONS.set(frozenset({case["interpretation"]}))
+            offered, config.AGENT_LIVE_INTERPRETATIONS = config.AGENT_LIVE_INTERPRETATIONS, live
             before = usage_totals()
             try:
                 observation = await observe(case["question"])
             finally:
                 EXCLUDED_INTERPRETATIONS.reset(token)
+                config.AGENT_LIVE_INTERPRETATIONS = offered
             # Provider-reported tokens and cost of producing the answer (the gold judge's call is not included).
             answer_usage = {k: round(v - before.get(k, 0), 6) for k, v in usage_totals().items()}
             judgement = await judge(case, observation.get("answer") or "", call=call)
@@ -253,7 +259,8 @@ async def run(cases, output: Path, *, observe=None, call=call_judge, mode="workf
             print(f"[{index}/{len(cases)}#{attempt}] {case['id']} {row['outcome']} status={row['status']} "
                   f"{row['elapsed_seconds']}s", flush=True)
     rows = [json.loads(line) for line in path.open(encoding="utf-8")]
-    summary = {"judge": judge_settings(), "summary": summarize(rows), "generated_at": time.strftime("%Y-%m-%d %H:%M")}
+    summary = {"judge": judge_settings(), "summary": summarize(rows), "generated_at": time.strftime("%Y-%m-%d %H:%M"),
+               **({"live_interpretations": live} if mode == "agent" else {})}
     (output / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=1), encoding="utf-8")
     return summary
 
@@ -274,6 +281,8 @@ def main():
     parser.add_argument("--output", required=True)
     parser.add_argument("--mode", choices=["workflow", "agent"], default="workflow")
     parser.add_argument("--repeat", type=int, default=1, help="문항마다 답을 k번 받는다(pass^k)")
+    parser.add_argument("--live-interpretations", action="store_true",
+                        help="에이전트의 법제처 해석례 실시간 검색을 켠 채로 잰다(정답의 출처와 같은 자료라 기본은 끔)")
     parser.add_argument("--yes-paid", action="store_true", help="실제 유료 모델 호출을 허용한다")
     args = parser.parse_args()
     if args.repeat < 1:
@@ -283,7 +292,8 @@ def main():
     plan = {"mode": args.mode, "cases": len(cases), "repeat": args.repeat, "answers": len(cases) * args.repeat,
             "estimated_calls": [len(cases) * args.repeat * n for n in per_case], "judge": judge_settings(),
             "answer_model": config.LLM_TASK_SETTINGS["agent" if args.mode == "agent" else "answer"].model,
-            **({"decider": config.AGENT_DECIDER} if args.mode == "agent" else {})}
+            **({"decider": config.AGENT_DECIDER, "live_interpretations": args.live_interpretations}
+               if args.mode == "agent" else {})}
     print(json.dumps(plan, ensure_ascii=False))
     if not args.yes_paid:
         print("유료 호출 전이라 멈췄습니다. 실행하려면 --yes-paid를 붙이세요.")
@@ -297,7 +307,8 @@ def main():
         # The service's own settings (Graph included: start Neo4j first when GRAPH_RAG_ENABLED is on).
         await warm_bm25_index()
         try:
-            return await run(cases, Path(args.output), mode=args.mode, repeat=args.repeat)
+            return await run(cases, Path(args.output), mode=args.mode, repeat=args.repeat,
+                             live_interpretations=args.live_interpretations)
         finally:
             await close_llm_client()
             await close_http_client()
