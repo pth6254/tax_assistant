@@ -195,9 +195,11 @@ def _korean_date(value: str) -> str:
     return value
 
 
+# Interpretations share law_articles (law_name holds the law they apply, article_no their case number) and
+# quote "법 제89조" too: they are not delegated provisions, and in an evaluation they may be the hidden answer.
 _DELEGATION_SQL = """
-SELECT law_name, article_no, article_title, article_text FROM law_articles
-WHERE is_current = TRUE AND law_name = $1 AND article_text LIKE '%' || $2 || '%'
+SELECT law_name, law_type, article_no, article_title, article_text FROM law_articles
+WHERE is_current = TRUE AND law_name = $1 AND law_type <> '법령해석례' AND article_text LIKE '%' || $2 || '%'
 ORDER BY article_no LIMIT 20
 """
 
@@ -217,6 +219,8 @@ async def _delegated(record) -> list[dict]:
         prefix = "영" if law_name.endswith("시행규칙") else "법"
         rows = await pool.fetch(_DELEGATION_SQL, law_name, f"{prefix} {row.article_no}")
         for r in rows:
+            if r["law_type"] == "법령해석례":
+                continue
             if any(re.search(p, r["article_text"]) for p in patterns):
                 found.append({"law": r["law_name"], "article": r["article_no"], "title": r["article_title"] or "",
                               "relation": f"{record.law_name} {row.article_no}이(가) 위임한 내용을 정함"})

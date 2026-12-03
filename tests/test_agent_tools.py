@@ -137,6 +137,26 @@ async def test_follow_references_lists_candidates_not_evidence(monkeypatch):
     assert [r["article"] for r in refs] == ["제154조", "제95조"] and len(s.records) == before
 
 
+async def test_delegation_never_offers_an_interpretation_as_a_delegated_provision(monkeypatch):
+    # Interpretations live in law_articles under the law they apply ("소득세법 시행령", case number "15-0673")
+    # and quote "법 제89조" too; in a gold evaluation one may be the hidden answer.
+    text = ARTICLE_89 + "\n3. 대통령령으로 정하는 1세대 1주택과 이에 딸린 토지의 양도로 발생하는 소득"
+    monkeypatch.setattr(tools.search_service, "hybrid_search", AsyncMock(return_value=[search_row(text=text)]))
+    fetch = AsyncMock(return_value=[
+        {"law_name": "소득세법 시행령", "law_type": "대통령령", "article_no": "제154조", "article_title": "1세대1주택의 범위",
+         "article_text": "① 법 제89조제1항제3호가목에서 \"대통령령으로 정하는 요건\"이란 …"},
+        {"law_name": "소득세법 시행령", "law_type": "법령해석례", "article_no": "15-0673",
+         "article_title": "민원인 - 혼인합가 후 배우자에게 증여받은 주택을 양도", "article_text": "법 제89조제1항제3호 …"}])
+    pool = AsyncMock(fetch=fetch)
+    import app.database
+    monkeypatch.setattr(app.database, "get_pool", AsyncMock(return_value=pool))
+    s = session()
+    found = await tools.run_tool(s, "search_law", {"query": "비과세", "law": None})
+    delegated = await tools._delegated(s.records[found.evidence_ids[0]])
+    assert [d["article"] for d in delegated] == ["제154조"]
+    assert "law_type <> '법령해석례'" in fetch.await_args.args[0]
+
+
 HISTORY = [{"role": "user", "content": "10년 보유한 아파트를 12억에 팔고 취득가는 7억이면 양도세 계산해줘"},
            {"role": "assistant", "content": "1세대 1주택인가요?"}]
 QUERY = "1세대 1주택이야. 2014년 매입해서 2019년까지 거주했어"
