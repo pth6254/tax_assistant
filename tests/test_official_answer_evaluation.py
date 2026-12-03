@@ -51,6 +51,44 @@ def test_an_article_leaving_a_requirement_to_the_decree_points_at_decree_article
                        "소득세법 시행규칙": {"(?<![가-힣])영 제154조(?![의0-9])"}}
 
 
+@pytest.mark.asyncio
+async def test_delegated_slots_go_to_decree_articles_never_to_interpretations(monkeypatch):
+    # Interpretations sit under the law they apply ("소득세법 시행령", case number) and quote "법 제89조" too.
+    def row(article_no, law_type, score):
+        return {"id": 1, "content_hash": "h", "effective_date": "20260101", "in_force_since": "20260101",
+                "law_name": "소득세법 시행령", "law_type": law_type, "tax_type": "소득세", "article_no": article_no,
+                "article_title": "", "article_text": "법 제89조제1항제3호 …", "source_url": "", "similarity_score": score}
+
+    class Conn:
+        def __init__(self):
+            self.sql = None
+
+        async def fetch(self, sql, *args):
+            self.sql = sql
+            return [row("24-0588", "법령해석례", 0.9), row("제154조", "대통령령", 0.8)]
+
+    conn = Conn()
+
+    class Pool:
+        def acquire(self):
+            class Ctx:
+                async def __aenter__(self):
+                    return conn
+
+                async def __aexit__(self, *exc):
+                    return False
+            return Ctx()
+
+    async def get_pool():
+        return Pool()
+
+    monkeypatch.setattr(search, "get_pool", get_pool)
+    statute = source(content="제89조\n① … 대통령령으로 정하는 요건을 충족하는 주택", law_name="소득세법", article_no="제89조")
+    found = await search._delegated_articles([statute], [0.0] * 3, "ALL", 2)
+    assert [(r.article_no, r.source_type) for r in found] == [("제154조", "regulation")]
+    assert "law_type <> '법령해석례'" in conn.sql
+
+
 def test_an_evaluation_run_hides_the_interpretation_its_question_came_from():
     kept = source(source_type="interpretation", article_no="21-0001")
     hidden = source(source_type="interpretation", article_no="21-0469")

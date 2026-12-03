@@ -390,11 +390,14 @@ _DELEGATED_SQL = f"""
 SELECT id, content_hash, effective_date, in_force_since, law_name, law_type, tax_type, article_no, article_title, article_text,
        source_url, 1 - ({_EMBEDDING_COLUMN}::halfvec(2560) <=> $1::vector::halfvec(2560)) AS similarity_score
 FROM law_articles
-WHERE is_current = TRUE AND law_name = $2 AND {_EMBEDDING_COLUMN} IS NOT NULL AND article_text ~ $3
+WHERE is_current = TRUE AND law_name = $2 AND law_type <> '법령해석례'
+  AND {_EMBEDDING_COLUMN} IS NOT NULL AND article_text ~ $3
   AND ($4::text IS NULL OR tax_type = $4)
 ORDER BY {_EMBEDDING_COLUMN}::halfvec(2560) <=> $1::vector::halfvec(2560)
 LIMIT $5
 """
+# Interpretations are stored under the law they apply ("소득세법 시행령", case number "24-0588") and quote "법 제89조"
+# too; on 2026-12-03 they took 7 of 324 delegated slots over the 167-question retrieval set.
 
 
 def delegation_targets(results):
@@ -438,7 +441,7 @@ async def _delegated_articles(results, vector, law_filter, limit):
     found = []
     for row in sorted(rows, key=lambda r: -float(r['similarity_score'])):
         key = (row['law_name'], row['article_no'])
-        if key in present:
+        if key in present or row['law_type'] == '법령해석례':
             continue
         present.add(key)
         result = _row_to_article_result(row)
