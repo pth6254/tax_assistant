@@ -113,17 +113,28 @@ def score(scenario: dict, message: dict) -> dict:
             "content": (message.get("content") or "")[:300]}
 
 
-def run_paid(client: httpx.Client, model: str) -> list[dict]:
+def request_payload(model: str, scenario: dict, supported: dict) -> dict:
+    """One scenario's request. With require_parameters, a parameter the model does not list makes OpenRouter
+    find no endpoint (404), so parallel_tool_calls is sent only when listed; the parallel scenario still checks
+    whether the model calls two tools in one turn without it."""
+    payload = {"model": model, "messages": [{"role": "system", "content": SYSTEM}, *scenario["messages"]],
+               "tools": TOOLS, "tool_choice": "auto",
+               "provider": {"require_parameters": True}, "usage": {"include": True}}
+    if supported.get("parallel_tool_calls"):
+        payload["parallel_tool_calls"] = True
+    return payload
+
+
+def run_paid(client: httpx.Client, model: str, supported: dict) -> list[dict]:
     rows = []
     for scenario in SCENARIOS:
-        payload = {"model": model, "messages": [{"role": "system", "content": SYSTEM}, *scenario["messages"]],
-                   "tools": TOOLS, "tool_choice": "auto", "parallel_tool_calls": True,
-                   "provider": {"require_parameters": True}, "usage": {"include": True}}
+        payload = request_payload(model, scenario, supported)
         started = time.monotonic()
         response = client.post("chat/completions", json=payload)
         seconds = round(time.monotonic() - started, 2)
         if response.is_error:
-            rows.append({"id": scenario["id"], "passed": False, "http_status": response.status_code, "seconds": seconds})
+            rows.append({"id": scenario["id"], "passed": False, "http_status": response.status_code, "seconds": seconds,
+                         "error": response.text[:300]})
             continue
         data = response.json()
         choice = (data.get("choices") or [{}])[0]
@@ -158,7 +169,7 @@ def main() -> int:
             print("OPENROUTER_API_KEY is not set", file=sys.stderr)
             return 2
         with httpx.Client(base_url=BASE_URL + "/", timeout=120, headers={"Authorization": f"Bearer {key}"}) as client:
-            report["scenarios"] = run_paid(client, args.model)
+            report["scenarios"] = run_paid(client, args.model, (metadata or {}).get("supported", {}))
         report["paid_calls"] = len(report["scenarios"])
         costs = [r.get("usage", {}).get("cost") for r in report["scenarios"]]
         report["summary"] = {"passed": sum(r["passed"] for r in report["scenarios"]), "of": len(report["scenarios"]),
