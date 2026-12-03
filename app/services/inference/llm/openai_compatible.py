@@ -180,6 +180,20 @@ class OpenAICompatibleLLMProvider:
                 return result
         raise LLMGenerationIncomplete("invalid_structured_output")
 
+    async def tool_step(self, messages: list[dict], tools: list[dict], temperature: float, max_tokens: int) -> dict:
+        """One assistant turn with provider tool calls (agent mode's native decider): the message, unexecuted."""
+        payload = self._payload(messages, temperature, max_tokens)
+        payload.update(tools=tools, tool_choice="auto", parallel_tool_calls=True)
+        if self.provider == "openrouter":
+            payload["provider"] = {"require_parameters": True}
+        data = await self._json_response(payload)
+        if "error" in data or not data.get("choices"):
+            raise RuntimeError("LLM provider returned an error")
+        choice = data["choices"][0]
+        if choice.get("finish_reason") not in (None, "stop", "tool_calls"):
+            raise LLMGenerationIncomplete(choice.get("finish_reason"))
+        return choice.get("message") or {}
+
     async def stream(self, messages: list[dict], temperature: float, max_tokens: int) -> AsyncGenerator[str, None]:
         payload = self._payload(messages, temperature, max_tokens)
         payload["stream"] = True

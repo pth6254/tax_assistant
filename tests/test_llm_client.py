@@ -447,3 +447,32 @@ async def test_openrouter_structured_rejects_two_invalid_responses(monkeypatch):
         assert calls == 2
     finally:
         await provider.close()
+
+
+@pytest.mark.asyncio
+async def test_agent_tool_step_sends_tools_and_returns_the_unexecuted_calls(monkeypatch):
+    tools = [{"type": "function", "function": {"name": "search_law", "parameters": {"type": "object"}, "strict": True}}]
+    calls = [{"id": "a", "type": "function", "function": {"name": "search_law", "arguments": "{}"}}]
+
+    async def handler(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content)
+        assert body["tools"] == tools and body["tool_choice"] == "auto" and body["parallel_tool_calls"] is True
+        assert body["provider"] == {"require_parameters": True}
+        return httpx.Response(200, json={"choices": [{"finish_reason": "tool_calls",
+                                                      "message": {"content": None, "tool_calls": calls}}],
+                                         "usage": {"prompt_tokens": 10, "completion_tokens": 3, "cost": 0.001}})
+
+    client = httpx.AsyncClient(base_url="https://openrouter.ai/api/v1/", transport=httpx.MockTransport(handler))
+    set_task(monkeypatch, "agent", provider="openrouter", base_url="https://openrouter.ai/api/v1", model="paid/model")
+    monkeypatch.setattr(httpx, "AsyncClient", lambda **kwargs: client)
+
+    message = await llm_client.call_llm_tools([{"role": "user", "content": "질문"}], tools)
+    assert message["tool_calls"] == calls
+    assert llm_client.usage_totals()["cost"] == pytest.approx(0.001)
+
+
+@pytest.mark.asyncio
+async def test_agent_tool_step_is_refused_by_a_provider_without_tool_calls(monkeypatch):
+    set_task(monkeypatch, "agent", provider="ollama", base_url="http://ollama:11434", model="m")
+    with pytest.raises(NotImplementedError):
+        await llm_client.call_llm_tools([{"role": "user", "content": "질문"}], [])

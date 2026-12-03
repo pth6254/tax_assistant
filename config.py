@@ -44,11 +44,13 @@ CHAT_MODEL: str      = os.getenv("CHAT_MODEL",  "qwen3.5:9b")          # LLM
 LLM_TASK_NAMES = (
     "answer", "history_answer", "citation_extraction", "query_classification",
     "tool_selection", "document_classification", "question_planning", "answer_judge", "fact_reading",
+    "agent",
 )
 _DEFAULT_EFFORT = {
     "answer": "low", "history_answer": "low", "citation_extraction": "low",
     "query_classification": "low", "tool_selection": "low", "document_classification": "none",
     "question_planning": "low", "answer_judge": "low", "fact_reading": "low",
+    "agent": "low",
 }
 _VALID_EFFORT = {"none", "minimal", "low", "medium", "high", "xhigh", "max"}
 
@@ -118,6 +120,16 @@ LLM_TASK_SETTINGS: dict[str, LLMTaskSettings] = {name: _task_settings(name) for 
 ANSWER_JUDGE_MODE = os.getenv("ANSWER_JUDGE_MODE", "shadow").lower()
 if ANSWER_JUDGE_MODE not in {"shadow", "enforce"}:
     raise ValueError("ANSWER_JUDGE_MODE must be shadow or enforce")
+# Agent mode (experimental, ADR-084): not used by the chat unless selected; the limits stop a run.
+AGENT_DECIDER = os.getenv("AGENT_DECIDER", "json").lower()   # json: structured output, native: provider tool calls
+if AGENT_DECIDER not in {"json", "native"}:
+    raise ValueError("AGENT_DECIDER must be json or native")
+AGENT_MAX_STEPS = int(os.getenv("AGENT_MAX_STEPS", "12"))
+AGENT_MAX_SUBMISSIONS = int(os.getenv("AGENT_MAX_SUBMISSIONS", "2"))
+AGENT_TIME_LIMIT_SEC = float(os.getenv("AGENT_TIME_LIMIT_SEC", "240"))
+AGENT_MAX_COST = float(os.getenv("AGENT_MAX_COST", "0"))     # provider-reported cost per question; 0 = no limit
+if AGENT_MAX_STEPS <= 0 or AGENT_MAX_SUBMISSIONS <= 0 or AGENT_TIME_LIMIT_SEC <= 0 or AGENT_MAX_COST < 0:
+    raise ValueError("AGENT_MAX_STEPS, AGENT_MAX_SUBMISSIONS and AGENT_TIME_LIMIT_SEC must be positive")
 # Checks that guess meaning from words (claim_verification.SIGNAL_CHECKS) are
 # verified by the claim Judge ("judge") or withhold claims directly ("block").
 CLAIM_SIGNAL_GATE = os.getenv("CLAIM_SIGNAL_GATE", "judge").lower()

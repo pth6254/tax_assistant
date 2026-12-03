@@ -67,6 +67,31 @@ async def call_llm_structured(
         llm_purpose.reset(token)
 
 
+async def call_llm_tools(
+    messages: list[dict], tools: list[dict], temperature: float = 0.0, max_tokens: int = -1, *, purpose: str = "agent",
+) -> dict:
+    """One assistant message that may request tools (provider tool calling); the caller runs nothing it did not check."""
+    token = llm_purpose.set(purpose)
+    try:
+        temperature, max_tokens = _limits(purpose, temperature, max_tokens)
+        provider = _get_provider(purpose)
+        if not hasattr(provider, "tool_step"):
+            raise NotImplementedError(f"{type(provider).__name__} does not support tool calls")
+        return await provider.tool_step(messages, tools, temperature, max_tokens)
+    finally:
+        llm_purpose.reset(token)
+
+
+def usage_totals() -> dict[str, float]:
+    """Provider-reported token and cost totals over every provider in this process (summed, not per task)."""
+    totals: dict[str, float] = {}
+    for provider in {id(p): p for p in _provider_instances.values()}.values():
+        snapshot = getattr(provider, "usage_snapshot", None)
+        for key, value in (snapshot() if snapshot else {}).items():
+            totals[key] = totals.get(key, 0) + value
+    return totals
+
+
 async def stream_llm(
     messages: list[dict], temperature: float = 0.3, max_tokens: int = -1, *, purpose: str = "answer",
 ) -> AsyncGenerator[str, None]:
