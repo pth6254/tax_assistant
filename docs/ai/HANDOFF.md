@@ -9,7 +9,7 @@
 
 **상태**: `main`에 직접 커밋하고 푸시는 요청이 있을 때만 한다. 계산기 7종(공식 계산 사례로 검증)과 쟁점별 근거 답변이 이 PC의 Docker에서
 돌고, 임시 터널로 지인에게 공유할 수 있다(초대 코드·하루 질문 한도). **세무 정답률은 아직 재지 않았다**: 공식 회답 정답셋·실행기·보류 보정기는
-구현돼 있고 실행 전이다. 에이전트 모드(실험, [ADR-084](DECISIONS.md))는 도구·장부·루프(JSON·native 어댑터)·제출 검사까지 만들었고, 가짜 모델로만 확인했으며 채팅·평가에는 아직 연결하지 않았다.
+구현돼 있고 실행 전이다. 에이전트 모드(실험, [ADR-084](DECISIONS.md))는 도구·장부·루프(JSON·native 어댑터)·제출 검사까지 만들었고, 가짜 모델로만 확인했다. 정답셋 실행기 `gold_eval.py --mode agent --repeat k`와 실서비스 도구 확인 스크립트는 만들었고 실행 전이며, 채팅에는 연결하지 않았다.
 수치는 [CURRENT_STATUS.md](CURRENT_STATUS.md), 결정은 [DECISIONS.md](DECISIONS.md), 순서와 채택 기준은 [ROADMAP.md](ROADMAP.md).
 
 ### 다음 작업
@@ -17,8 +17,8 @@
 | # | 작업 | 실모델 비용 |
 |---|---|---|
 | A0 | tool calling 확인: PC에서 `python evaluation/tool_calling_probe.py --output evaluation/runs/tool-calling-probe/free`(무료) → `--yes-paid`(5회). 결과로 provider 고유 tool calling 어댑터 여부를 ADR-084에 기록 | 있음(5회) |
-| A1 | 에이전트 평가 실행기: `gold_eval.py`·`chat_flexibility.py`에 `--mode agent`(같은 문항, `run_agent` 결과를 같은 Judge·채점기로), 문항별 단계·도구 호출·제출 수·비용·시간·멈춤 이유 기록, k번 반복(pass^k) | 없음(실행은 유료) |
-| A2 | 도구·루프를 실제 DB·Neo4j로 확인(위임 조회 SQL `_DELEGATION_SQL`, 과거 보관소, 그래프 이웃) — 지금은 가짜 서비스로만 확인 | 없음 |
+| A1 | `chat_flexibility.py`에도 `--mode agent`(정답셋 `gold_eval.py --mode agent --repeat k`는 구현됨: 같은 문항·Judge, 단계·도구 호출·제출·비용·멈춤 이유, pass^k) | 없음(실행은 유료) |
+| A2 | PC에서 `python evaluation/agent_tool_check.py --output evaluation/runs/agent-tool-check/<이름>`(무료, 서비스 켠 뒤): 검색·현행·호·과거 보관소·위임 SQL·그래프 이웃·계산·문서 경로를 실제 데이터로 확인 | 없음 |
 | A3 | 실모델 스모크 3~5문항(`AGENT_DECIDER=json`, A0이 통과하면 `native`도): 도구 선택·제출 형식·헛도는 비율 확인 후 프롬프트·도구 설명 조정 | 있음(문항당 약 5~15회) |
 | A4 | 채팅 연결(`AGENT_MODE` 같은 플래그, SSE 진행 표시) — 비교 결과가 나온 뒤 | 없음 |
 | 1 | 공식 회답 정답셋 시험: 개발용 10문항 먼저(약 70~110회 호출), 결과를 보고 개발용 55문항(385~605회). Neo4j를 켜고, `GOLD_JUDGE_MODEL`로 생성과 다른 계열 판정. 이어서 실패 분류 → 수치 검사 승격 판단 → 보류 기준 보정(ROADMAP 1~3) | 있음 |
@@ -55,6 +55,8 @@
   `llm_client.call_llm_tools`·`usage_totals`. 문서: AGENTS·PROJECT_CONTEXT·ARCHITECTURE·SETUP의 LLM 작업 수 9→10, SETUP 환경 변수.
 - **결정**: [ADR-084](DECISIONS.md). 기존 결정과의 관계(ADR-020 유지, 2026-10-11 결정은 워크플로에 그대로)도 거기에 적었다.
 - **검증**: [CURRENT_STATUS.md](CURRENT_STATUS.md) "에이전트 모드 도구 계층". 실모델·DB 호출 없음.
+- **이어서 추가**: `evaluation/agent_tool_check.py`(실서비스 도구 9개 확인, 무료), `gold_eval.py`의 `--mode agent`·`--repeat`(`observe_agent`,
+  `repeat_summary`의 pass^k·pass@k, `agent_summary`의 평균 단계·도구 호출·헛도는 행동 비율·멈춤 이유·비용), `AgentResult.evidence`.
 - **미확인**: 실제 데이터에서 `read_article`의 과거 보관소 경로, `follow_references`의 위임 조회 SQL, 그래프 이웃 키.
 
 ## 2026-11-14 점검 지적 정리(평가 결과 파일·답변 검사 모듈 분리·문서 크기)

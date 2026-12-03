@@ -12,6 +12,11 @@ Results are appended to <output>/results.jsonl, so a stopped run resumes where i
     python evaluation/gold_eval.py --split dev --limit 10 --output evaluation/runs/gold/<name>
     python evaluation/gold_eval.py --split dev --limit 10 --output evaluation/runs/gold/<name> --yes-paid
 
+--mode agent answers with the experimental agent loop (app/services/agent, ADR-084) instead of the chat path, on
+the same cases, the same hidden interpretation and the same judge; each row adds the agent's steps, tool calls,
+submissions, stop reason, provider-reported usage and decider. --repeat k answers every case k times (pass^k: the
+share of cases whose k answers all agree with the official reply). Use one output folder per mode.
+
 GOLD_JUDGE_MODEL (an OpenRouter model id) sets a judge from another family than the answer model; without it
 the judge is the service's answer_judge task and the report says so (same family judges are lenient).
 """
@@ -32,6 +37,9 @@ import config  # noqa: E402
 DATASET = Path(__file__).resolve().parent / "datasets" / "interpretation_gold.json"
 OUTCOMES = ("agree", "partial", "contradict", "no_conclusion")
 CALLS_PER_CASE = (7, 11)
+# Agent mode: 3+ decisions (search, read, submit), 1 claim judge per submission, the gold judge; at most
+# AGENT_MAX_STEPS decisions and AGENT_MAX_SUBMISSIONS judges.
+AGENT_CALLS_PER_CASE = (5, config.AGENT_MAX_STEPS + config.AGENT_MAX_SUBMISSIONS + 1)
 
 JUDGE_PROMPT = """너는 세무 답변 채점자다. 질문에 대한 공식 회답(법제처 법령해석, 정답)과 시스템 답변을 비교한다.
 시스템 답변이 질문의 핵심 쟁점에 대해 내린 결론이 공식 회답의 결론과 같은지만 판정한다. 문체·길이·근거 조문 표기는 따지지 않는다.
@@ -113,10 +121,12 @@ def figure_flags(verification) -> list[dict]:
             if "figure_not_in_source" in (c.get("signals") or []) + (c.get("errors") or [])]
 
 
-def record(case, observation, judgement) -> dict:
+def record(case, observation, judgement, *, repeat=1) -> dict:
     from app.services.answer_risk import SCORES, risk_features
     verification = observation.get("verification") or {}
-    features = risk_features(verification) if verification else None
+    agent = observation.get("agent")
+    # The risk score reads the workflow's verification report; an agent answer has none of its fields.
+    features = risk_features(verification) if verification and not agent else None
     abstained = verification.get("status") == "withheld" or not (observation.get("answer") or "").strip()
     outcome = "no_conclusion" if abstained else judgement["outcome"]
     coverage = verification.get("coverage") or {}
@@ -132,6 +142,8 @@ def record(case, observation, judgement) -> dict:
         "risk_scores": {name: round(score(features), 4) for name, score in SCORES.items()} if features else None,
         "figure_flags": figure_flags(verification),
         "answer": observation.get("answer", ""),
+        "repeat": repeat,
+        **({"agent": agent} if agent else {}),
     }
 
 
@@ -151,31 +163,91 @@ def summarize(rows) -> dict:
             "figure_flags": len(flags),
             "figure_flags_on_supported_claims": sum(f["judge"] == "supported" for f in flags),
             "median_seconds": sorted(r["elapsed_seconds"] for r in chosen)[len(chosen) // 2] if chosen else None,
+            **repeat_summary(chosen), **agent_summary(chosen),
         }
     return out
 
 
-async def run(cases, output: Path, *, observe=None, call=call_judge):
+def repeat_summary(rows) -> dict:
+    """pass^k: every one of a case's k answers agrees; pass@k: at least one does. Only when cases were repeated."""
+    by_case = {}
+    for row in rows:
+        by_case.setdefault(row["id"], []).append(row["outcome"] == "agree")
+    k = min((len(v) for v in by_case.values()), default=0)
+    if k < 2:
+        return {}
+    return {"repeats": k, "pass_all_k": round(sum(all(v[:k]) for v in by_case.values()) / len(by_case), 3),
+            "pass_any_k": round(sum(any(v[:k]) for v in by_case.values()) / len(by_case), 3)}
+
+
+def agent_summary(rows) -> dict:
+    """Steps, tool calls, unproductive actions, stop reasons and cost of agent-mode answers."""
+    agents = [r["agent"] for r in rows if r.get("agent")]
+    if not agents:
+        return {}
+    actions = [t for a in agents for t in a["trace"] if t.get("action")]
+    costs = [a["usage"].get("cost") for a in agents if isinstance(a.get("usage", {}).get("cost"), (int, float))]
+    stops = {}
+    for a in agents:
+        stops[a["stop_reason"]] = stops.get(a["stop_reason"], 0) + 1
+    return {"agent": {
+        "decider": sorted({a["decider"] for a in agents}),
+        "mean_steps": round(sum(a["steps"] for a in agents) / len(agents), 2),
+        "mean_tool_calls": round(sum(a["tool_calls"] for a in agents) / len(agents), 2),
+        "mean_submissions": round(sum(a["submissions"] for a in agents) / len(agents), 2),
+        "unproductive_action_rate": round(sum(t["status"] in {"repeated", "invalid_arguments", "no_action"}
+                                              for t in actions) / len(actions), 3) if actions else None,
+        "stuck_rate": round(stops.get("stuck", 0) / len(agents), 3),
+        "stop_reasons": stops,
+        "cost_total": round(sum(costs), 6) if costs else None,
+        "cost_reported_for": len(costs),
+    }}
+
+
+async def observe_agent(question, *, run=None):
+    """The agent loop's answer in the shape `record` reads, with its own metrics under "agent"."""
+    if run is None:
+        from app.services.agent.loop import run_agent as run
+    start = time.perf_counter()
+    try:
+        result = await run(question, user_id="00000000-0000-0000-0000-000000000000")
+    except Exception as exc:
+        return {"answer": "", "verification": {"status": "withheld"}, "error": type(exc).__name__,
+                "elapsed_seconds": time.perf_counter() - start, "agent": None}
+    return {"answer": result.answer,
+            "verification": {"status": "withheld" if result.status == "no_answer" else result.status},
+            "contexts": [{"records": result.evidence}], "elapsed_seconds": result.seconds, "error": None,
+            "agent": {"decider": result.decider, "status": result.status, "stop_reason": result.stop_reason,
+                      "steps": result.steps, "tool_calls": result.tool_calls, "submissions": result.submissions,
+                      "usage": result.usage, "trace": result.trace}}
+
+
+async def run(cases, output: Path, *, observe=None, call=call_judge, mode="workflow", repeat=1):
     from app.services.search.hybrid_search_service import EXCLUDED_INTERPRETATIONS
     if observe is None:
-        from evaluation.auto_pipeline import observe_chat as observe
+        if mode == "agent":
+            observe = observe_agent
+        else:
+            from evaluation.auto_pipeline import observe_chat as observe
     output.mkdir(parents=True, exist_ok=True)
     path = output / "results.jsonl"
-    done = {json.loads(line)["id"] for line in path.open(encoding="utf-8")} if path.exists() else set()
+    done = ({(row["id"], row.get("repeat", 1)) for row in map(json.loads, path.open(encoding="utf-8"))}
+            if path.exists() else set())
     for index, case in enumerate(cases, 1):
-        if case["id"] in done:
-            continue
-        token = EXCLUDED_INTERPRETATIONS.set(frozenset({case["interpretation"]}))
-        try:
-            observation = await observe(case["question"])
-        finally:
-            EXCLUDED_INTERPRETATIONS.reset(token)
-        judgement = await judge(case, observation.get("answer") or "", call=call)
-        row = record(case, observation, judgement)
-        with path.open("a", encoding="utf-8") as file:
-            file.write(json.dumps(row, ensure_ascii=False) + "\n")
-        print(f"[{index}/{len(cases)}] {case['id']} {row['outcome']} status={row['status']} "
-              f"{row['elapsed_seconds']}s", flush=True)
+        for attempt in range(1, repeat + 1):
+            if (case["id"], attempt) in done:
+                continue
+            token = EXCLUDED_INTERPRETATIONS.set(frozenset({case["interpretation"]}))
+            try:
+                observation = await observe(case["question"])
+            finally:
+                EXCLUDED_INTERPRETATIONS.reset(token)
+            judgement = await judge(case, observation.get("answer") or "", call=call)
+            row = {**record(case, observation, judgement, repeat=attempt), "mode": mode}
+            with path.open("a", encoding="utf-8") as file:
+                file.write(json.dumps(row, ensure_ascii=False) + "\n")
+            print(f"[{index}/{len(cases)}#{attempt}] {case['id']} {row['outcome']} status={row['status']} "
+                  f"{row['elapsed_seconds']}s", flush=True)
     rows = [json.loads(line) for line in path.open(encoding="utf-8")]
     summary = {"judge": judge_settings(), "summary": summarize(rows), "generated_at": time.strftime("%Y-%m-%d %H:%M")}
     (output / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -196,11 +268,18 @@ def main():
     parser.add_argument("--limit", type=int, default=0)
     parser.add_argument("--ids", nargs="*", default=[])
     parser.add_argument("--output", required=True)
+    parser.add_argument("--mode", choices=["workflow", "agent"], default="workflow")
+    parser.add_argument("--repeat", type=int, default=1, help="문항마다 답을 k번 받는다(pass^k)")
     parser.add_argument("--yes-paid", action="store_true", help="실제 유료 모델 호출을 허용한다")
     args = parser.parse_args()
+    if args.repeat < 1:
+        parser.error("--repeat must be at least 1")
     cases = select(json.loads(Path(args.dataset).read_text(encoding="utf-8")), args.split, args.limit, set(args.ids))
-    plan = {"cases": len(cases), "estimated_calls": [len(cases) * n for n in CALLS_PER_CASE],
-            "judge": judge_settings(), "answer_model": config.LLM_TASK_SETTINGS["answer"].model}
+    per_case = AGENT_CALLS_PER_CASE if args.mode == "agent" else CALLS_PER_CASE
+    plan = {"mode": args.mode, "cases": len(cases), "repeat": args.repeat, "answers": len(cases) * args.repeat,
+            "estimated_calls": [len(cases) * args.repeat * n for n in per_case], "judge": judge_settings(),
+            "answer_model": config.LLM_TASK_SETTINGS["agent" if args.mode == "agent" else "answer"].model,
+            **({"decider": config.AGENT_DECIDER} if args.mode == "agent" else {})}
     print(json.dumps(plan, ensure_ascii=False))
     if not args.yes_paid:
         print("유료 호출 전이라 멈췄습니다. 실행하려면 --yes-paid를 붙이세요.")
@@ -214,7 +293,7 @@ def main():
         # The service's own settings (Graph included: start Neo4j first when GRAPH_RAG_ENABLED is on).
         await warm_bm25_index()
         try:
-            return await run(cases, Path(args.output))
+            return await run(cases, Path(args.output), mode=args.mode, repeat=args.repeat)
         finally:
             await close_llm_client()
             await close_http_client()

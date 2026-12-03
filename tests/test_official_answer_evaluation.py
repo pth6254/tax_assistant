@@ -181,3 +181,41 @@ def test_the_threshold_bounds_delivered_wrong_conclusions_on_the_development_spl
     assert result["test"]["wrong_delivered"] == 0 and result["test"]["delivered_without_notice"] == 10
     # Too few development cases for the requested alpha: no threshold is claimed.
     assert calibration.calibrate(rows("dev", [("agree", 0.0)] * 5), alpha=0.1)["threshold"] is None
+
+
+@pytest.mark.asyncio
+async def test_agent_mode_repeats_each_case_and_reports_pass_k_and_agent_metrics(tmp_path):
+    answers = iter(["할 수 없습니다.", "할 수 있습니다.", "할 수 없습니다."])
+
+    async def observe(question):
+        return {"answer": next(answers), "verification": {"status": "answered"},
+                "contexts": [{"records": [{"law_name": "지방세특례제한법", "reference": "제19조"}]}],
+                "elapsed_seconds": 2,
+                "agent": {"decider": "json", "status": "answered", "stop_reason": "released", "steps": 3,
+                          "tool_calls": 2, "submissions": 1, "usage": {"cost": 0.01},
+                          "trace": [{"action": "search_law", "status": "ok"},
+                                    {"action": "search_law", "status": "repeated"}]}}
+
+    async def call(messages):
+        quote = json.loads(messages[-1]["content"])["system_answer"]
+        return {"outcome": "agree" if quote == "할 수 없습니다." else "contradict", "answer_quote": quote, "reason": "-"}
+
+    summary = await gold_eval.run([CASE], tmp_path, observe=observe, call=call, mode="agent", repeat=2)
+    rows = [json.loads(line) for line in (tmp_path / "results.jsonl").open(encoding="utf-8")]
+    assert [(r["repeat"], r["mode"]) for r in rows] == [(1, "agent"), (2, "agent")]
+    assert rows[0]["risk_features"] is None and rows[0]["key_article_found"] and rows[0]["agent"]["steps"] == 3
+    dev = summary["summary"]["dev"]
+    assert dev["repeats"] == 2 and dev["pass_all_k"] == 0.0 and dev["pass_any_k"] == 1.0
+    assert dev["agent"]["mean_steps"] == 3 and dev["agent"]["unproductive_action_rate"] == 0.5
+    assert dev["agent"]["stop_reasons"] == {"released": 2} and dev["agent"]["cost_total"] == 0.02
+    # A third repeat runs only the missing attempt.
+    await gold_eval.run([CASE], tmp_path, observe=observe, call=call, mode="agent", repeat=3)
+    assert len((tmp_path / "results.jsonl").read_text(encoding="utf-8").splitlines()) == 3
+
+
+@pytest.mark.asyncio
+async def test_an_agent_failure_is_recorded_as_no_answer():
+    async def broken(question, *, user_id):
+        raise RuntimeError("down")
+    observation = await gold_eval.observe_agent("질문", run=broken)
+    assert observation["answer"] == "" and observation["error"] == "RuntimeError" and observation["agent"] is None
