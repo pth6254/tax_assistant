@@ -103,6 +103,20 @@ def _known_law(name: str) -> bool:
     return family.replace(" ", "") in {law.replace(" ", "") for law in KNOWN_LAWS}
 
 
+def _kind(record) -> str:
+    """What a search hit is, from its law_type: an interpretation's `article` is a case number, not an article."""
+    law_type = record.category or ""
+    if law_type == "법령해석례":
+        return "해석례"
+    if law_type == "법률":
+        return "법률"
+    if law_type == "대통령령":
+        return "시행령"
+    if law_type.endswith("령"):          # 총리령·기획재정부령 등 부령
+        return "시행규칙"
+    return "조문"
+
+
 async def search_law(session: AgentSession, args: SearchLawInput) -> ToolResult:
     if args.law and not _known_law(args.law):
         return ToolResult("invalid_arguments", f"'{args.law}'은(는) 알려진 세법이 아닙니다. law를 null로 두거나 다음 중에서 "
@@ -115,10 +129,11 @@ async def search_law(session: AgentSession, args: SearchLawInput) -> ToolResult:
     rows = []
     for record in records:
         snippet, _ = _clip(record.text, SNIPPET_CHARS)
-        rows.append({"evidence_id": record.id, "law": record.law_name, "article": record.reference,
+        rows.append({"evidence_id": record.id, "kind": _kind(record), "law": record.law_name, "article": record.reference,
                      "in_force_since": record.in_force_since or record.effective_from,
                      "official": is_official(record), "snippet": snippet})
-    return ToolResult("ok", _json({"results": rows, "note": "전체 원문은 read_article로 읽으세요. 인용은 evidence_id로만 합니다."}),
+    return ToolResult("ok", _json({"results": rows, "note": "전체 원문은 read_article로 읽으세요. 인용은 evidence_id로만 합니다. "
+                                   "kind가 해석례면 law는 그 해석이 적용한 법령, article은 사건번호라 read_article로 읽을 수 없습니다."}),
                       evidence_ids=[r.id for r in records])
 
 

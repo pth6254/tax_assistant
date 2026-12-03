@@ -72,6 +72,22 @@ async def test_search_registers_records_and_returns_short_snippets(monkeypatch):
     assert search.call_args.kwargs["official_only"] and search.call_args.args[1] == "소득세법"
 
 
+async def test_search_labels_each_hit_so_an_interpretation_is_not_read_as_an_article(monkeypatch):
+    interpretation = HybridSearchResult(
+        content="15-0673\n민원인 - 혼인합가 후 배우자에게 증여받은 주택을 양도", source="https://www.law.go.kr/",
+        law_name="소득세법 시행령", category="법령해석례", source_type="interpretation", similarity_score=0.7, priority=3,
+        article_no="15-0673", origin_kind="official_law", source_id="99", effective_date="2015-11-02",
+        content_hash=sha("x"), original_text="x")
+    decree, rule = search_row("제154조"), search_row("제83조")
+    decree.law_name, decree.category = "소득세법 시행령", "대통령령"
+    rule.law_name, rule.category = "소득세법 시행규칙", "기획재정부령"
+    monkeypatch.setattr(tools.search_service, "hybrid_search", AsyncMock(return_value=[search_row(), decree, rule, interpretation]))
+    found = body(await tools.run_tool(session(), "search_law", {"query": "1세대 1주택", "law": None}))
+    assert [(r["article"], r["kind"]) for r in found["results"]] == [
+        ("제89조", "법률"), ("제154조", "시행령"), ("제83조", "시행규칙"), ("15-0673", "해석례")]
+    assert "사건번호" in found["note"]
+
+
 async def test_an_unknown_law_is_answered_with_the_known_laws(monkeypatch):
     monkeypatch.setattr(tools.search_service, "hybrid_search", AsyncMock(side_effect=AssertionError("not searched")))
     result = await tools.run_tool(session(), "search_law", {"query": "비과세", "law": "양도세법"})
