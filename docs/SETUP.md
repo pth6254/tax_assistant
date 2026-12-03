@@ -454,6 +454,7 @@ python evaluation/compare_modes.py --a evaluation/runs/gold/<워크플로> --b e
 | `AGENT_DECIDER` | — | `json` | 실험 에이전트 모드의 행동 선택 방식: `json`(구조화 출력) 또는 `native`(provider tool calling). 채팅에는 아직 연결되지 않음 |
 | `AGENT_MAX_STEPS`·`AGENT_MAX_SUBMISSIONS`·`AGENT_TIME_LIMIT_SEC`·`AGENT_MAX_COST` | — | `12`·`2`·`240`·`0`(제한 없음) | 에이전트 한 질문의 단계·제출·시간·provider 보고 비용 한도 |
 | `AGENT_OUTSIDE_LAW` | — | `true` | 에이전트의 `read_article`이 저장된 세법에 없는 법령(민법 등)의 지목된 조문을 국가법령정보 API에서 읽을지. 법령명만 밖으로 나가며 `LAW_API_KEY`가 필요하다 |
+| `AGENT_LIVE_INTERPRETATIONS` | — | `true` | 에이전트에 법제처 해석례 검색·읽기 도구(`search_interpretations`·`read_interpretation`)를 줄지. 검색 키워드가 국가법령정보 API로 나가며 `LAW_API_KEY`가 필요하다. 정답셋 평가(`gold_eval.py`)는 `--live-interpretations`를 주지 않으면 끈다 |
 | `LLM_PROVIDER` | — | `ollama` | 코드 기본값. 현행 서비스는 `openrouter` 명시. `openai`·`openai-compatible`도 지원 |
 | `LLM_BASE_URL` | — | provider별 기본값 | OpenRouter 사용 시 `https://openrouter.ai/api/v1` |
 | `OPENROUTER_API_KEY` | OpenRouter 사용 시 | — | OpenRouter 인증 키. 실제 `.env`에만 입력 |

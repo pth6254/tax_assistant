@@ -207,9 +207,9 @@ def _parse_expc_search_xml(xml_text: str) -> list[dict]:
     return results
 
 
-async def search_expc(query: str, *, display: int = 20, page: int = 1) -> list[dict]:
+async def search_expc(query: str, *, display: int = 20, page: int = 1, body: bool = False) -> list[dict]:
     """
-    법령해석례(유권해석) 목록을 키워드로 검색한다 (target=expc).
+    법령해석례(유권해석) 목록을 키워드로 검색한다 (target=expc). body=True이면 안건명 대신 본문에서 찾는다.
 
     Returns:
         [{"case_id", "title", "case_no", "request_agency", "response_agency", "decision_date"}, ...]
@@ -224,6 +224,8 @@ async def search_expc(query: str, *, display: int = 20, page: int = 1) -> list[d
         "display": str(display),
         "page":    str(page),
     }
+    if body:
+        params["search"] = "2"   # 1(기본): 안건명, 2: 본문
 
     async with httpx.AsyncClient(timeout=_TIMEOUT) as client:
         resp = await client.get(_SEARCH_URL, params=params)
