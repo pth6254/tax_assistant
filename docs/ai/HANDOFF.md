@@ -5,17 +5,20 @@
 작성 형식과 다른 문서와의 역할 구분은 [AGENTS.md](../../AGENTS.md#문서-역할과-작성-형식)를 따른다.
 2026-11-08까지의 인계와 세션 기록: [archive/HANDOFF_until_2026-11-08.md](archive/HANDOFF_until_2026-11-08.md).
 
-## 현재 인계 — 2026-11-14
+## 현재 인계 — 2026-12-03
 
 **상태**: `main`에 직접 커밋하고 푸시는 요청이 있을 때만 한다. 계산기 7종(공식 계산 사례로 검증)과 쟁점별 근거 답변이 이 PC의 Docker에서
-돌고, 임시 터널로 지인에게 공유할 수 있다(초대 코드·하루 질문 한도). 백엔드 테스트 1,609 passed. **세무 정답률은 아직 재지 않았다**:
-공식 회답 정답셋·실행기·보류 보정기는 구현돼 있고 실행 전이다. 수치는 [CURRENT_STATUS.md](CURRENT_STATUS.md), 결정은 [DECISIONS.md](DECISIONS.md),
-순서와 채택 기준은 [ROADMAP.md](ROADMAP.md).
+돌고, 임시 터널로 지인에게 공유할 수 있다(초대 코드·하루 질문 한도). **세무 정답률은 아직 재지 않았다**: 공식 회답 정답셋·실행기·보류 보정기는
+구현돼 있고 실행 전이다. 에이전트 모드(실험, [ADR-084](DECISIONS.md))는 도구 계층과 세션 장부까지 만들었고 루프는 아직 없다.
+수치는 [CURRENT_STATUS.md](CURRENT_STATUS.md), 결정은 [DECISIONS.md](DECISIONS.md), 순서와 채택 기준은 [ROADMAP.md](ROADMAP.md).
 
 ### 다음 작업
 
 | # | 작업 | 실모델 비용 |
 |---|---|---|
+| A0 | tool calling 확인: PC에서 `python evaluation/tool_calling_probe.py --output evaluation/runs/tool-calling-probe/free`(무료) → `--yes-paid`(5회). 결과로 provider 고유 tool calling 어댑터 여부를 ADR-084에 기록 | 있음(5회) |
+| A1 | 에이전트 루프(`app/services/agent/`): 모델 → 도구 → 장부 반복, 최대 단계·토큰/비용 한도·같은 호출 반복 감지·추적, 마지막에 기존 주장 형식으로 제출해 `claim_checks`·Judge 통과 시에만 공개, `AGENT_MODE` 플래그. 가짜 모델로 헛도는 경우·인젝션 테스트 | 없음(스모크만 소액) |
+| A2 | 도구를 실제 DB·Neo4j로 확인(위임 조회 SQL `_DELEGATION_SQL`, 과거 보관소 조회, 그래프 이웃) — 지금은 가짜 서비스로만 확인 | 없음 |
 | 1 | 공식 회답 정답셋 시험: 개발용 10문항 먼저(약 70~110회 호출), 결과를 보고 개발용 55문항(385~605회). Neo4j를 켜고, `GOLD_JUDGE_MODEL`로 생성과 다른 계열 판정. 이어서 실패 분류 → 수치 검사 승격 판단 → 보류 기준 보정(ROADMAP 1~3) | 있음 |
 | 2 | 배포 D1: Tailscale 로그인 → Funnel → `frontend/vercel.json` 백엔드 주소 → Vercel 연결 → 외부 확인. DB 백업을 다른 저장소로 복사. 서버 PC(Windows·리눅스·맥)를 쓰면 먼저 SETUP "다른 PC로 옮기기"(이 PC 안의 리눅스 시험 서버로 끝까지 이전 확인, 실제 맥·별도 장비는 아직) | 없음 |
 | 3 | 채팅 계산 평가셋 40건 재측정(지금 수치 중 33건은 마지막 수정 전 코드로 잰 값, 약 37회). `python -m evaluation.chat_flexibility --output <새 폴더> --yes-paid` | 있음 |
@@ -26,6 +29,7 @@
 
 ### 알려진 결함·미확인
 
+- 에이전트 도구는 클라우드 컨테이너에서 가짜 서비스로만 테스트했다. 이 컨테이너는 tiktoken 다운로드가 막혀 문서 청킹 테스트 9건이 실패한다(코드 무관).
 - 질문 사실에 규칙을 적용하는 주장은 계획·생성·판정 지시만 바꿨다. 모델이 따르는지, Judge가 얼마나 인정하는지는 재지 않았다.
 - 사건 당시 버전은 현행 검색이 찾은 조문 번호로만 과거 보관소를 조회한다. 그 사이 번호가 바뀌었거나 그때만 있던 조문은 찾지 못한다.
 - 계획 모델이 전체 세법에서 법을 고르는 정확도는 재지 않았다. 법령명이 명시된 조문은 쟁점의 법과 무관하게 후보에 들어온다.
@@ -38,6 +42,15 @@
 - DB 백업: `backups/tax_db-20261108-0930.dump`(복원 명령은 `ops/backup-db.sh` 머리말). 11-07 이전 기록의 `rollback` 명령·폴더·백업은 지워져 쓸 수 없다.
 - `evaluation/runs/`: `law-history`·`law-history-index`(Docker가 씀), `chat-flexibility-*`(`final`이 합친 결과, 11-14 지금 평가셋으로 다시 채점),
   `embedding-probe`(조문 검색 기준값), `law-audit`. 10-04 자동 평가 결과(`auto-evaluation-20261004`)는 11-08에 지웠다.
+
+## 2026-12-03 에이전트 모드 0·2주차(확인 스크립트·도구 계층)
+
+- **추가**: `evaluation/tool_calling_probe.py`(OpenRouter 모델 목록의 tools 지원 표시 + 유료 5개 상황: 도구 선택, strict 인자, 동시 호출,
+  호출 불필요, 도구 결과 속 주입 지시 무시). `app/services/agent/tools.py`(도구 5개, 모델이 고칠 수 있는 오류 문구, 30초 제한, 같은 호출 반복
+  표시), `session.py`(근거·계산 장부, `EvidenceContext` 생성). `understanding.calculation_from_proven`을 `understood_calculation`에서 분리.
+- **결정**: [ADR-084](DECISIONS.md). 기존 결정과의 관계(ADR-020 유지, 2026-10-11 결정은 워크플로에 그대로)도 거기에 적었다.
+- **검증**: [CURRENT_STATUS.md](CURRENT_STATUS.md) "에이전트 모드 도구 계층". 실모델·DB 호출 없음.
+- **미확인**: 실제 데이터에서 `read_article`의 과거 보관소 경로, `follow_references`의 위임 조회 SQL, 그래프 이웃 키.
 
 ## 2026-11-14 점검 지적 정리(평가 결과 파일·답변 검사 모듈 분리·문서 크기)
 

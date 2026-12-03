@@ -3,6 +3,17 @@
 이 문서는 **상태와 검증 수치의 원본**이다. 모든 수치는 기록된 날짜와 범위에 한정하며, 다른 문서에 복사하지 않고 링크한다.
 다음 작업은 [HANDOFF.md](HANDOFF.md), 설계 이유는 [DECISIONS.md](DECISIONS.md)에 있다.
 
+## 에이전트 모드 도구 계층(실험, 루프 없음) — 2026-12-03
+
+- **구현**: `app/services/agent/tools.py`의 도구 5개(`search_law`, `read_article`, `follow_references`, `calculate`, `search_my_documents`)와
+  세션 장부 `session.py`([ADR-084](DECISIONS.md)). 계산 도구는 채팅 사실 읽기와 같은 증명·계산 함수(`understanding.calculation_from_proven`,
+  이번에 `understood_calculation`에서 분리, 동작 변경 없음)를 쓴다. 에이전트 루프·최종 답변 제출·서비스 연결은 아직 없다(도구를 부르는 곳 없음).
+- **tool calling 확인 스크립트**: `evaluation/tool_calling_probe.py`(무료 모델 목록 조회 + `--yes-paid` 5회). **아직 실행하지 않았다.**
+- **검증(2026-12-03 · 클라우드 컨테이너 Python 3.13 · 모델·DB 호출 없음)**: 새 테스트 17개(도구 12, 확인 스크립트 채점 5) 포함 1,569 passed, 2 skipped,
+  8 failed + 1 수집 오류(`test_pdf_chunking.py`). 실패 9건은 모두 이 컨테이너에서 tiktoken 인코딩 파일 다운로드가 네트워크 정책으로 막힌 것이며
+  코드 변경과 무관하다. 사용자 PC(WSL)의 전체 테스트·서비스 재빌드는 하지 않았다.
+- **하지 않은 것**: 실제 DB·Neo4j·법령 데이터로 도구 실행(검색·과거 법령·위임 조회 SQL은 가짜 서비스로만 확인), 실모델 호출.
+
 ## 쓰지 않는 실험 코드 제거(llama.cpp·embedding_v2·판례 파일럿) — 2026-11-15
 
 - **지움**: `docker-compose.llamacpp.yml`, `dev/docker-up-llamacpp-wsl.sh`, `scripts/backfill_embeddings_v2.py`·`compare_embedding_providers.py`,
