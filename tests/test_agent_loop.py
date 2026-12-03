@@ -9,6 +9,7 @@ from app.schemas.law import HybridSearchResult
 from app.schemas.reliability import ClaimJudgment, JudgeReport
 from app.services import claim_verification, llm_client
 from app.services.agent import deciders, loop, tools
+from app.services.agent import answer as agent_answer
 from app.services.agent.deciders import Action, Decision, JsonDecider, NativeDecider
 from app.services.agent.session import AgentSession
 from app.services.calculator import capital_gains as cg
@@ -202,15 +203,80 @@ async def test_a_calculation_is_shown_from_the_calculator_only():
     assert result.status == "answered" and "양도소득세" in result.answer and result.review.calculations
 
 
-async def test_invalid_submissions_are_explained():
-    decider = Scripted(act("search_law", query="파산선고", law=None),
-                       lambda s, st: act("submit_answer", **submission(next(iter(s.records)), request_quote="지어낸 문장",
-                                                                       calculation_ids=["C123"])),
+async def test_invalid_submissions_are_explained_and_do_not_use_up_the_submission_limit():
+    def unreadable(session, steps):
+        answer = submission(next(iter(session.records)), calculation_ids=["C123"])
+        answer["issues"][0]["law"] = "양도세법"
+        return act("submit_answer", **answer)
+    decider = Scripted(act("search_law", query="파산선고", law=None), unreadable, unreadable,
+                       submit_with_first_record(text="소득세법 제89조에 따라 세액은 1,000,000원 줄어듭니다."),
                        submit_with_first_record())
     result = await run(decider)
-    problems = json.loads(decider.seen[2][-1].observations[0].content)["problems"]
-    assert any("request_quote" in p for p in problems) and any("calculation_ids" in p for p in problems)
-    assert result.status == "answered"
+    feedback = json.loads(decider.seen[2][-1].observations[0].content)
+    assert any("law" in p for p in feedback["problems"]) and any("calculation_ids" in p for p in feedback["problems"])
+    assert feedback["submissions_left"] == 2   # still both
+    assert [t["status"] for t in result.trace] == ["ok", "invalid_arguments", "invalid_arguments", "withheld", "released"]
+    assert result.status == "answered" and result.submissions == 2
+    # Three unreadable submissions in a row stop the run like any other repeated invalid call.
+    stuck = await run(Scripted(unreadable_without_records, unreadable_without_records, unreadable_without_records))
+    assert stuck.stop_reason == "stuck" and stuck.submissions == 0 and stuck.status == "no_answer"
+
+
+def unreadable_without_records(session, steps):
+    return act("submit_answer", issues=[], claims=[], calculation_ids=[], questions_for_user=[])
+
+
+async def test_the_trace_keeps_why_a_submission_was_withheld():
+    decider = Scripted(act("search_law", query="파산선고 처분", law=None),
+                       submit_with_first_record(text="소득세법 제89조에 따라 세액은 1,000,000원 줄어듭니다."),
+                       submit_with_first_record())
+    result = await run(decider)
+    withheld, released = result.trace[1], result.trace[2]
+    assert withheld["status"] == "withheld" and "generated_tax_amount_without_calculator" in withheld["withheld"]["C1"]
+    assert withheld["feedback"][0]["problems"] and withheld["judge_error"] is None and withheld["released_claims"] == []
+    assert released["released_claims"] == ["C1"] and released["withheld"] == {}
+    assert released["judgments"] == [{"claim_id": "C1", "support": "supported", "applicability": "supported",
+                                      "reason": "원문과 일치"}]
+    json.dumps(result.trace, ensure_ascii=False)   # the evaluation stores it as JSON
+
+
+async def test_an_issue_may_name_a_decree_and_quote_the_question_loosely(services):
+    query = "파산선고로 처분한  주택의 양도소득도\n소득세가 과세되나요? 사건일은 2008. 9. 21.이고 2008. 12. 26. 법률 제9270호로 개정되기 전입니다."
+
+    def submit(session, steps):
+        answer = submission(next(iter(session.records)), request_quote="처분한 주택의 양도소득도 소득세가")
+        answer["issues"][0]["law"] = "소득세법 시행령"
+        answer["issues"].append({"id": "I2", "request_quote": "질문에 없는 말", "law": "ALL", "question": "그 밖의 것"})
+        return act("submit_answer", **answer)
+    result = await run(Scripted(act("search_law", query="파산선고", law=None), submit, submit), query=query)
+    plan = result.trace[1].get("feedback") is not None and services[0] is not None
+    assert plan and result.trace[1]["status"] != "invalid_arguments"
+    session = AgentSession(user_id=USER, query=query, today=TODAY)
+    built, problems = agent_answer._plan(session, agent_answer.SubmitAnswerInput.model_validate(
+        {"issues": [{"id": "I1", "request_quote": "처분한 주택의 양도소득도 소득세가", "law": "소득세법 시행령", "question": "q"},
+                    {"id": "I2", "request_quote": "질문에 없는 말", "law": "ALL", "question": "q"}],
+         "claims": [], "calculation_ids": [], "questions_for_user": []}))
+    assert not problems and [i.law for i in built.issues] == ["소득세법", "ALL"]
+    assert built.issues[0].request_quote == "처분한  주택의 양도소득도\n소득세가" and built.issues[1].request_quote == query
+    assert built.dates == ["2008.9.21"]   # the event date, not the date of the amending law
+
+
+def test_dotted_event_dates_are_read_and_dates_of_laws_are_not():
+    dates = agent_answer.event_dates
+    assert dates("2008. 9. 21. 양도한 주택") == ["2008.9.21"] and dates("2008.9.21 양도, 2008. 9. 21.에 잔금") == ["2008.9.21"]
+    assert dates("2024년 3월 양도하고 2010. 1. 5. 취득") == ["2024년 3월", "2010.1.5"]
+    assert dates("구 소득세법(2008. 12. 26. 법률 제9270호로 개정되기 전의 것)") == []
+    assert dates("2009. 2. 4. 대통령령 제21301호, 2010. 1. 1. 시행, 2011. 7. 25. 개정") == []
+    assert dates("3. 5. 7.의 합계, 제20조제1항") == [] and dates("2008. 13. 40. 양도") == []
+
+
+def test_on_a_tie_the_later_submission_is_kept_unless_it_releases_less():
+    def review(released, rejected=0, calculations=0):
+        return agent_answer.Review("partly_released", released=["c"] * released, rejected={str(n): [] for n in range(rejected)},
+                                   calculations=["k"] * calculations)
+    assert loop._better(review(1), None) and loop._better(review(1), review(1))   # the revision after feedback
+    assert loop._better(review(1, rejected=0), review(1, rejected=1)) and not loop._better(review(1, rejected=2), review(1, rejected=1))
+    assert not loop._better(review(1), review(2)) and loop._better(review(1, calculations=1), review(1))
 
 
 def test_json_schema_offers_every_action_without_refs():

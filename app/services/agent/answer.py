@@ -5,6 +5,7 @@ builds the plan (event dates come from the question, never from the model), runs
 and `release_claims` exactly as the workflow does, and returns what was withheld with the same repair hints.
 Tax amounts come only from calculations in the ledger and are shown from the calculator's result.
 """
+import re
 from dataclasses import dataclass, field
 from typing import Literal
 
@@ -24,7 +25,7 @@ from app.services.temporal_scope import is_event_date
 class SubmittedIssue(AIOutput):
     id: str = Field(max_length=8, description="I1, I2 …")
     request_quote: str = Field(max_length=300, description="이 쟁점을 묻는 질문 부분(질문 원문 그대로)")
-    law: str = Field(max_length=40, description="쟁점의 법령(알려진 세법) 또는 ALL")
+    law: str = Field(max_length=40, description="쟁점의 법령(알려진 세법, 그 시행령·시행규칙도 됨) 또는 ALL")
     question: str = Field(max_length=300, description="이 쟁점에서 답할 것")
 
 
@@ -67,6 +68,44 @@ class Review:
     questions: list = field(default_factory=list)
     plan: QuestionPlan | None = None
     judge_error: str | None = None
+    judgments: list = field(default_factory=list)         # the Judge's verdict and reason per claim, for the trace
+
+
+def asked_part(quote: str, query: str) -> str:
+    """The part of the question an issue points at. The quote only says where the issue comes from and grants
+    nothing, so spacing differences are ignored and a quote that is not in the question means the whole question."""
+    if quote and quote in query:
+        return quote
+    wanted = re.sub(r"\s+", "", quote)
+    positions = [i for i, ch in enumerate(query) if not ch.isspace()]
+    start = "".join(query[i] for i in positions).find(wanted) if wanted else -1
+    return query[positions[start]:positions[start + len(wanted) - 1] + 1] if start >= 0 else query
+
+
+def issue_law(name: str) -> str | None:
+    """ALL, or the known tax law a submitted name belongs to (its decree and rule count as the law)."""
+    if name.strip() == "ALL":
+        return "ALL"
+    family = re.sub(r"\s*시행(?:령|규칙)$", "", name.strip()).replace(" ", "")
+    return next((law for law in KNOWN_LAWS if law.replace(" ", "") == family), None)
+
+
+# A dotted date ("2008. 9. 21.") is an event date unless it dates a law: "2008. 12. 26. 법률 제9270호로 개정되기 전".
+_DOTTED_DATE = re.compile(r"(\d{4})\.\s*(\d{1,2})\.\s*(\d{1,2})\.?(?!\d)")
+_DATES_A_LAW = re.compile(r"\s*(?:[가-힣]+\s*제\s*\d+\s*호|(?:전부|일부|타법)?\s*개정|시행|공포|신설|삭제|제정)")
+
+
+def event_dates(query: str) -> list[str]:
+    """Event dates in the question, in a form temporal_scope reads; the workflow's reader misses spaced dots."""
+    found = [d for d in date_mentions(query) if is_event_date(d)]
+    for match in _DOTTED_DATE.finditer(query):
+        value = f"{match[1]}.{int(match[2])}.{int(match[3])}"
+        if not _DATES_A_LAW.match(query, match.end()) and is_event_date(value):
+            found.append(value)
+    seen = {}
+    for value in found:
+        seen.setdefault(re.sub(r"\D+", ".", value).strip("."), value)   # 2008.9.21 and 2008-9-21 are one date
+    return list(seen.values())
 
 
 def _plan(session: AgentSession, submitted: SubmitAnswerInput) -> tuple[QuestionPlan | None, list[str]]:
@@ -74,17 +113,15 @@ def _plan(session: AgentSession, submitted: SubmitAnswerInput) -> tuple[Question
     ids = [i.id for i in submitted.issues]
     if len(set(ids)) != len(ids):
         problems.append("쟁점 ID가 중복됐습니다.")
-    known = {law.replace(" ", "") for law in KNOWN_LAWS}
     for issue in submitted.issues:
-        if issue.request_quote not in session.query:
-            problems.append(f"{issue.id}: request_quote가 질문 원문에 그대로 없습니다. 질문에서 복사하세요.")
-        if issue.law != "ALL" and issue.law.replace(" ", "") not in known:
-            problems.append(f"{issue.id}: law는 알려진 세법({', '.join(KNOWN_LAWS)}) 또는 ALL이어야 합니다.")
+        if issue_law(issue.law) is None:
+            problems.append(f"{issue.id}: law는 알려진 세법({', '.join(KNOWN_LAWS)})이나 그 시행령·시행규칙, 또는 ALL이어야 합니다. "
+                            "세법이 아닌 법령의 쟁점은 ALL로 쓰세요.")
     if problems:
         return None, problems
-    issues = [Issue(id=i.id, request_quote=i.request_quote, law=i.law, question=i.question) for i in submitted.issues]
-    dates = [d for d in dict.fromkeys(date_mentions(session.query)) if is_event_date(d)]
-    return QuestionPlan(issues=issues, dates=dates), []
+    issues = [Issue(id=i.id, request_quote=asked_part(i.request_quote, session.query), law=issue_law(i.law),
+                    question=i.question) for i in submitted.issues]
+    return QuestionPlan(issues=issues, dates=event_dates(session.query)), []
 
 
 async def review(session: AgentSession, arguments: dict) -> Review:
@@ -114,5 +151,7 @@ async def review(session: AgentSession, arguments: dict) -> Review:
     feedback = claim_checks.failure_feedback(draft, rejected, judge, context, session.query, checks)
     status = ("released" if released and not rejected else "partly_released" if released else
               "released" if not draft.claims and submitted.calculation_ids else "withheld")
+    judgments = [{"claim_id": j.claim_id, "support": j.support, "applicability": j.applicability, "reason": j.reason}
+                 for j in (judge.claims if judge else [])]
     return Review(status, released, rejected, feedback, list(submitted.calculation_ids),
-                  list(submitted.questions_for_user), plan, judge_error)
+                  list(submitted.questions_for_user), plan, judge_error, judgments)

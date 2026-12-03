@@ -1,9 +1,12 @@
 """The agent loop: decide → check and run → record, until a submission is released or a limit stops it.
 
+A submission the server could not read (wrong shape, unknown issue law) is answered with its problems and does not
+use up the submission limit; like any invalid call it counts as unproductive.
 Stop conditions: the step limit, the submission limit, a wall-clock limit, a provider-reported cost limit, three
 unproductive actions in a row (repeated or invalid calls, steps without an action), and two decider failures in a
 row. When it stops without a released answer it returns no answer: nothing unchecked is ever shown.
-Each step is kept in `trace` (action, reason, status, error code, seconds) for evaluation.
+Each step is kept in `trace` (action, reason, status, error code, seconds) for evaluation; a reviewed submission
+also keeps why claims were withheld (check codes per claim, the repair feedback, the Judge's verdicts and reasons).
 """
 import json
 import logging
@@ -80,8 +83,11 @@ def _submission_feedback(review: agent_answer.Review, left: int) -> tuple[str, s
 
 
 def _better(review, best):
-    return best is None or len(review.released) > len(best.released) or (
-        len(review.released) == len(best.released) and len(review.calculations) > len(best.calculations))
+    """More released claims, then more calculations, then fewer withheld claims; on a tie the later submission,
+    which the model wrote after reading the feedback on the earlier one."""
+    def rank(r):
+        return len(r.released), len(r.calculations), -len(r.rejected)
+    return best is None or rank(review) >= rank(best)
 
 
 async def run_agent(query: str, *, user_id: str, history=None, decider: Decider | None = None,
@@ -126,21 +132,28 @@ async def run_agent(query: str, *, user_id: str, history=None, decider: Decider 
         observations, released = [], False
         for action in decision.actions:
             if action.name == SUBMIT:
-                submissions += 1
                 review = await agent_answer.review(session, action.arguments)
                 session.calls.append(ToolCall(SUBMIT, {}, review.status))
-                if review.status != "invalid" and _better(review, best):
-                    best = review
+                detail = {}
+                if review.status != "invalid":
+                    submissions += 1
+                    detail = {"released_claims": [c.id for c in review.released], "withheld": review.rejected,
+                              "feedback": review.feedback, "judge_error": review.judge_error,
+                              "judgments": review.judgments}
+                    if _better(review, best):
+                        best = review
+                else:
+                    detail = {"problems": review.feedback}
                 status, content = _submission_feedback(review, limits.max_submissions - submissions)
                 released = review.status == "released"
                 code = None
             else:
                 result = await agent_tools.run_tool(session, action.name, action.arguments)
-                status, content, code = result.status, result.content, result.error_code
+                status, content, code, detail = result.status, result.content, result.error_code, {}
             observations.append(Observation(action, status, content))
             trace.append({"step": number, "action": action.name, "arguments": action.arguments,
                           "reason": decision.reason, "status": status, "error_code": code,
-                          "seconds": round(time.monotonic() - clock, 2)})
+                          "seconds": round(time.monotonic() - clock, 2), **detail})
             unproductive = unproductive + 1 if status in UNPRODUCTIVE else 0
             if released or submissions >= limits.max_submissions:
                 break
