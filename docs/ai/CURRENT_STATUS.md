@@ -20,7 +20,8 @@
   단계·시간·비용 한도, 행동 선택 실패, 문서 속 지시를 따르는 모델(없는 도구 거절, 문서 근거의 법적 주장 `official_source_required` 보류), 계산 결과 표시.
 - **평가 연결(2026-12-03 추가)**: `evaluation/gold_eval.py --mode agent --repeat k`(같은 문항·숨긴 해석례·Judge, 행마다 단계·도구 호출·제출·멈춤 이유·
   provider 보고 사용량, 요약에 pass^k·pass@k와 에이전트 지표, 예상 호출 문항당 5~15회 × k), `evaluation/agent_tool_check.py`(실서비스 도구 확인, 무료).
-  테스트 4개 추가 후 1,588 passed, 2 skipped, 8 failed(위와 같은 tiktoken 차단). **둘 다 실행하지 않았다.**
+  `evaluation/chat_flexibility.py --mode agent --repeat k`(같은 턴을 에이전트로, 계산 표시는 amount·scenarios, 질문만은 ask_only, 공개 주장이 없으면
+  no_answer로 분류해 같은 기준으로 채점; `--yes-paid` 없이는 계획만 출력). 테스트 6개 추가 후 1,590 passed, 2 skipped, 8 failed(위와 같은 tiktoken 차단). **둘 다 실행하지 않았다.**
 - **하지 않은 것**: 실제 DB·Neo4j·법령 데이터로 도구 실행(검색·과거 법령·위임 조회 SQL은 가짜 서비스로만 확인), 실모델 호출(실제 모델이 도구를
   잘 고르는지, 제출 형식을 지키는지는 모른다), 채팅·SSE 연결.
 

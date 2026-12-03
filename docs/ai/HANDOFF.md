@@ -17,7 +17,7 @@
 | # | 작업 | 실모델 비용 |
 |---|---|---|
 | A0 | tool calling 확인: PC에서 `python evaluation/tool_calling_probe.py --output evaluation/runs/tool-calling-probe/free`(무료) → `--yes-paid`(5회). 결과로 provider 고유 tool calling 어댑터 여부를 ADR-084에 기록 | 있음(5회) |
-| A1 | `chat_flexibility.py`에도 `--mode agent`(정답셋 `gold_eval.py --mode agent --repeat k`는 구현됨: 같은 문항·Judge, 단계·도구 호출·제출·비용·멈춤 이유, pass^k) | 없음(실행은 유료) |
+| A1 | (구현됨) `gold_eval.py`·`chat_flexibility.py`의 `--mode agent --repeat k`. 남은 무료 작업: 프롬프트 주입 회귀 세트, 두 모드 비교 보고서(McNemar·신뢰구간·비용) | 없음(실행은 유료) |
 | A2 | PC에서 `python evaluation/agent_tool_check.py --output evaluation/runs/agent-tool-check/<이름>`(무료, 서비스 켠 뒤): 검색·현행·호·과거 보관소·위임 SQL·그래프 이웃·계산·문서 경로를 실제 데이터로 확인 | 없음 |
 | A3 | 실모델 스모크 3~5문항(`AGENT_DECIDER=json`, A0이 통과하면 `native`도): 도구 선택·제출 형식·헛도는 비율 확인 후 프롬프트·도구 설명 조정 | 있음(문항당 약 5~15회) |
 | A4 | 채팅 연결(`AGENT_MODE` 같은 플래그, SSE 진행 표시) — 비교 결과가 나온 뒤 | 없음 |
@@ -57,6 +57,8 @@
 - **검증**: [CURRENT_STATUS.md](CURRENT_STATUS.md) "에이전트 모드 도구 계층". 실모델·DB 호출 없음.
 - **이어서 추가**: `evaluation/agent_tool_check.py`(실서비스 도구 9개 확인, 무료), `gold_eval.py`의 `--mode agent`·`--repeat`(`observe_agent`,
   `repeat_summary`의 pass^k·pass@k, `agent_summary`의 평균 단계·도구 호출·헛도는 행동 비율·멈춤 이유·비용), `AgentResult.evidence`.
+  `chat_flexibility.py --mode agent --repeat k`(같은 턴을 `run_agent`로, 답을 같은 종류로 분류해 같은 채점, `AgentResult.calculations`).
+  40건 × k=3이면 147턴, 예상 호출 441~2,058회(상한은 턴마다 단계·제출 한도를 다 쓸 때).
 - **미확인**: 실제 데이터에서 `read_article`의 과거 보관소 경로, `follow_references`의 위임 조회 SQL, 그래프 이웃 키.
 
 ## 2026-11-14 점검 지적 정리(평가 결과 파일·답변 검사 모듈 분리·문서 크기)

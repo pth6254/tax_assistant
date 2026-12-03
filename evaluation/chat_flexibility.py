@@ -10,6 +10,12 @@ reported as `model_path`. `--yes-paid` lets the calls through (and counts them).
 their rate tables from the database, so run it where DATABASE_URL reaches it:
 
     python -m evaluation.chat_flexibility --output evaluation/runs/chat-flexibility-baseline
+
+--mode agent replays the same turns through the experimental agent loop (app/services/agent, ADR-084) instead
+of the tool step, and scores them the same way: a shown calculator result is "amount" or "scenarios", questions
+without anything else "ask_only", released claims with questions "explain_ask", released claims alone
+"analysis", nothing released "no_answer". Every agent turn calls the model, so it needs --yes-paid (without it
+the plan is printed and nothing runs). --repeat k replays every case k times.
 """
 import argparse
 import asyncio
@@ -109,6 +115,44 @@ def classify(run, blocked_before, counter):
     return {"kind": "error", "detail": f"{run.tool}:{run.status}:{run.error_code}"}
 
 
+def classify_agent(result):
+    """The agent's reply in the kinds `score` reads, with its own metrics."""
+    review = result.review
+    asked = list(review.questions) if review else []
+    metrics = {"stop_reason": result.stop_reason, "steps": result.steps, "tool_calls": result.tool_calls,
+               "submissions": result.submissions, "seconds": result.seconds, "usage": result.usage,
+               "trace": result.trace}
+    calcs = result.calculations
+    if calcs and any(c.scenarios for c in calcs):
+        cases = [s for c in calcs for s in c.scenarios]
+        kind = {"kind": "scenarios", "params": [s.calculation.params for s in cases],
+                "taxes": [s.calculation.result.final_tax for s in cases], "labels": [s.label for s in cases],
+                "asked": asked}
+    elif calcs:
+        kind = {"kind": "amount", "params": [c.params for c in calcs],
+                "taxes": [c.result.final_tax if c.result else None for c in calcs], "asked": asked}
+    elif review and review.released:
+        kind = {"kind": "explain_ask" if asked else "analysis", "asked": asked}
+    elif asked:
+        kind = {"kind": "ask_only", "asked": asked}
+    else:
+        kind = {"kind": "no_answer"}
+    return {**kind, "agent": metrics}
+
+
+async def replay_agent(case, counter, *, run=None):
+    """The same turns through the agent loop; the stored history holds the user's words and the shown answers."""
+    if run is None:
+        from app.services.agent.loop import run_agent as run
+    stored, turns = [], []
+    for text in case["turns"]:
+        before = counter.calls
+        result = await run(text, user_id=PROBE_USER, history=list(stored))
+        turns.append({"text": text, **classify_agent(result), "calls": counter.calls - before})
+        stored += [{"role": "user", "content": text}, {"role": "assistant", "content": result.answer}]
+    return turns
+
+
 def _matches(expected, observed):
     return observed in expected if isinstance(expected, list) else observed == expected
 
@@ -123,7 +167,7 @@ def score(case, turns):
     elif expect["reply"] == "explain":
         reply_ok = final in {"explain_ask", "analysis", "amount", "scenarios"}
     else:
-        reply_ok = final not in {"ask_only", "error"}
+        reply_ok = final not in {"ask_only", "error", "no_answer"}
     last_amount = next((t for t in reversed(turns) if t["kind"] in AMOUNT_KINDS), None)
     params = expect.get("params", {})
     matched = {key: bool(last_amount) and all(_matches(value, p.get(key)) for p in last_amount["params"])
@@ -188,7 +232,36 @@ def summarize(results):
         "unneeded_asks": sum(len(r["score"]["unneeded_asks"]) for r in results),
         "repeated_asks": sum(len(r["score"]["repeated_asks"]) for r in results),
         "model_calls": sum(t.get("calls", 0) for t in turns),
+        **agent_summary(results),
     }
+
+
+def agent_summary(results):
+    """pass^k over repeated cases and the agent's own metrics; empty for a workflow run."""
+    turns = [t for r in results for t in r["turns"] if "agent" in t]
+    if not turns:
+        return {}
+    by_case = {}
+    for r in results:
+        by_case.setdefault(r["id"], []).append(r["score"]["reply_ok"])
+    k = min(len(v) for v in by_case.values())
+    stops, costs = {}, []
+    for t in turns:
+        stops[t["agent"]["stop_reason"]] = stops.get(t["agent"]["stop_reason"], 0) + 1
+        if isinstance(t["agent"]["usage"].get("cost"), (int, float)):
+            costs.append(t["agent"]["usage"]["cost"])
+    actions = [s for t in turns for s in t["agent"]["trace"] if s.get("action")]
+    return {"agent": {
+        "repeats": k,
+        "reply_ok_all_k": f"{sum(all(v[:k]) for v in by_case.values())}/{len(by_case)}",
+        "no_answer_turns": sum(t["kind"] == "no_answer" for t in turns),
+        "mean_steps": round(sum(t["agent"]["steps"] for t in turns) / len(turns), 2),
+        "mean_tool_calls": round(sum(t["agent"]["tool_calls"] for t in turns) / len(turns), 2),
+        "unproductive_action_rate": round(sum(s["status"] in {"repeated", "invalid_arguments", "no_action"}
+                                              for s in actions) / len(actions), 3) if actions else None,
+        "stop_reasons": stops,
+        "cost_total": round(sum(costs), 6) if costs else None,
+    }}
 
 
 def rescore(saved, dataset, source):
@@ -216,6 +289,8 @@ async def main():
     parser.add_argument("--only", help="comma-separated case ids")
     parser.add_argument("--yes-paid", action="store_true", help="let model calls through (they are billed)")
     parser.add_argument("--rescore", help="score a saved results.json again with the current dataset (no run)")
+    parser.add_argument("--mode", choices=["workflow", "agent"], default="workflow")
+    parser.add_argument("--repeat", type=int, default=1, help="agent mode: replay every case k times")
     args = parser.parse_args()
     dataset = json.loads(Path(args.dataset).read_text(encoding="utf-8"))
     if args.rescore:
@@ -228,14 +303,26 @@ async def main():
     if args.only:
         wanted = set(args.only.split(","))
         cases = [c for c in cases if c["id"] in wanted]
+    repeat = max(1, args.repeat) if args.mode == "agent" else 1
+    if args.mode == "agent" and not args.yes_paid:
+        import config
+        turns = sum(len(c["turns"]) for c in cases) * repeat
+        print(json.dumps({"mode": "agent", "cases": len(cases), "repeat": repeat, "turns": turns,
+                          "decider": config.AGENT_DECIDER,
+                          "estimated_calls": [turns * 3, turns * (config.AGENT_MAX_STEPS + config.AGENT_MAX_SUBMISSIONS)],
+                          "note": "every agent turn calls the model; add --yes-paid to run"}, ensure_ascii=False, indent=2))
+        return
     counter = CallCounter(args.yes_paid)
     counter.install()
     record_readings()
     await get_pool()
+    if args.mode == "agent":
+        from app.services.search.bm25_search_service import warm_bm25_index
+        await warm_bm25_index()
     results = []
     try:
-        for case in cases:
-            turns = await replay(case, counter)
+        for case in [c for c in cases for _ in range(repeat)]:
+            turns = await (replay_agent(case, counter) if args.mode == "agent" else replay(case, counter))
             results.append({"id": case["id"], "tool": case["tool"], "expect": case["expect"], "turns": turns,
                             "score": score(case, turns)})
             s = results[-1]["score"]
@@ -245,8 +332,14 @@ async def main():
                   + (f" | 불필요 질문 {len(s['unneeded_asks'])}" if s["unneeded_asks"] else "")
                   + (f" | 반복 질문 {len(s['repeated_asks'])}" if s["repeated_asks"] else ""), flush=True)
     finally:
+        if args.mode == "agent":
+            from app.services.embedding_service import close_http_client
+            from app.services.graph.store import close_graph_reader
+            await close_http_client()
+            await close_graph_reader()
         await close_pool()
-    report = {"summary": summarize(results), "paid": args.yes_paid, "dataset_version": dataset.get("version"),
+    report = {"summary": summarize(results), "paid": args.yes_paid, "mode": args.mode, "repeat": repeat,
+              "dataset_version": dataset.get("version"),
               "results": results}
     write_results(Path(args.output), report)
     print(json.dumps(report["summary"], ensure_ascii=False, indent=2))

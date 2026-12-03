@@ -46,6 +46,7 @@ class AgentResult:
     usage: dict = field(default_factory=dict)
     decider: str = ""
     evidence: list = field(default_factory=list)   # law and reference of every record the tools fetched
+    calculations: list = field(default_factory=list)   # the CalcRuns the answer shows
 
 
 def render(session: AgentSession, review: agent_answer.Review) -> str:
@@ -161,7 +162,8 @@ async def run_agent(query: str, *, user_id: str, history=None, decider: Decider 
         steps=len(steps), tool_calls=sum(1 for c in session.calls if c.tool != SUBMIT), submissions=submissions,
         seconds=round(time.monotonic() - started, 2), usage=_usage_delta(before), decider=decider.name,
         evidence=[{"law_name": r.law_name, "reference": r.reference, "origin": r.origin}
-                  for r in session.records.values()])
+                  for r in session.records.values()],
+        calculations=[session.calculations[key] for key in shown.calculations] if shown else [])
     logger.info("[AGENT] decider=%s status=%s stop=%s steps=%d tools=%d submissions=%d seconds=%.1f",
                 result.decider, result.status, result.stop_reason, result.steps, result.tool_calls,
                 result.submissions, result.seconds)
