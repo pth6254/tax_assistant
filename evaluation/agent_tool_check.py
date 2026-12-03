@@ -4,8 +4,9 @@ Unit tests replace the services with fakes. This checks what they cannot: the is
 lookup, the history archive for a date before the current wording, the delegated-article SQL and the graph
 neighbours, the calculator with stored rates, the user-document search path, and the read of a named article of a
 law the database does not hold (official law API at law.go.kr: free, needs LAW_API_KEY, one search and one text
-fetch per law, only the law's name is sent). Each check records the tool's status, error code, time and what it
-returned; the script exits 1 when a tool failed (error or timeout).
+fetch per law, only the law's name is sent), and the search and read of 법제처 interpretations through the same API
+(the search keywords are sent). Each check records the tool's status, error code, time and what it returned; the
+script exits 1 when a tool failed (error or timeout).
 
     python evaluation/agent_tool_check.py --output evaluation/runs/agent-tool-check/<name>
 
@@ -55,11 +56,29 @@ CHECKS = [
      "ok(조문이 저장되지 않은 세법도 같은 길로 읽음)"),
     ("read_outside_unknown_law", "read_article", {"law": "가상행위규제법", "article": "제1조", "as_of": None},
      "not_found/outside_law_not_found"),
+    # 법제처 interpretations through the official API: a search lists candidates, a read makes one evidence.
+    ("search_interpretations", "search_interpretations", {"query": "1세대 1주택 비과세"}, "ok, 후보(사건번호·제목), 근거 아님"),
+    ("read_listed_interpretation", "read_interpretation", {"case_no": "@search_interpretations"},
+     "ok, 질의요지·회답·이유와 회신일 안내"),
+    ("search_other_field", "search_interpretations", {"query": "건축협의 지방자치단체"}, "ok, 세법 밖 해석례 후보"),
+    ("read_unstored_interpretation", "read_interpretation", {"case_no": "@search_other_field"},
+     "ok, read_from=official_api(저장되지 않은 해석례)"),
+    ("read_stored_interpretation", "read_interpretation", {"case_no": "10-0075"}, "ok, read_from=database"),
+    ("read_unknown_interpretation", "read_interpretation", {"case_no": "99-9999"}, "not_found/case_not_found"),
+    ("search_with_personal_data", "search_interpretations", {"query": "주민번호 9001011234567 근로소득"},
+     "invalid_arguments/invalid_query(아무것도 보내지 않음)"),
+    ("search_hidden_interpretation", "search_interpretations", {"query": "부당해고 근로소득"},
+     "평가가 숨긴 10-0075가 목록에 없음"),
+    ("read_hidden_interpretation", "read_interpretation", {"case_no": "10-0412"}, "not_found/case_not_found(평가가 숨김)"),
     ("documents_empty", "search_my_documents", {"query": "증여 계약서"}, "not_found"),
+    ("search_interpretations_after_document", "search_interpretations", {"query": "근로소득 범위"},
+     "not_found/outside_blocked"),
     ("read_outside_after_document", "read_article", {"law": "민법", "article": "제750조", "as_of": None},
      "not_found/outside_blocked(문서를 본 뒤에는 밖으로 나가지 않음)"),
 ]
 QUESTION = "아버지에게 1억원을 증여받았어. 증여세 얼마야?"
+# What an evaluation would hide while these checks run (hybrid_search_service.EXCLUDED_INTERPRETATIONS).
+HIDDEN = {"search_hidden_interpretation": {"10-0075"}, "read_hidden_interpretation": {"10-0412"}}
 
 
 def summary_of(result) -> dict:
@@ -67,6 +86,8 @@ def summary_of(result) -> dict:
         body = json.loads(result.content)
     except (json.JSONDecodeError, TypeError):
         return {"text": result.content[:300]}
+    if "results" in body and body["results"] and "case_no" in body["results"][0]:
+        return {"count": len(body["results"]), "cases": [f"{r['case_no']} {r['replied_on']} {r['title'][:50]}" for r in body["results"]]}
     if "results" in body:
         return {"count": len(body["results"]), "official": sum(r["official"] for r in body["results"]),
                 "articles": [f"{r['law']} {r['article']}" for r in body["results"]]}
@@ -81,29 +102,50 @@ def summary_of(result) -> dict:
     if "missing" in body:
         return {"missing": body["missing"], "accepted": body.get("accepted"), "rejected": body.get("rejected")}
     if "text" in body:
-        return {"law": body.get("law"), "article": body.get("article"), "official": body.get("official"), "chars": len(body["text"]),
+        return {"law": body.get("law") or body.get("applies"), "article": body.get("article") or body.get("case_no"),
+                "replied_on": body.get("replied_on"), "official": body.get("official"), "chars": len(body["text"]),
                 "in_force_since": body.get("in_force_since"), "note": body.get("note"), "head": body["text"][:120]}
     return {"keys": sorted(body)}
+
+
+def listed_cases(result) -> list[str]:
+    try:
+        return [r["case_no"] for r in json.loads(result.content).get("results", []) if "case_no" in r]
+    except (json.JSONDecodeError, TypeError, AttributeError):
+        return []
 
 
 async def run_checks() -> list[dict]:
     from app.services.agent.session import AgentSession
     from app.services.agent.tools import run_tool
+    from app.services.search.hybrid_search_service import EXCLUDED_INTERPRETATIONS
     session = AgentSession(user_id=NO_USER, query=QUESTION, today=date.today())
     ids, rows = {}, []
     for name, tool, arguments, expected in CHECKS:
-        if arguments.get("evidence_id", "").startswith("@"):
-            source = ids.get(arguments["evidence_id"][1:])
+        # "@check" takes the first evidence id, or the first listed case number, an earlier check returned.
+        chained = next((key for key, value in arguments.items() if str(value).startswith("@")), None)
+        if chained:
+            source = ids.get(arguments[chained][1:])
             if not source:
                 rows.append({"check": name, "tool": tool, "status": "skipped", "reason": "앞 단계가 근거를 주지 않음"})
                 continue
-            arguments = {"evidence_id": source[0]}
+            arguments = {chained: source[0]}
         started = time.monotonic()
-        result = await run_tool(session, tool, arguments)
-        ids[name] = result.evidence_ids
+        token = EXCLUDED_INTERPRETATIONS.set(frozenset(HIDDEN.get(name, ())))
+        try:
+            result = await run_tool(session, tool, arguments)
+        finally:
+            EXCLUDED_INTERPRETATIONS.reset(token)
+        ids[name] = result.evidence_ids or listed_cases(result)
         rows.append({"check": name, "tool": tool, "arguments": arguments, "expected": expected,
                      "status": result.status, "error_code": result.error_code,
                      "seconds": round(time.monotonic() - started, 2), "result": summary_of(result)})
+        if tool == "read_interpretation" and result.evidence_ids:
+            source_id = session.records[result.evidence_ids[0]].source_id
+            rows[-1]["result"]["read_from"] = "official_api" if source_id.startswith("expcapi:") else "database"
+        if name in HIDDEN:
+            rows[-1]["hidden"] = sorted(HIDDEN[name])
+            rows[-1]["hidden_listed"] = bool(set(listed_cases(result)) & HIDDEN[name])
         print(f"{name:20} {result.status:18} {result.error_code or '':24} {rows[-1]['seconds']}s", flush=True)
     return rows
 
@@ -132,7 +174,7 @@ def main() -> int:
     report = asyncio.run(go())
     args.output.mkdir(parents=True, exist_ok=True)
     (args.output / "report.json").write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8")
-    failed = [r["check"] for r in report["checks"] if r["status"] in {"error", "timeout"}]
+    failed = [r["check"] for r in report["checks"] if r["status"] in {"error", "timeout"} or r.get("hidden_listed")]
     print(json.dumps({"failed": failed, "report": str(args.output / "report.json")}, ensure_ascii=False))
     return 1 if failed else 0
 

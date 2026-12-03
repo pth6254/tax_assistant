@@ -17,6 +17,10 @@ async def test_checks_run_in_order_and_chain_the_evidence_id(monkeypatch):
         if name == "follow_references":
             return ToolResult("ok", json.dumps({"references": [{"law": "소득세법 시행령", "article": "제154조",
                                                                 "relation": "위임"}]}))
+        if name == "search_interpretations":
+            cases = ["10-0075", "17-0598"] if arguments["query"] == "부당해고 근로소득" else ["20-0577"]
+            return ToolResult("ok", json.dumps({"results": [{"case_no": c, "title": "제목", "replied_on": "2020-12-30",
+                                                             "agency": "법제처"} for c in cases]}))
         if name == "calculate":
             return ToolResult("needs_input", json.dumps({"missing": ["받는 사람 나이"], "accepted": {}, "rejected": []}))
         return ToolResult("not_found", "없음")
@@ -27,6 +31,10 @@ async def test_checks_run_in_order_and_chain_the_evidence_id(monkeypatch):
     assert follow["arguments"] == {"evidence_id": "E1"} and "제154조" in follow["result"]["references"][0]
     assert next(r for r in rows if r["check"] == "calculate_gift")["result"]["missing"] == ["받는 사람 나이"]
     assert next(r for r in rows if r["check"] == "read_current")["result"]["official"] is True
+    # A listed case number chains into the read, and a hidden case that is listed is reported.
+    assert next(r for r in rows if r["check"] == "read_listed_interpretation")["arguments"] == {"case_no": "20-0577"}
+    leaked = next(r for r in rows if r["check"] == "search_hidden_interpretation")
+    assert leaked["hidden"] == ["10-0075"] and leaked["hidden_listed"] is True
 
 
 async def test_a_missing_seed_skips_the_reference_check(monkeypatch):
