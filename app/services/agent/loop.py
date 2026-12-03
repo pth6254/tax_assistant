@@ -78,15 +78,19 @@ def _submission_feedback(review: agent_answer.Review, left: int) -> tuple[str, s
             "withheld": review.feedback, "submissions_left": left}
     if review.status != "released":
         body["note"] = ("보류된 주장은 공개되지 않습니다. 남은 제출 횟수 안에서 근거를 더 찾거나 주장을 고쳐 다시 제출하세요. "
-                        "다시 제출하지 않으면 지금까지 통과한 주장만 공개됩니다.")
+                        "다시 제출하지 않으면 지금까지 통과한 주장만 공개됩니다. 다시 제출할 때는 통과한 주장(released_claims)을 "
+                        "그대로 포함하세요. 빼면 그 결론이 답에서 사라집니다.")
     return review.status, json.dumps(body, ensure_ascii=False)
 
 
 def _better(review, best):
-    """More released claims, then more calculations, then fewer withheld claims; on a tie the later submission,
-    which the model wrote after reading the feedback on the earlier one."""
+    """More released legal conclusions first: a submission that drops a checked conclusion and keeps only a summary
+    of the sources is not an improvement, however clean it is (paid smoke 2026-12-03, gold-10-0412). Then more
+    released claims, more calculations, fewer withheld claims; on a tie the later submission, which the model wrote
+    after reading the feedback on the earlier one."""
     def rank(r):
-        return len(r.released), len(r.calculations), -len(r.rejected)
+        conclusions = sum(getattr(c, "kind", "") == "legal" for c in r.released)
+        return conclusions, len(r.released), len(r.calculations), -len(r.rejected)
     return best is None or rank(review) >= rank(best)
 
 

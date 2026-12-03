@@ -206,14 +206,13 @@ async def test_a_calculation_is_shown_from_the_calculator_only():
 async def test_invalid_submissions_are_explained_and_do_not_use_up_the_submission_limit():
     def unreadable(session, steps):
         answer = submission(next(iter(session.records)), calculation_ids=["C123"])
-        answer["issues"][0]["law"] = "양도세법"
         return act("submit_answer", **answer)
     decider = Scripted(act("search_law", query="파산선고", law=None), unreadable, unreadable,
                        submit_with_first_record(text="소득세법 제89조에 따라 세액은 1,000,000원 줄어듭니다."),
                        submit_with_first_record())
     result = await run(decider)
     feedback = json.loads(decider.seen[2][-1].observations[0].content)
-    assert any("law" in p for p in feedback["problems"]) and any("calculation_ids" in p for p in feedback["problems"])
+    assert any("calculation_ids" in p for p in feedback["problems"])
     assert feedback["submissions_left"] == 2   # still both
     assert [t["status"] for t in result.trace] == ["ok", "invalid_arguments", "invalid_arguments", "withheld", "released"]
     assert result.status == "answered" and result.submissions == 2
@@ -348,3 +347,19 @@ def test_a_date_that_bounds_a_period_is_not_the_events_day():
     assert dates("임야를 2008. 9. 21. 이전에 양도한 경우") == [] and dates("2008. 2. 28. 이전 시행령에 따른") == []
     assert dates("2010. 1. 1.부터 2010. 12. 31.까지 지급한 금액") == [] and dates("2008. 9. 21. 전에 양도") == []
     assert dates("2008. 9. 21. 전세계약을 맺고 2009. 3. 2. 양도") == ["2008.9.21", "2009.3.2"]
+
+
+def test_a_later_submission_that_drops_the_released_conclusion_does_not_replace_it():
+    """Paid smoke 2026-12-03, gold-10-0412: the conclusion was released, then resubmitted away for a clean summary."""
+    from types import SimpleNamespace as Claim
+    first = agent_answer.Review("partly_released", released=[Claim(kind="legal", id="C1")], rejected={"C2": ["semantic_check_not_passed"]})
+    retreat = agent_answer.Review("released", released=[Claim(kind="source_summary")])
+    both = agent_answer.Review("released", released=[Claim(kind="legal"), Claim(kind="source_summary")])
+    assert not loop._better(retreat, first) and loop._better(both, first) and loop._better(first, retreat)
+    status, content = loop._submission_feedback(first, 1)
+    assert status == "partly_released" and "그대로 포함" in json.loads(content)["note"]
+
+
+def test_an_issue_about_a_law_outside_the_tax_laws_is_an_issue_across_laws():
+    assert [agent_answer.issue_law(n) for n in ("질서위반행위규제법", "ALL", "소득세법 시행규칙", " 국세기본법 ", "양도세법")] == [
+        "ALL", "ALL", "소득세법", "국세기본법", "ALL"]

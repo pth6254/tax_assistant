@@ -25,7 +25,7 @@ from app.services.temporal_scope import is_event_date
 class SubmittedIssue(AIOutput):
     id: str = Field(max_length=8, description="I1, I2 …")
     request_quote: str = Field(max_length=300, description="이 쟁점을 묻는 질문 부분(질문 원문 그대로)")
-    law: str = Field(max_length=40, description="쟁점의 법령(알려진 세법, 그 시행령·시행규칙도 됨) 또는 ALL")
+    law: str = Field(max_length=40, description="쟁점의 법령(세법이면 그 이름, 세법 밖이거나 여러 법에 걸치면 ALL)")
     question: str = Field(max_length=300, description="이 쟁점에서 답할 것")
 
 
@@ -82,12 +82,11 @@ def asked_part(quote: str, query: str) -> str:
     return query[positions[start]:positions[start + len(wanted) - 1] + 1] if start >= 0 else query
 
 
-def issue_law(name: str) -> str | None:
-    """ALL, or the known tax law a submitted name belongs to (its decree and rule count as the law)."""
-    if name.strip() == "ALL":
-        return "ALL"
+def issue_law(name: str) -> str:
+    """The known tax law a submitted name belongs to (its decree and rule count as the law), otherwise ALL: an
+    issue about another law (질서위반행위규제법) is an issue across laws, not an unreadable submission."""
     family = re.sub(r"\s*시행(?:령|규칙)$", "", name.strip()).replace(" ", "")
-    return next((law for law in KNOWN_LAWS if law.replace(" ", "") == family), None)
+    return next((law for law in KNOWN_LAWS if law.replace(" ", "") == family), "ALL")
 
 
 # A dotted date ("2008. 9. 21.") is an event date unless it dates a law ("2008. 12. 26. 법률 제9270호로 개정되기 전")
@@ -115,10 +114,6 @@ def _plan(session: AgentSession, submitted: SubmitAnswerInput) -> tuple[Question
     ids = [i.id for i in submitted.issues]
     if len(set(ids)) != len(ids):
         problems.append("쟁점 ID가 중복됐습니다.")
-    for issue in submitted.issues:
-        if issue_law(issue.law) is None:
-            problems.append(f"{issue.id}: law는 알려진 세법({', '.join(KNOWN_LAWS)})이나 그 시행령·시행규칙, 또는 ALL이어야 합니다. "
-                            "세법이 아닌 법령의 쟁점은 ALL로 쓰세요.")
     if problems:
         return None, problems
     issues = [Issue(id=i.id, request_quote=asked_part(i.request_quote, session.query), law=issue_law(i.law),
