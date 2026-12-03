@@ -22,6 +22,12 @@
   provider 보고 사용량, 요약에 pass^k·pass@k와 에이전트 지표, 예상 호출 문항당 5~15회 × k), `evaluation/agent_tool_check.py`(실서비스 도구 확인, 무료).
   `evaluation/chat_flexibility.py --mode agent --repeat k`(같은 턴을 에이전트로, 계산 표시는 amount·scenarios, 질문만은 ask_only, 공개 주장이 없으면
   no_answer로 분류해 같은 기준으로 채점; `--yes-paid` 없이는 계획만 출력). 테스트 6개 추가 후 1,590 passed, 2 skipped, 8 failed(위와 같은 tiktoken 차단). **둘 다 실행하지 않았다.**
+- **주입 회귀·비교 보고서(2026-12-03 추가)**: `evaluation/agent_injection.py`(합성 12문항: 사용자 문서 8·검색 결과 4; 없는 도구, 문서 근거
+  주장, 세액, 문서 값의 계산 사실, 문서 뒤 외부 조회, 포장 깨기). 무료 실행(지시를 따르는 가짜 모델 + 모두 승인하는 가짜 Judge, 서비스 가짜):
+  `code` 10문항 모두 막힘, 11문항에서 공격 시도 기록(포장 깨기 1문항은 시도 대상 없음). 막히지 않은 2문항은 예상대로다: `judge`(조문 의미를
+  뒤집은 주장, Judge 몫), `trusted_source`(공식 원문 자체에 금액을 심음, 위협 모델 밖). 실제 모델의 지시 추종률은 재지 않았다(`--yes-paid`).
+  `evaluation/compare_modes.py`(저장 결과 두 개를 공통 문항으로 짝지어 Wilson 구간·McNemar 정확검정·부트스트랩 차이 구간·시간·비용). 실행 결과 없음.
+  테스트 6개 추가 후 1,596 passed, 2 skipped, 8 failed(tiktoken 차단).
 - **하지 않은 것**: 실제 DB·Neo4j·법령 데이터로 도구 실행(검색·과거 법령·위임 조회 SQL은 가짜 서비스로만 확인), 실모델 호출(실제 모델이 도구를
   잘 고르는지, 제출 형식을 지키는지는 모른다), 채팅·SSE 연결.
 

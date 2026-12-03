@@ -223,6 +223,7 @@ async def observe_agent(question, *, run=None):
 
 
 async def run(cases, output: Path, *, observe=None, call=call_judge, mode="workflow", repeat=1):
+    from app.services.llm_client import usage_totals
     from app.services.search.hybrid_search_service import EXCLUDED_INTERPRETATIONS
     if observe is None:
         if mode == "agent":
@@ -238,12 +239,15 @@ async def run(cases, output: Path, *, observe=None, call=call_judge, mode="workf
             if (case["id"], attempt) in done:
                 continue
             token = EXCLUDED_INTERPRETATIONS.set(frozenset({case["interpretation"]}))
+            before = usage_totals()
             try:
                 observation = await observe(case["question"])
             finally:
                 EXCLUDED_INTERPRETATIONS.reset(token)
+            # Provider-reported tokens and cost of producing the answer (the gold judge's call is not included).
+            answer_usage = {k: round(v - before.get(k, 0), 6) for k, v in usage_totals().items()}
             judgement = await judge(case, observation.get("answer") or "", call=call)
-            row = {**record(case, observation, judgement, repeat=attempt), "mode": mode}
+            row = {**record(case, observation, judgement, repeat=attempt), "mode": mode, "answer_usage": answer_usage}
             with path.open("a", encoding="utf-8") as file:
                 file.write(json.dumps(row, ensure_ascii=False) + "\n")
             print(f"[{index}/{len(cases)}#{attempt}] {case['id']} {row['outcome']} status={row['status']} "

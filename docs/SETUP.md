@@ -422,6 +422,20 @@ python scripts/evaluate.py suite --mode live --include-draft --output evaluation
 기존 `eval_rag.py`·`eval_graph_rag.py`는 제거했습니다. 실행 명령은 `scripts/evaluate.py`로 통일하고, CLI 구현은 `evaluation/cli.py`에 둡니다. 과거 결과 파일은 보존합니다.
 스키마·판정 기준·검수·재현 방법은 [평가 파이프라인 문서](../evaluation/README.md)를 참고하세요.
 
+### 에이전트 모드 평가(실험)
+
+```bash
+# 프롬프트 주입 회귀(무료: 지시를 따르는 가짜 모델·모두 승인하는 가짜 Judge, 코드 방어 문항이 뚫리면 exit 1)
+python evaluation/agent_injection.py --output evaluation/runs/agent-injection/free
+
+# 정답셋·채팅 계산을 에이전트로(유료, --yes-paid 없이는 예상 호출 수만 출력)
+python evaluation/gold_eval.py --mode agent --repeat 3 --split dev --limit 10 --output evaluation/runs/gold-agent/<이름>
+python -m evaluation.chat_flexibility --mode agent --repeat 3 --output evaluation/runs/chat-flexibility-agent/<이름>
+
+# 저장된 두 실행 비교(무료): Wilson 구간, McNemar 정확검정, 부트스트랩 차이 구간, 시간·비용
+python evaluation/compare_modes.py --a evaluation/runs/gold/<워크플로> --b evaluation/runs/gold-agent/<에이전트> --split dev --output evaluation/runs/compare/<이름>
+```
+
 ## 환경 변수
 
 | 변수명 | 필수 | 기본값 | 설명 |
