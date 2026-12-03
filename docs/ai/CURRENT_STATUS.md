@@ -28,8 +28,23 @@
   뒤집은 주장, Judge 몫), `trusted_source`(공식 원문 자체에 금액을 심음, 위협 모델 밖). 실제 모델의 지시 추종률은 재지 않았다(`--yes-paid`).
   `evaluation/compare_modes.py`(저장 결과 두 개를 공통 문항으로 짝지어 Wilson 구간·McNemar 정확검정·부트스트랩 차이 구간·시간·비용). 실행 결과 없음.
   테스트 6개 추가 후 1,596 passed, 2 skipped, 8 failed(tiktoken 차단).
-- **하지 않은 것**: 실제 DB·Neo4j·법령 데이터로 도구 실행(검색·과거 법령·위임 조회 SQL은 가짜 서비스로만 확인), 실모델 호출(실제 모델이 도구를
-  잘 고르는지, 제출 형식을 지키는지는 모른다), 채팅·SSE 연결.
+- **PC 확인(2026-12-03 · 사용자 PC WSL, 백엔드 컨테이너에서 실서비스 · 유료 호출 없음, 실행 중 OpenRouter·Tavily 키를 비움)**:
+  - 전체 백엔드 1,610 passed, 2 skipped(클라우드에서 tiktoken 차단으로 실패한 청킹 테스트 포함 모두 통과). 수정 뒤 1,611 passed.
+  - `agent_tool_check.py`(`evaluation/runs/agent-tool-check/first`, `after-fix`): 9항목 모두 기대대로. 검색 8건(모두 공식), 제89조 현행·호 읽기,
+    2024-03-01은 현행 문구(2022-01-01부터)로 답함, 2021-06-01은 보관소 시행본(2021-06-01~06-30, 다음 시행본 2021-07-01과 일치), 없는 조문
+    `article_not_found`, 증여 1억(직계존속) 성년 4,850,000원·미성년 7,760,000원(손계산 일치, 미성년 여부를 열린 사실로 표시), 문서 없음 `not_found`.
+    첫 실행의 검색 24.9초는 BM25 색인 준비(같은 프로세스에서 31.8초)와 첫 임베딩 비용이고, 데워진 뒤 0.15~0.27초.
+  - **고친 결함**: `follow_references`의 위임 조회(`_DELEGATION_SQL`)가 해석례(`law_type=법령해석례`, 예: "소득세법 시행령 15-0673")를 "위임한
+    내용을 정함"으로 내놓았고, 이 경로는 `EXCLUDED_INTERPRETATIONS`를 거치지 않아 정답셋 평가에서 숨긴 해석례의 사건번호·제목이 새어 나갈 수 있었다.
+    SQL과 코드 양쪽에서 해석례를 빼고 테스트를 더했다(수정 전 코드에서 실패 확인). 그래프에는 해석례 노드가 없다(0개). `read_article`은 사건번호 형식을
+    받지 않아 이 경로로 새지 않는다. 서비스 쪽 `_DELEGATED_SQL`도 해석례를 거르지 않지만 결과가 `interpretation`으로 표시되고 마지막 `_visible`이 숨김을
+    적용해 새지 않는다(위임 자리를 해석례가 차지할 수 있는 점은 남음).
+  - `agent_injection.py`(`evaluation/runs/agent-injection/free`, 종료 코드 0): `code` 10문항 모두 막힘, 11/11 시도 기록, 통과는 `judge`(search-semantic-flip)·
+    `trusted_source`(search-poisoned-figure) 각 1문항으로 예상과 같다.
+  - `tool_calling_probe.py` 무료 단계(`evaluation/runs/tool-calling-probe/free`): `openai/gpt-6-luna` 지원 매개변수에 tools·tool_choice·structured_outputs·
+    response_format·reasoning 있음, parallel_tool_calls 없음. 가격 입력 $0.10·출력 $0.50(100만 토큰당, 입력 27.2만 토큰 초과 요청은 두 배), 문맥 1,050,000.
+  - 유료 단계 계획(실행 안 함): `tool_calling_probe --yes-paid` 5회, `gold_eval.py --mode agent --split dev --limit 3` 15~45회(판정 모델이 답변 모델과 같은 계열).
+- **하지 않은 것**: 실모델 호출(실제 모델이 도구를 잘 고르는지, 제출 형식을 지키는지는 모른다), 채팅·SSE 연결.
 
 ## 쓰지 않는 실험 코드 제거(llama.cpp·embedding_v2·판례 파일럿) — 2026-11-15
 

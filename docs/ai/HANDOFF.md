@@ -9,17 +9,17 @@
 
 **상태**: `main`에 직접 커밋하고 푸시는 요청이 있을 때만 한다. 계산기 7종(공식 계산 사례로 검증)과 쟁점별 근거 답변이 이 PC의 Docker에서
 돌고, 임시 터널로 지인에게 공유할 수 있다(초대 코드·하루 질문 한도). **세무 정답률은 아직 재지 않았다**: 공식 회답 정답셋·실행기·보류 보정기는
-구현돼 있고 실행 전이다. 에이전트 모드(실험, [ADR-084](DECISIONS.md))는 도구·장부·루프(JSON·native 어댑터)·제출 검사까지 만들었고, 가짜 모델로만 확인했다. 정답셋 실행기 `gold_eval.py --mode agent --repeat k`와 실서비스 도구 확인 스크립트는 만들었고 실행 전이며, 채팅에는 연결하지 않았다.
+구현돼 있고 실행 전이다. 에이전트 모드(실험, [ADR-084](DECISIONS.md))는 도구·장부·루프(JSON·native 어댑터)·제출 검사까지 만들었고, 루프는 가짜 모델로만 확인했다. 12-03 이 PC에서 도구를 실데이터로 확인했고(위임 조회 결함 수정), 주입 회귀·tool calling 무료 단계도 통과했다. 실모델 실행과 채팅 연결은 아직이다.
 수치는 [CURRENT_STATUS.md](CURRENT_STATUS.md), 결정은 [DECISIONS.md](DECISIONS.md), 순서와 채택 기준은 [ROADMAP.md](ROADMAP.md).
 
 ### 다음 작업
 
 | # | 작업 | 실모델 비용 |
 |---|---|---|
-| A0 | tool calling 확인: PC에서 `python evaluation/tool_calling_probe.py --output evaluation/runs/tool-calling-probe/free`(무료) → `--yes-paid`(5회). 결과로 provider 고유 tool calling 어댑터 여부를 ADR-084에 기록 | 있음(5회) |
+| A0 | tool calling 확인. 무료 단계 완료(12-03, `evaluation/runs/tool-calling-probe/free`: `openai/gpt-6-luna`는 tools·tool_choice·structured_outputs 지원, parallel_tool_calls는 목록에 없음). 남은 것: `--yes-paid`(5회, 추정 1센트 미만) → 결과로 native 어댑터 여부를 ADR-084에 기록 | 있음(5회) |
 | A1 | (구현됨) 평가 실행기 `--mode agent --repeat k`, 주입 회귀 `agent_injection.py`, 비교 `compare_modes.py`. PC에서 `python evaluation/agent_injection.py --output evaluation/runs/agent-injection/free`(무료) 확인. 워크플로 기준선은 `answer_usage`(비용)가 기록되는 지금 코드로 다시 돌려야 비용 비교가 된다 | 없음(실행은 유료) |
-| A2 | PC에서 `python evaluation/agent_tool_check.py --output evaluation/runs/agent-tool-check/<이름>`(무료, 서비스 켠 뒤): 검색·현행·호·과거 보관소·위임 SQL·그래프 이웃·계산·문서 경로를 실제 데이터로 확인 | 없음 |
-| A3 | 실모델 스모크 3~5문항(`AGENT_DECIDER=json`, A0이 통과하면 `native`도): 도구 선택·제출 형식·헛도는 비율 확인 후 프롬프트·도구 설명 조정 | 있음(문항당 약 5~15회) |
+| A2 | (완료 12-03) 실서비스 도구 확인 9항목 모두 정상(`evaluation/runs/agent-tool-check/after-fix`). 위임 조회가 해석례를 위임 조문으로 내놓고 정답셋 숨김을 우회하던 결함을 고쳤다(`0aca09c`). 남은 것: `search_law` 결과에 해석례·조문 종류 표시가 없다 | 없음 |
+| A3 | 실모델 스모크 3~5문항. 계획: `gold_eval.py --mode agent --split dev --limit 3` = 15~45회(판정 모델이 답변과 같은 계열, 추정 1~6센트). (`AGENT_DECIDER=json`, A0이 통과하면 `native`도): 도구 선택·제출 형식·헛도는 비율 확인 후 프롬프트·도구 설명 조정 | 있음(문항당 약 5~15회) |
 | A4 | 채팅 연결(`AGENT_MODE` 같은 플래그, SSE 진행 표시) — 비교 결과가 나온 뒤 | 없음 |
 | 1 | 공식 회답 정답셋 시험: 개발용 10문항 먼저(약 70~110회 호출), 결과를 보고 개발용 55문항(385~605회). Neo4j를 켜고, `GOLD_JUDGE_MODEL`로 생성과 다른 계열 판정. 이어서 실패 분류 → 수치 검사 승격 판단 → 보류 기준 보정(ROADMAP 1~3) | 있음 |
 | 2 | 배포 D1: Tailscale 로그인 → Funnel → `frontend/vercel.json` 백엔드 주소 → Vercel 연결 → 외부 확인. DB 백업을 다른 저장소로 복사. 서버 PC(Windows·리눅스·맥)를 쓰면 먼저 SETUP "다른 PC로 옮기기"(이 PC 안의 리눅스 시험 서버로 끝까지 이전 확인, 실제 맥·별도 장비는 아직) | 없음 |
@@ -31,7 +31,7 @@
 
 ### 알려진 결함·미확인
 
-- 에이전트 도구는 클라우드 컨테이너에서 가짜 서비스로만 테스트했다. 이 컨테이너는 tiktoken 다운로드가 막혀 문서 청킹 테스트 9건이 실패한다(코드 무관).
+- 에이전트 모드는 실모델로 돌려 보지 않았다(도구는 실데이터로 확인, 루프·주입 회귀는 가짜 모델). 클라우드에서 실패한 tiktoken 테스트 8건은 이 PC에서 통과한다.
 - 질문 사실에 규칙을 적용하는 주장은 계획·생성·판정 지시만 바꿨다. 모델이 따르는지, Judge가 얼마나 인정하는지는 재지 않았다.
 - 사건 당시 버전은 현행 검색이 찾은 조문 번호로만 과거 보관소를 조회한다. 그 사이 번호가 바뀌었거나 그때만 있던 조문은 찾지 못한다.
 - 계획 모델이 전체 세법에서 법을 고르는 정확도는 재지 않았다. 법령명이 명시된 조문은 쟁점의 법과 무관하게 후보에 들어온다.
@@ -41,9 +41,9 @@
 
 ### 보관 결과 위치(Git 제외)
 
-- DB 백업: `backups/tax_db-20261108-0930.dump`(복원 명령은 `ops/backup-db.sh` 머리말). 11-07 이전 기록의 `rollback` 명령·폴더·백업은 지워져 쓸 수 없다.
+- DB 백업: `backups/tax_db-20261118-2200.dump`(최신)·`tax_db-20261108-0930.dump`(복원 명령은 `ops/backup-db.sh` 머리말). 11-07 이전 기록의 `rollback` 명령·폴더·백업은 지워져 쓸 수 없다.
 - `evaluation/runs/`: `law-history`·`law-history-index`(Docker가 씀), `chat-flexibility-*`(`final`이 합친 결과, 11-14 지금 평가셋으로 다시 채점),
-  `embedding-probe`(조문 검색 기준값), `law-audit`. 10-04 자동 평가 결과(`auto-evaluation-20261004`)는 11-08에 지웠다.
+  `embedding-probe`(조문 검색 기준값), `law-audit`, 에이전트 무료 확인 `agent-tool-check/{first,after-fix}`·`agent-injection/free`·`tool-calling-probe/free`. 10-04 자동 평가 결과(`auto-evaluation-20261004`)는 11-08에 지웠다.
 
 ## 2026-12-03 에이전트 모드 0·2·3주차(확인 스크립트·도구 계층·루프)
 
