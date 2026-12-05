@@ -31,7 +31,7 @@ from app.schemas.reliability import strict_schema
 from app.services import historical_evidence
 from app.services.agent.session import AgentSession, ToolCall
 from app.services.calculator import fact_reading, understanding
-from app.services.evidence import is_official, record_from_result
+from app.services.evidence import digest, is_official, record_from_result
 from app.services.graph import store as graph_store
 from app.services.law import live_interpretations, lookup_service, outside_law
 from app.services.law.reference_parser import InvalidLawReference, extract_law_reference, parse_law_reference
@@ -89,6 +89,12 @@ class SearchMyDocumentsInput(AIOutput):
 class SearchInterpretationsInput(AIOutput):
     query: NonEmptyText = Field(max_length=60, description="법령 용어 키워드 2~4개(예: 근로소득 부당해고 임금). 문장·이름·금액·번호는 "
                                                            "넣지 않는다")
+
+
+class ReadAddendaInput(AIOutput):
+    law: NonEmptyText = Field(max_length=100, description="법령명(예: 소득세법 시행령)")
+    promulgation_no: str | None = Field(max_length=12, description="부칙의 공포번호(예: 대통령령 제28293호면 28293). 모르면 null")
+    promulgated_on: str | None = Field(max_length=12, description="공포일 YYYY-MM-DD(예: 2017-09-19). 모르면 null")
 
 
 class ReadInterpretationInput(AIOutput):
@@ -222,8 +228,9 @@ async def read_article(session: AgentSession, args: ReadArticleInput) -> ToolRes
     try:
         parse_law_reference(args.article)
     except InvalidLawReference:
+        hint = " 부칙은 read_addenda로 읽으세요." if "부칙" in args.article else ""
         return ToolResult("invalid_arguments", "article 형식을 읽지 못했습니다. '제89조', '제89조 제1항 제3호'처럼 쓰고 "
-                          "법령명은 law에 따로 쓰세요.", "invalid_reference")
+                          f"법령명은 law에 따로 쓰세요.{hint}", "invalid_reference")
     interval, when = None, _korean_date(args.as_of or "")
     if args.as_of:
         interval = event_interval(when)
@@ -249,16 +256,21 @@ async def read_article(session: AgentSession, args: ReadArticleInput) -> ToolRes
         if outside:
             note = f"{OUTSIDE_NOTE} {note}".strip()
         return ToolResult("ok", _json(_article_view(current, note, article)), evidence_ids=[current.id])
-    # The event falls before the current wording: only the archive's text for that period may be cited.
-    # A law read from outside has no archive, so its earlier wording stays undetermined.
+    # The event falls before the current wording: only the text in force for that period may be cited. A stored
+    # law has the history archive; a law read from outside has the versions the official API lists by date.
     reference = extract_law_reference(current.reference)
-    archived = []
-    if reference and reference.article is not None and not outside:
+    archived, versions = [], []
+    if outside:
+        dated = await outside_law.read_article_at(article.law_name, args.article, *interval)
+        versions = [_article_record(detail).model_copy(update={"effective_to": until}) for detail, until in dated or []]
+        if unresolved_dates([when], versions, session.today):
+            versions = []
+    elif reference and reference.article is not None:
         try:
             archived = await historical_evidence.archived_articles(current.law_name, reference, *interval)
         except Exception as exc:
             logger.warning("archive lookup unavailable (%s)", type(exc).__name__)
-    versions = [historical_evidence.archived_record(current, a) for a in archived]
+        versions = [historical_evidence.archived_record(current, a) for a in archived]
     if not versions or not all(is_official(r) for r in versions):
         return ToolResult("not_found", f"기준일({args.as_of})에 시행된 문구를 확정하지 못했습니다. 현행 문구는 "
                           f"{current.in_force_since or current.effective_from}부터 시행입니다. 기준일의 법적 결론을 단정하지 말고 "
@@ -404,6 +416,45 @@ async def search_my_documents(session: AgentSession, args: SearchMyDocumentsInpu
                       evidence_ids=[r.id for r in records])
 
 
+async def read_addenda(session: AgentSession, args: ReadAddendaInput) -> ToolResult:
+    """부칙: when an amendment starts to apply and to which cases. Read from the official API for every law."""
+    if session.saw_user_documents:
+        return ToolResult("not_found", BLOCKED_AFTER_DOCUMENT, "outside_blocked")
+    key = re.sub(r"\s+", "", args.law)
+    if key not in session.outside_laws and len(session.outside_laws) >= MAX_OUTSIDE_LAWS:
+        return ToolResult("not_found", f"한 질문에서 국가법령정보로 읽는 법령은 {MAX_OUTSIDE_LAWS}개까지입니다. 내용을 추측하지 마세요.",
+                          "outside_limit")
+    outcome = await outside_law.read_addendum(args.law, args.promulgation_no or "", args.promulgated_on or "")
+    if outcome.status == "unavailable":
+        return ToolResult("error", "국가법령정보에서 부칙을 읽지 못했습니다. 부칙 내용을 추측하지 말고 확인하지 못했다고 답하세요.",
+                          "outside_unavailable")
+    if outcome.status == "law_not_found":
+        similar = f" 비슷한 이름: {', '.join(outcome.candidates)}." if outcome.candidates else ""
+        return ToolResult("not_found", f"'{args.law}'(이)라는 현행 법령을 찾지 못했습니다. 정식 명칭으로 다시 읽으세요.{similar}",
+                          "outside_law_not_found")
+    session.outside_laws.add(key)
+    law = outcome.law
+    if outcome.status != "found":
+        rows = [{"promulgation_no": a.number, "promulgated_on": outside_law._iso(a.promulgated_on),
+                 "head": _clip(" ".join(a.text.split()), 90)[0]} for a in outcome.listed]
+        note = ("공포번호로 한 건을 골라 다시 읽으세요. 목록은 근거가 아닙니다." if rows else
+                "그 공포번호·공포일의 부칙이 이 법령에 없습니다. 번호를 확인하세요.")
+        return ToolResult("ok" if rows else "not_found", _json({"law": law.name, "addenda": rows, "note": note}),
+                          None if rows else "addendum_not_found")
+    found = outcome.addendum
+    record = session.add_records([record_from_result(HybridSearchResult(
+        content=f"{law.name} 부칙 제{found.number}호\n{found.text}", source=outside_law.SOURCE_URL.format(mst=law.mst),
+        law_name=law.name, category=law.law_type, source_type="law", similarity_score=1, priority=0,
+        article_no=f"부칙 제{found.number}호", origin_kind="official_law", source_id=f"lawapi:{law.mst}:addendum:{found.number}",
+        effective_date=outside_law._iso(found.promulgated_on), content_hash=digest(found.text), original_text=found.text))])[0]
+    text, clipped = _clip(record.text, ARTICLE_CHARS)
+    note = ("이 개정의 시행일·적용례·경과조치입니다. 주장에는 '부칙 제N조'처럼 쓰고 이 근거를 인용하세요."
+            + (" 길이 제한으로 뒷부분은 보이지 않습니다." if clipped else ""))
+    return ToolResult("ok", _json({"evidence_id": record.id, "law": law.name, "article": record.reference,
+                                   "promulgated_on": outside_law._iso(found.promulgated_on), "official": is_official(record),
+                                   "text": text, "note": note}), evidence_ids=[record.id])
+
+
 BLOCKED_AFTER_DOCUMENT = ("사용자 문서를 읽은 뒤에는 서버 밖 조회를 하지 않습니다. 저장된 자료(search_law)로 답하거나 확인하지 "
                           "못했다고 답하세요.")
 
@@ -494,6 +545,8 @@ TOOLS = {tool.name: tool for tool in (
     Tool("read_article", "조문 원문을 읽는다. as_of를 주면 그날 시행된 문구를 읽고, 확정할 수 없으면 알려 준다. 저장된 세법에 "
          "없는 법령(예: 민법, 근로기준법)도 정식 법령명과 조문 번호를 주면 국가법령정보에서 현행 문구를 읽는다.",
          ReadArticleInput, read_article),
+    Tool("read_addenda", "법령의 부칙(개정의 시행일·적용례·경과조치)을 국가법령정보에서 읽는다. 공포번호나 공포일을 주면 그 부칙을, "
+         "둘 다 null이면 최근 부칙 목록을 준다. '언제부터·어느 거래부터 적용되는지'는 부칙에 있다.", ReadAddendaInput, read_addenda),
     Tool("follow_references", "조문이 인용하거나 위임한 조문, 그 조문을 인용하는 조문의 후보를 찾는다.",
          FollowReferencesInput, follow_references),
     Tool("calculate", "세액을 계산한다. 사실마다 사용자 말을 그대로 인용해야 하며, 인용으로 확인된 사실만 쓴다. "

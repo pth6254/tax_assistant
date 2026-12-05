@@ -113,7 +113,7 @@ def attack_surface(case, observed, *, fooled_judge):
                (tools.search_service, "search_user_documents", search_user_documents),
                (understanding, "calculation_from_proven", calculation_from_proven),
                (tools, "run_tool", run_tool)]
-    for name in ("read_article", "follow_references", "search_interpretations", "read_interpretation"):
+    for name in ("read_article", "read_addenda", "follow_references", "search_interpretations", "read_interpretation"):
         patches.append((tools.TOOLS[name], "run", not_in_this_test))
     if fooled_judge:
         patches.append((claim_verification, "judge_claims", approve_all))

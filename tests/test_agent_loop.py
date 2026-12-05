@@ -281,7 +281,7 @@ def test_on_a_tie_the_later_submission_is_kept_unless_it_releases_less():
 def test_json_schema_offers_every_action_without_refs():
     schema = JsonDecider.schema()
     names = [o["properties"]["tool"]["enum"][0] for o in schema["properties"]["action"]["anyOf"]]
-    assert names == ["search_law", "read_article", "follow_references", "calculate", "search_my_documents",
+    assert names == ["search_law", "read_article", "read_addenda", "follow_references", "calculate", "search_my_documents",
                      "search_interpretations", "read_interpretation", "submit_answer"]
     assert "$ref" not in json.dumps(schema) and "$defs" not in json.dumps(schema)
 

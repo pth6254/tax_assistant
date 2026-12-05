@@ -89,7 +89,7 @@ def knows(search, *names):
 
 def test_every_tool_has_a_strict_schema():
     specs = {spec["name"]: spec for spec in tools.tool_specs()}
-    assert set(specs) == {"search_law", "read_article", "follow_references", "calculate", "search_my_documents",
+    assert set(specs) == {"search_law", "read_article", "read_addenda", "follow_references", "calculate", "search_my_documents",
                           "search_interpretations", "read_interpretation"}
     for spec in specs.values():
         schema = spec["parameters"]
@@ -461,3 +461,83 @@ async def test_run_tool_never_raises_and_flags_repeats(monkeypatch):
     assert failed.error_code == "tool_failed" and "db down" not in failed.content
     assert again.status == "repeated"
     assert [c.status for c in s.calls] == ["invalid_arguments", "invalid_arguments", "error", "repeated"]
+
+
+ADDENDA_XML = OUTSIDE_XML.replace("</조문></법령>", (
+    "</조문><부칙><부칙단위><부칙공포일자>20250401</부칙공포일자><부칙공포번호>20100</부칙공포번호>"
+    "<부칙내용>부칙 &lt;제20100호,2025.4.1&gt; 제1조(시행일) 이 법은 공포 후 6개월이 경과한 날부터 시행한다.</부칙내용></부칙단위>"
+    "<부칙단위><부칙공포일자>20260105</부칙공포일자><부칙공포번호>20555</부칙공포번호>"
+    "<부칙내용>부칙 &lt;제20555호,2026.1.5&gt; 제1조(시행일) 이 법은 공포한 날부터 시행한다. "
+    "제2조(자료 요청에 관한 적용례) 제3조의 개정규정은 이 법 시행 이후 요청하는 분부터 적용한다.</부칙내용></부칙단위></부칙></법령>"))
+
+
+async def test_addenda_are_read_from_the_official_text_also_for_a_stored_law(monkeypatch, official_api):
+    search, detail = official_api
+    knows(search, "소득세법")
+    detail.return_value = {"mst": "270001", "raw_xml": ADDENDA_XML}
+    s = session()
+    listed = await tools.run_tool(s, "read_addenda", {"law": "소득세법", "promulgation_no": None, "promulgated_on": None})
+    rows = body(listed)["addenda"]
+    assert listed.status == "ok" and [r["promulgation_no"] for r in rows] == ["20100", "20555"] and not listed.evidence_ids
+    assert rows[1]["promulgated_on"] == "2026-01-05" and "근거가 아닙니다" in body(listed)["note"]
+    read = await tools.run_tool(s, "read_addenda", {"law": "소득세법", "promulgation_no": "제20555호", "promulgated_on": None})
+    view = body(read)
+    assert read.status == "ok" and view["official"] and view["article"] == "부칙 제20555호"
+    assert "이 법 시행 이후 요청하는 분부터 적용한다" in view["text"] and view["evidence_id"] in s.records
+    by_day = await tools.run_tool(s, "read_addenda", {"law": "소득세법", "promulgation_no": None, "promulgated_on": "2025-04-01"})
+    absent = await tools.run_tool(s, "read_addenda", {"law": "소득세법", "promulgation_no": "99999", "promulgated_on": None})
+    assert body(by_day)["article"] == "부칙 제20100호" and absent.error_code == "addendum_not_found"
+    assert search.await_count == detail.await_count == 1   # one fetch of the law serves them all
+    bad = await tools.run_tool(s, "read_article", {"law": "소득세법", "article": "부칙 제2조", "as_of": None})
+    assert bad.error_code == "invalid_reference" and "read_addenda" in bad.content
+    s.saw_user_documents = True
+    blocked = await tools.run_tool(s, "read_addenda", {"law": "소득세법", "promulgation_no": "20100", "promulgated_on": None})
+    assert blocked.error_code == "outside_blocked"
+
+
+async def test_a_claim_may_name_an_article_of_the_addendum_it_cites(monkeypatch, official_api):
+    from app.schemas.reliability import AnswerClaim, AnswerDraft, ClaimCitation, Issue, QuestionPlan
+    from app.services import claim_checks
+    from app.services.evidence import EvidenceContext
+    search, detail = official_api
+    knows(search, "소득세법")
+    detail.return_value = {"mst": "270001", "raw_xml": ADDENDA_XML}
+    s = session("소득세법 부칙 제2조의 적용례가 적용되나요?")
+    read = await tools.run_tool(s, "read_addenda", {"law": "소득세법", "promulgation_no": "20555", "promulgated_on": None})
+
+    def codes(text):
+        claim = AnswerClaim(id="C1", issue_id="I1", text=text, kind="legal", conditions=[], depends_on=[],
+                            presentation_role="conclusion", citations=[ClaimCitation(
+                                evidence_id=read.evidence_ids[0], quote="제3조의 개정규정은 이 법 시행 이후 요청하는 분부터 적용한다")])
+        base = s.context()
+        plan = QuestionPlan(issues=[Issue(id="I1", request_quote=s.query, law="소득세법", question="적용 여부")], dates=[])
+        checks = claim_checks.check_claims(AnswerDraft(claims=[claim]), EvidenceContext(base, base.records, plan=plan, coverage={}), s.query)
+        return claim_checks.blocking_codes(checks["C1"])
+    assert codes("소득세법 부칙 제2조에 따라 개정규정은 시행 이후 요청하는 분부터 적용됩니다.") == []
+    assert "prose_reference_mismatch" in codes("소득세법 부칙 제7조에 따라 개정규정은 시행 이후 요청하는 분부터 적용됩니다.")
+    assert "prose_reference_mismatch" in codes("소득세법 제2조에 따라 개정규정은 시행 이후 요청하는 분부터 적용됩니다.")
+
+
+async def test_an_outside_law_is_read_as_it_stood_on_the_event_date(monkeypatch, official_api):
+    search, detail = official_api
+    knows(search, OUTSIDE_LAW)
+    monkeypatch.setattr(tools.lookup_service, "get_law_article", AsyncMock(return_value=None))
+    listed = [{"mst": m, "law_name": OUTSIDE_LAW, "law_type": "법률", "effective_date": d, "promulgation_date": d, "status": st}
+              for m, d, st in (("300", "20280301", "시행예정"), ("290635", "20251002", "현행"), ("200", "20200805", "연혁"),
+                               ("100", "20110706", "연혁"))]
+    versions = AsyncMock(return_value=listed)
+    old = OUTSIDE_XML.replace("20251002", "20200805").replace("요청할 수 있다", "요청하여야 한다")
+    version = AsyncMock(return_value={"mst": "200", "raw_xml": old})
+    monkeypatch.setattr(api_service, "search_law_versions", versions)
+    monkeypatch.setattr(api_service, "get_law_version", version)
+    s = session()
+    dated = await tools.run_tool(s, "read_article", {"law": OUTSIDE_LAW, "article": "제3조", "as_of": "2022-05-01"})
+    shown = body(dated)["versions"]
+    assert dated.status == "ok" and len(shown) == 1 and "요청하여야 한다" in shown[0]["text"] and shown[0]["official"]
+    assert (shown[0]["effective_from"], shown[0]["in_force_until"]) == ("2020-08-05", "2025-10-01")
+    assert version.call_args.args == ("200", "20200805")
+    before_all = await tools.run_tool(s, "read_article", {"law": OUTSIDE_LAW, "article": "제3조", "as_of": "2005-01-01"})
+    assert before_all.error_code == "version_undetermined"   # the official list does not reach that far back
+    versions.side_effect = RuntimeError("down")
+    failed = await tools.run_tool(s, "read_article", {"law": OUTSIDE_LAW, "article": "제3조", "as_of": "2021-01-01"})
+    assert failed.error_code == "version_undetermined"

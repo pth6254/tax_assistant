@@ -151,6 +151,14 @@ def unmatched_references(claim, linked):
     for span, reference in reference_spans(claim.text):
         matched = False
         for record in linked.records:
+            if is_official(record) and record.reference.startswith("부칙") and "부칙" in claim.text:
+                # An addendum is cited as a whole ("부칙 제28293호"); its own articles (제2조) are named in prose.
+                named = re.sub(r"\s", "", reference.law_name or "")
+                if ((not named or named.endswith(re.sub(r"\s", "", record.law_name)))
+                        and re.search(re.escape(reference.article_no) + r"(?![의\d])", record.text)):
+                    matched = True
+                    break
+                continue
             stored = extract_law_reference(record.reference)
             if not is_official(record) or not stored or reference.article_no != stored.article_no:
                 continue
