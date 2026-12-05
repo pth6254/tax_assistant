@@ -280,6 +280,17 @@ async def read_article(session: AgentSession, args: ReadArticleInput) -> ToolRes
                           "확인이 필요하다고 답하세요.", "version_undetermined")
     session.add_records(versions)
     note = "기준일 기간에 문구가 바뀌어 여러 시행본이 있습니다. 결론에 모두 인용하세요." if len(versions) > 1 else ""
+    then, now = (archived[-1].title or "" if archived else ""), article.article_title or ""
+    if then and "".join(then.split()) != "".join(now.split()):
+        # The number now holds another provision (국세기본법 제81조의10: 비밀유지 in 2009, 장부 보관 금지 today).
+        try:
+            moved_to = await lookup_service.article_with_title(current.law_name, then)
+        except Exception as exc:
+            moved_to = None
+            logger.warning("title lookup unavailable (%s)", type(exc).__name__)
+        note = (f"{note} 이 번호의 조문은 그때 '{then}'이었고 지금은 '{now}'입니다. "
+                + (f"그때의 규정은 현행 {moved_to}에 있습니다(제목 일치). 현행 문구가 필요하면 그 조문을 읽으세요." if moved_to
+                   else "현행에서 같은 제목의 조문은 찾지 못했습니다.")).strip()
     return ToolResult("ok", _json({"versions": [_article_view(r) for r in versions], "note": note}),
                       evidence_ids=[r.id for r in versions])
 

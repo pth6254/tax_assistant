@@ -578,3 +578,25 @@ async def test_tribunal_decisions_and_court_cases_are_searched_and_read_as_dated
     s.saw_user_documents = True
     blocked = await tools.run_tool(s, "read_interpretation", {"case_no": "2023두36800 "})
     assert blocked.error_code == "outside_blocked"
+
+
+async def test_a_dated_read_says_when_the_number_now_holds_another_provision(monkeypatch):
+    now = detail(text="제89조(장부등의 보관 금지) ① 세무공무원은 장부를 임의로 보관할 수 없다.").model_copy(update={"article_title": "장부등의 보관 금지"})
+    monkeypatch.setattr(tools.lookup_service, "get_law_article", AsyncMock(return_value=now))
+    old = "제89조(비밀유지) ① 세무공무원은 과세정보를 타인에게 제공하여서는 아니 된다."
+    archived = historical_evidence.ArchivedArticle(
+        version_id=5, law_name="소득세법", effective_from=date(2009, 1, 1), effective_to=date(2009, 12, 31),
+        title="비밀유지", body=old, content_hash=sha(old), source_url="https://www.law.go.kr/old")
+    monkeypatch.setattr(historical_evidence, "archived_articles", AsyncMock(return_value=[archived]))
+    lookup = AsyncMock(return_value="제81조의13")
+    monkeypatch.setattr(tools.lookup_service, "article_with_title", lookup)
+    moved = body(await tools.run_tool(session(), "read_article", {"law": "소득세법", "article": "제89조", "as_of": "2009-11-27"}))
+    assert "그때 '비밀유지'이었고 지금은 '장부등의 보관 금지'" in moved["note"] and "현행 제81조의13" in moved["note"]
+    assert lookup.call_args.args == ("소득세법", "비밀유지") and "과세정보" in moved["versions"][0]["text"]
+    lookup.return_value = None
+    gone = body(await tools.run_tool(session(), "read_article", {"law": "소득세법", "article": "제89조", "as_of": "2009-11-27"}))
+    assert "같은 제목의 조문은 찾지 못했습니다" in gone["note"]
+    same = historical_evidence.ArchivedArticle(5, "소득세법", date(2009, 1, 1), date(2009, 12, 31), "장부등의 보관 금지", old, sha(old), "u")
+    monkeypatch.setattr(historical_evidence, "archived_articles", AsyncMock(return_value=[same]))
+    kept = body(await tools.run_tool(session(), "read_article", {"law": "소득세법", "article": "제89조", "as_of": "2009-11-27"}))
+    assert kept["note"] == "" and lookup.await_count == 2

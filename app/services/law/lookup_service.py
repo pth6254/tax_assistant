@@ -30,6 +30,25 @@ LIMIT 1
 """
 
 
+_SAME_TITLE_SQL = """
+SELECT DISTINCT article_no FROM law_articles
+WHERE is_current = TRUE AND law_type <> '법령해석례'
+  AND regexp_replace(law_name, '\\s+', '', 'g') = regexp_replace($1, '\\s+', '', 'g')
+  AND regexp_replace(article_title, '\\s+', '', 'g') = regexp_replace($2, '\\s+', '', 'g')
+LIMIT 2
+"""
+
+
+async def article_with_title(law_name: str, title: str) -> str | None:
+    """현행 법령에서 이 제목을 가진 조문 번호. 없거나 둘 이상이면 None(조문 번호가 바뀐 규정을 찾는 데 쓴다)."""
+    if not (title or "").strip():
+        return None
+    pool = await get_pool()
+    async with pool.acquire() as conn:
+        rows = await conn.fetch(_SAME_TITLE_SQL, law_name.strip(), title.strip())
+    return rows[0]["article_no"] if len(rows) == 1 else None
+
+
 def requested_unit(article_no: str) -> tuple[LawReference | None, str]:
     """'제89조 제1항 제3호' → (조·항·호·목 참조, 조문 번호 '제89조'). 참조를 읽지 못하면 None."""
     try:

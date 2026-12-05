@@ -207,4 +207,3 @@ async def read_decision(listed: Listed) -> Reply | None:
     _cache[key] = (now + CACHE_TTL_SEC, reply)
     logger.info("%s read: %s (%s)", listed.kind, listed.case_no, listed.case_id)
     return reply
-
