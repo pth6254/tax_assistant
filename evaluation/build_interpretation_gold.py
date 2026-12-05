@@ -4,7 +4,9 @@ Every legal interpretation stored in the database (법제처 법령해석, law_t
 ([질의요지]), the official answer ([회답]) and the reasoning ([이유]). The official answer is the label, so the
 set needs no tax expert. A case is usable for current-law evaluation only when the articles it turns on read
 the same today as on the reply date: the law history archive gives each article's text over
-[reply date, today], and one unchanged text means the reply still holds (validity "unchanged").
+[reply date, today], and one unchanged text means the reply still holds (validity "unchanged"). The text
+compared is the unit the reply names: the item (호) when it names one, else the paragraph, else the article
+(`compared_at`). `outside_laws` lists the laws a question cites that the database holds no article of.
 
 Evaluation hides the interpretation itself from search (hybrid_search_service.EXCLUDED_INTERPRETATIONS),
 otherwise the system would read the answer. Cases are split into development (calibration and tuning) and
@@ -33,7 +35,9 @@ TEST_SHARE = 0.4
 SECTION = re.compile(r"\[(질의요지|회답|이유)\]")
 FOOTNOTE = re.compile(r"(\d+)\)\1\)[^\n]*\n?")
 BACKGROUND = re.compile(r"<\s*질의\s*배경\s*>.*", re.S)
-CITE = re.compile(r"「(?P<law>[^」]+)」\s*(?P<art>제\d+조(?:의\d+)?)(?:\s*제(?P<para>\d+)항)?")
+CITE = re.compile(r"「(?P<law>[^」]+)」\s*(?P<art>제\d+조(?:의\d+)?)(?:\s*제(?P<para>\d+)항)?"
+                  r"(?:\s*제(?P<item>\d+)호(?:의(?P<branch>\d+))?)?")
+ITEM_LINE = re.compile(r"(\d+(?:의\d+)?)\.")
 TITLE_CITE = re.compile(r"\((?P<cite>「[^」]+」\s*제[^)]*)\)\s*$")
 MULTI_PART = re.compile(r"^\s*(?:가\.|1\.|질의\s*가)")
 YES_NO = re.compile(r"(?:지\s*\??\s*$|여부|지\?|는지|ㄴ지|할\s*수\s*있는지)")
@@ -76,8 +80,42 @@ def split_of(case_id: str) -> str:
     return "test" if bucket < TEST_SHARE else "dev"
 
 
-async def validity(conn, law: str, article: str, replied_on: date, today: date, paragraphs=()) -> str:
-    """unchanged: the cited paragraphs (or the whole article) read the same from the reply date to today;
+def item_text(paragraph: str, item: str) -> str:
+    """One numbered item ("3" or "3의2") of a paragraph with its sub-items; "" when the paragraph has no such item."""
+    lines, inside = [], False
+    for line in (paragraph or "").split("\n"):
+        mark = ITEM_LINE.match(line.strip())
+        if mark:
+            inside = mark[1] == item
+        if inside:
+            lines.append(line.strip())
+    return "\n".join(lines)
+
+
+def cited_text(body: str, units) -> str:
+    """The text a reply turns on: each cited unit (paragraph, item) of the article, or the whole article.
+
+    A reply that names an item (제20조제1항제1호) holds while that item reads the same, also when another item of
+    the paragraph was amended. A reply that names only the paragraph, or an item the text does not show as its
+    own line, is compared on the whole paragraph. `units` are (paragraph or None, item or None).
+    """
+    if not units or any(paragraph is None and item is None for paragraph, item in units):
+        return body
+    parts = []
+    for paragraph, item in sorted(units, key=lambda u: (u[0] or 0, u[1] or "")):
+        text = paragraph_text(body, {paragraph} if paragraph else ())
+        parts.append((item and item_text(text, item)) or text)
+    return "\n".join(parts)
+
+
+def unit_level(units) -> str:
+    if not units or any(paragraph is None and item is None for paragraph, item in units):
+        return "article"
+    return "item" if all(item for _, item in units) else "paragraph"
+
+
+async def validity(conn, law: str, article: str, replied_on: date, today: date, units=()) -> str:
+    """unchanged: the cited units (or the whole article) read the same from the reply date to today;
     changed: amended since; unknown: not archived."""
     from app.services.historical_evidence import archived_articles
     from app.services.law.reference_parser import extract_law_reference
@@ -89,7 +127,7 @@ async def validity(conn, law: str, article: str, replied_on: date, today: date, 
         return "unknown"
     # Amendment notes (<개정 2019.12.31>, [전문개정 …]) change with every amendment of the law; only the
     # provision's own wording decides whether the reply still holds.
-    return "unchanged" if len({provision_text(paragraph_text(t.body, paragraphs)) for t in texts}) == 1 else "changed"
+    return "unchanged" if len({provision_text(cited_text(t.body, units)) for t in texts}) == 1 else "changed"
 
 
 def paragraph_text(body: str, paragraphs) -> str:
@@ -122,6 +160,7 @@ async def build(today: date | None = None) -> dict:
     try:
         current = {(r["law_name"], r["article_no"]) for r in await conn.fetch(
             "SELECT law_name, article_no FROM law_articles WHERE is_current AND law_type <> '법령해석례'")}
+        stored_laws = {law for law, _ in current}
         rows = await conn.fetch(
             "SELECT id, article_no, article_title, article_text, effective_date, source_url FROM law_articles "
             "WHERE law_type = '법령해석례' ORDER BY article_no")
@@ -150,10 +189,13 @@ async def build(today: date | None = None) -> dict:
                 skip("no_reply_date")
                 continue
             replied_on = datetime.strptime(row["effective_date"], "%Y%m%d").date()
-            paragraphs = {pair: {int(m["para"]) for m in matches if (m["law"], m["art"]) == pair and m["para"]}
-                          for pair in articles}
-            states = [await validity(conn, law, art, replied_on, today, paragraphs[(law, art)])
+            units = {pair: {(int(m["para"]) if m["para"] else None,
+                             (m["item"] + (f"의{m['branch']}" if m["branch"] else "")) if m["item"] else None)
+                            for m in matches if (m["law"], m["art"]) == pair} for pair in articles}
+            states = [await validity(conn, law, art, replied_on, today, units[(law, art)])
                       for law, art in articles[:3]]
+            # Laws the question cites that the database holds no article of (the agent reads them from the official API).
+            outside = [law for law in dict.fromkeys(m["law"] for m in matches) if law not in stored_laws]
             state = ("changed" if "changed" in states else "unknown" if "unknown" in states else "unchanged")
             cases.append({
                 "id": f"gold-{row['article_no']}", "interpretation": row["article_no"],
@@ -161,6 +203,7 @@ async def build(today: date | None = None) -> dict:
                 "official_answer": answer, "official_reason": parts.get("이유", "")[:4000],
                 "verdict": verdict(question, answer), "key_articles": [{"law": l, "article": a} for l, a in articles],
                 "replied_on": replied_on.isoformat(), "validity": state, "article_validity": states,
+                "compared_at": [unit_level(units[pair]) for pair in articles[:3]], "outside_laws": outside,
                 "source_url": row["source_url"] or ""})
     finally:
         await conn.close()
@@ -170,8 +213,11 @@ async def build(today: date | None = None) -> dict:
         "verdict": {str(v): sum(c["verdict"] == v for c in cases) for v in ("yes", "no", None)},
         "usable_now": {split: sum(c["validity"] == "unchanged" and c["split"] == split for c in cases)
                        for split in ("dev", "test")},
+        "usable_without_outside_laws": {split: sum(c["validity"] == "unchanged" and c["split"] == split
+                                                   and not c["outside_laws"] for c in cases) for split in ("dev", "test")},
+        "cite_outside_laws": sum(bool(c["outside_laws"]) for c in cases),
     }
-    dataset = {"name": "interpretation-gold", "version": "1.0.0", "built_on": today.isoformat(),
+    dataset = {"name": "interpretation-gold", "version": "1.1.0", "built_on": today.isoformat(),
                "description": "Questions from 법제처 legal interpretations; the official reply is the label. "
                               "Use only validity=unchanged cases for current-law evaluation.",
                "summary": summary, "cases": cases}

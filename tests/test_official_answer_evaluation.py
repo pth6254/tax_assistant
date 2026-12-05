@@ -146,6 +146,25 @@ def test_archive_paragraph_marks_on_their_own_line_are_not_the_paragraph():
     assert gold.provision_text(gold.paragraph_text(secrecy, {1})) != gold.provision_text(gold.paragraph_text(records, {1}))
 
 
+def test_a_reply_that_names_an_item_holds_while_that_item_reads_the_same():
+    old = ("제20조(근로소득)\n①\n① 근로소득은 다음 각 호의 소득으로 한다.\n1. 근로를 제공함으로써 받는 봉급 <개정 2010.1.1>\n"
+           "가. 세부 항목\n2. 종전 상여\n3의2. 종전 수당\n②\n② 종전 공제")
+    new = ("제20조(근로소득)\n①\n① 근로소득은 다음 각 호의 소득으로 한다.\n1. 근로를 제공함으로써 받는 봉급 <개정 2024.1.1>\n"
+           "가. 세부 항목\n2. 바뀐 상여\n3의2. 바뀐 수당\n②\n② 바뀐 공제")
+
+    def same(units):
+        return gold.provision_text(gold.cited_text(old, units)) == gold.provision_text(gold.cited_text(new, units))
+    assert gold.item_text(gold.paragraph_text(old, {1}), "1") == "1. 근로를 제공함으로써 받는 봉급 <개정 2010.1.1>\n가. 세부 항목"
+    assert same({(1, "1")}) and not same({(1, "2")}) and not same({(1, "3의2")})
+    assert not same({(1, None)}) and not same({(1, "1"), (2, None)}) and not same(set())   # paragraph or article cited
+    assert not same({(1, "9")})                       # an item the text does not show: the whole paragraph decides
+    assert not same({(1, "1"), (None, None)})         # the article is also cited without a unit: the whole article
+    assert [gold.unit_level(u) for u in (set(), {(1, None)}, {(1, "1")}, {(1, "1"), (2, None)})] == [
+        "article", "paragraph", "item", "paragraph"]
+    cite = gold.CITE.search("「소득세법」 제20조제1항제3호의2에 따른 소득")
+    assert (cite["art"], cite["para"], cite["item"], cite["branch"]) == ("제20조", "1", "3", "2")
+
+
 # ── evaluation run (fake pipeline and judge) ───────────────────────────────────
 
 CASE = {"id": "gold-21-0469", "interpretation": "21-0469", "split": "dev", "question": "면제할 수 있는지?",
