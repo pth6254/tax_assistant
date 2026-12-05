@@ -107,3 +107,14 @@ async def test_the_http_transport_refuses_a_request_without_the_token():
     assert sent == ["reached"]
     with pytest.raises(SystemExit):
         mcp_server.main(["--http"])   # no MCP_TOKEN set
+
+
+def test_no_log_line_carries_the_law_api_key(caplog):
+    import logging
+
+    from app.core.log_redaction import RedactSecrets, redact
+    assert redact("GET https://www.law.go.kr/DRF/lawService.do?OC=secretkey123&target=law") == \
+        "GET https://www.law.go.kr/DRF/lawService.do?OC=[REDACTED]&target=law"
+    record = logging.LogRecord("httpx", logging.INFO, __file__, 1, 'HTTP Request: GET %s "%s"',
+                               ("https://x/?serviceKey=abc&OC=def", "HTTP/1.1 200 OK"), None)
+    assert RedactSecrets().filter(record) and record.getMessage() == 'HTTP Request: GET https://x/?serviceKey=[REDACTED]&OC=[REDACTED] "HTTP/1.1 200 OK"'

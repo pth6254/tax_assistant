@@ -31,6 +31,9 @@ logging.basicConfig(
     format="%(asctime)s  %(levelname)-8s  %(name)s — %(message)s",
     datefmt="%H:%M:%S",
 )
+# The official law API key travels in request URLs that httpx logs; no log line may carry it.
+from app.core.log_redaction import install as _redact_logs  # noqa: E402
+_redact_logs()
 
 
 async def _warm_search_index():

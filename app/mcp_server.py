@@ -191,6 +191,11 @@ def main(argv=None) -> int:
     args = parser.parse_args(argv)
     # stdio carries the protocol on stdout: every log line goes to stderr.
     logging.basicConfig(level=logging.INFO, stream=sys.stderr, format="%(asctime)s %(name)s %(levelname)s %(message)s")
+    # A client stores this stderr in its own logs: request URLs carry the law API key, and per-request lines are noise.
+    from app.core.log_redaction import install
+    install()
+    for noisy in ("httpx", "httpcore"):
+        logging.getLogger(noisy).setLevel(logging.WARNING)
     global _shutting_down
     _shutting_down = True   # the process ends with the server: the shared clients may be closed on the way out
     if not args.http:
