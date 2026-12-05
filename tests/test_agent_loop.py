@@ -363,3 +363,16 @@ def test_a_later_submission_that_drops_the_released_conclusion_does_not_replace_
 def test_an_issue_about_a_law_outside_the_tax_laws_is_an_issue_across_laws():
     assert [agent_answer.issue_law(n) for n in ("질서위반행위규제법", "ALL", "소득세법 시행규칙", " 국세기본법 ", "양도세법")] == [
         "ALL", "ALL", "소득세법", "국세기본법", "ALL"]
+
+
+async def test_the_server_attaches_the_scope_notes_the_judge_expects(services):
+    """The workflow adds them after generation; without them the Judge withheld summaries for not stating their scope."""
+    summary = "소득세법 제89조는 파산선고에 의한 처분으로 발생하는 소득을 비과세 양도소득으로 정한다."
+    await run(Scripted(act("search_law", query="파산선고", law=None), submit_with_first_record(text=summary, kind="source_summary")))
+    await run(Scripted(act("search_law", query="파산선고", law=None), submit_with_first_record()))
+    await run(Scripted(act("search_law", query="파산선고", law=None), submit_with_first_record()),
+              query="2024년 3월 1일 파산선고로 처분한 주택의 양도소득도 소득세가 과세되나요?")
+    summary_claim, undated, dated = (draft.claims[0] for draft in services)
+    assert summary_claim.conditions[0] == "확보한 원문 기준의 설명입니다."
+    assert undated.conditions == [claim_verification.UNSPECIFIED_SCOPE] and dated.conditions == []
+    assert "서버가 붙인다" in deciders.SYSTEM_PROMPT and "쟁점" in deciders.SYSTEM_PROMPT

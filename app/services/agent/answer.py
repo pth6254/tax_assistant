@@ -142,6 +142,16 @@ async def review(session: AgentSession, arguments: dict) -> Review:
         for c in submitted.claims])
     base = session.context()
     context = EvidenceContext(base, base.records, plan=plan, coverage={})
+    # The scope notes the workflow attaches after generation (claim_verification.generate_issue): the Judge is told
+    # the server records them, so without them it withholds a summary for not saying what it is a summary of.
+    for claim in draft.claims:
+        if claim.kind == "source_summary":
+            scope = ["확보한 원문 기준의 설명입니다."]
+            if claim_verification.version_undetermined(claim, context):
+                scope.append("질문의 거래·사건 연도에 적용되는 법령 버전은 미확정입니다.")
+            claim.conditions = list(dict.fromkeys([*scope, *claim.conditions]))
+        elif claim.kind in {"legal", "guidance"} and not plan.dates:
+            claim.conditions = list(dict.fromkeys([claim_verification.UNSPECIFIED_SCOPE, *claim.conditions]))
     checks = claim_checks.check_claims(draft, context, session.query)
     judge, judge_error = (await claim_verification.judge_claims(session.query, draft, context)
                           if draft.claims else (None, None))
