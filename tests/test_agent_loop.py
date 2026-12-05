@@ -388,3 +388,68 @@ async def test_a_claim_may_name_the_article_the_question_asks_about_or_the_cited
     bad = await run(Scripted(act("search_law", query="파산선고", law=None), submit_with_first_record(text=invented),
                              submit_with_first_record(text=invented + " ")), query=query)
     assert "prose_reference_mismatch" in bad.trace[1]["withheld"]["C1"] and bad.status == "no_answer"
+
+
+def judging(monkeypatch, verdicts):
+    """A Judge that answers each submission in turn with (support, applicability) per claim."""
+    turns = iter(verdicts)
+
+    async def judge(query, draft, context):
+        given = next(turns)
+        return JudgeReport(claims=[ClaimJudgment(claim_id=c.id, support=given[0], applicability=given[1],
+                                                 evidence_ids=[x.evidence_id for x in c.citations], reason="조문만으로는 이 결론이 확정되지 않습니다.")
+                                   for c in draft.claims]), None
+    monkeypatch.setattr(claim_verification, "judge_claims", judge)
+
+
+SEARCH = act("search_law", query="파산선고", law=None)
+
+
+async def test_a_conclusion_the_sources_do_not_settle_is_shown_as_a_provisional_opinion(monkeypatch):
+    monkeypatch.setattr(loop.config, "AGENT_PROVISIONAL", True)
+    judging(monkeypatch, [("insufficient", "insufficient")] * 2)
+    decider = Scripted(SEARCH, submit_with_first_record(), submit_with_first_record(text="확인된 조문만으로는 단정할 수 없습니다.",
+                                                                                    kind="source_summary"))
+    result = await run(decider)
+    feedback = json.loads(decider.seen[2][-1].observations[0].content)
+    assert feedback["status"] == "withheld" and feedback["provisional_claims"] == ["C1"] and "빼지 마세요" in feedback["provisional_note"]
+    assert result.status == "provisionally_answered" and result.trace[1]["provisional_claims"] == ["C1"]
+    assert result.answer.startswith(loop.PROVISIONAL_HEADING) and "과세하지 않습니다" in result.answer
+    assert "확정되지 않은 이유: 조문만으로는 이 결론이 확정되지 않습니다." in result.answer and "세무 전문가" in result.answer
+    assert result.review.released == []   # still not released: it is shown apart and says what it is
+
+
+async def test_without_the_setting_or_with_a_refuted_or_flawed_claim_nothing_provisional_is_shown(monkeypatch):
+    judging(monkeypatch, [("insufficient", "insufficient")] * 2)
+    off = await run(Scripted(SEARCH, submit_with_first_record(), submit_with_first_record(text="같은 결론입니다. 과세하지 않습니다.")))
+    assert off.status == "no_answer" and off.answer == ""
+    monkeypatch.setattr(loop.config, "AGENT_PROVISIONAL", True)
+    judging(monkeypatch, [("contradicted", "supported"), ("supported", "contradicted")])
+    refuted = await run(Scripted(SEARCH, submit_with_first_record(), submit_with_first_record(text="과세하지 않습니다. 같은 결론입니다.")))
+    assert refuted.status == "no_answer"
+    judging(monkeypatch, [("insufficient", "supported")] * 2)
+    figure = "소득세법 제89조에 따라 과세하지 않으며 세액은 1,000,000원 줄어듭니다."   # a figure the source does not hold
+    flawed = await run(Scripted(SEARCH, submit_with_first_record(text=figure), submit_with_first_record(text=figure + " ")))
+    assert flawed.status == "no_answer" and "1,000,000원" not in flawed.answer
+    judging(monkeypatch, [("insufficient", "supported")] * 2)
+    summary = await run(Scripted(SEARCH, submit_with_first_record(kind="source_summary"),
+                                 submit_with_first_record(kind="source_summary", text="조문 요약입니다.")))
+    assert summary.status == "no_answer"   # only a legal conclusion may be shown as an opinion
+
+
+async def test_a_confirmed_conclusion_replaces_a_provisional_one_and_a_retreat_does_not(monkeypatch):
+    monkeypatch.setattr(loop.config, "AGENT_PROVISIONAL", True)
+    judging(monkeypatch, [("insufficient", "insufficient"), ("supported", "supported")])
+    confirmed = await run(Scripted(SEARCH, submit_with_first_record(), submit_with_first_record(text="선례에 따라 과세하지 않습니다.")))
+    assert confirmed.status == "answered" and loop.PROVISIONAL_HEADING not in confirmed.answer
+    judging(monkeypatch, [("insufficient", "insufficient"), ("supported", "supported")])
+    retreat = await run(Scripted(SEARCH, submit_with_first_record(),
+                                 submit_with_first_record(kind="source_summary", text="조문만으로는 단정할 수 없습니다.")))
+    assert retreat.status == "provisionally_answered" and "과세하지 않습니다" in retreat.answer
+
+
+def test_the_agent_is_told_to_look_for_a_precedent_only_while_it_has_the_tools(monkeypatch):
+    session = AgentSession(user_id=USER, query="q", today=TODAY)
+    assert "조세심판원" in deciders.system_prompt(session) and TODAY.isoformat() in deciders.system_prompt(session)
+    monkeypatch.setattr(deciders.config, "AGENT_LIVE_INTERPRETATIONS", False)
+    assert "search_interpretations" not in deciders.system_prompt(session) and "{sources}" not in deciders.system_prompt(session)

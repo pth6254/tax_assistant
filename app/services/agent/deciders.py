@@ -7,6 +7,8 @@ the release checks do not depend on the choice and the two can be compared on on
 """
 import json
 import uuid
+
+import config
 from dataclasses import dataclass, field
 from typing import Protocol
 
@@ -28,7 +30,18 @@ SYSTEM_PROMPT = """너는 한국 세법 질문에 답하는 조사 에이전트�
 - 근거가 모이면 submit_answer로 제출한다. 보류된 주장과 고칠 점이 돌아오면 근거를 더 찾거나 주장을 고쳐 다시 제출한다.
 - 결론이 근거 부족으로 보류되면 '단정할 수 없다' 한 줄로 물러나지 않는다. 조문이 정한 요건, 결론을 가르는 쟁점, 그 쟁점이 어떻게 정해지면 해당하고 어떻게 정해지면 해당하지 않는지를 각각 근거를 붙인 주장으로 내고, 확인할 사실은 questions_for_user에 적는다.
 - source_summary에 '확보한 원문 기준' 같은 범위 문구를 쓰지 않는다. 서버가 붙인다.
-오늘: {today}"""
+{sources}오늘: {today}"""
+
+
+# Offered only while the interpretation tools are: a conclusion the statute does not settle needs a precedent.
+SOURCES_RULE = ("- 조문 문언만으로 결론이 서지 않거나 결론이 근거 부족으로 보류되면, search_interpretations로 법제처해석례 → "
+                "조세심판원 → 판례 순으로 같은 쟁점의 선례를 찾아 read_interpretation으로 읽고, 결론에 조문과 함께 인용한다. "
+                "선례의 사실관계가 질문과 다르면 그 차이를 밝힌다.\n")
+
+
+def system_prompt(session) -> str:
+    return SYSTEM_PROMPT.format(today=session.today.isoformat(),
+                                sources=SOURCES_RULE if config.AGENT_LIVE_INTERPRETATIONS else "")
 
 
 @dataclass
@@ -114,7 +127,7 @@ class JsonDecider:
 
     def messages(self, session, steps):
         catalogue = "\n".join(f"- {s['name']}: {s['description']}" for s in specs())
-        messages = [{"role": "system", "content": SYSTEM_PROMPT.format(today=session.today.isoformat())
+        messages = [{"role": "system", "content": system_prompt(session)
                      + "\n\n도구:\n" + catalogue + "\n매번 행동 하나를 JSON으로 고른다."},
                     {"role": "user", "content": question_message(session)}]
         for step in steps:
@@ -148,7 +161,7 @@ class NativeDecider:
                 for s in specs()]
 
     def messages(self, session, steps):
-        messages = [{"role": "system", "content": SYSTEM_PROMPT.format(today=session.today.isoformat())},
+        messages = [{"role": "system", "content": system_prompt(session)},
                     {"role": "user", "content": question_message(session)}]
         for step in steps:
             if not step.decision.actions:

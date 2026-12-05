@@ -455,6 +455,7 @@ python evaluation/compare_modes.py --a evaluation/runs/gold/<워크플로> --b e
 | `AGENT_MAX_STEPS`·`AGENT_MAX_SUBMISSIONS`·`AGENT_TIME_LIMIT_SEC`·`AGENT_MAX_COST` | — | `12`·`2`·`240`·`0`(제한 없음) | 에이전트 한 질문의 단계·제출·시간·provider 보고 비용 한도 |
 | `AGENT_OUTSIDE_LAW` | — | `true` | 에이전트의 `read_article`이 저장된 세법에 없는 법령(민법 등)의 지목된 조문을 국가법령정보 API에서 읽을지. 법령명만 밖으로 나가며 `LAW_API_KEY`가 필요하다 |
 | `AGENT_LIVE_INTERPRETATIONS` | — | `true` | 에이전트에 법제처 해석례 검색·읽기 도구(`search_interpretations`·`read_interpretation`)를 줄지. 검색 키워드가 국가법령정보 API로 나가며 `LAW_API_KEY`가 필요하다. 정답셋 평가(`gold_eval.py`)는 `--live-interpretations`를 주지 않으면 끈다 |
+| `AGENT_PROVISIONAL` | — | `false` | 에이전트가 근거로 확정되지 않은 법적 결론을 답 없음 대신 "잠정 결론(공식 근거로 확정되지 않은 해석 의견)"으로 표시해 내보낼지. Judge만 보류했고 반박하지 않았으며 코드 검사에 걸리지 않은 결론만 해당하고, 세액·수치는 내보내지 않는다. 평가는 `gold_eval.py --provisional` |
 | `LLM_PROVIDER` | — | `ollama` | 코드 기본값. 현행 서비스는 `openrouter` 명시. `openai`·`openai-compatible`도 지원 |
 | `LLM_BASE_URL` | — | provider별 기본값 | OpenRouter 사용 시 `https://openrouter.ai/api/v1` |
 | `OPENROUTER_API_KEY` | OpenRouter 사용 시 | — | OpenRouter 인증 키. 실제 `.env`에만 입력 |

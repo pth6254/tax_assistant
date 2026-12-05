@@ -132,6 +132,8 @@ AGENT_MAX_COST = float(os.getenv("AGENT_MAX_COST", "0"))     # provider-reported
 AGENT_OUTSIDE_LAW = os.getenv("AGENT_OUTSIDE_LAW", "true").lower() == "true"
 # The agent may search and read 법제처 interpretations through the official law API (two more tools).
 AGENT_LIVE_INTERPRETATIONS = os.getenv("AGENT_LIVE_INTERPRETATIONS", "true").lower() == "true"
+# Show a legal conclusion the sources do not settle as a labelled provisional opinion instead of no answer.
+AGENT_PROVISIONAL = os.getenv("AGENT_PROVISIONAL", "false").lower() == "true"
 if AGENT_MAX_STEPS <= 0 or AGENT_MAX_SUBMISSIONS <= 0 or AGENT_TIME_LIMIT_SEC <= 0 or AGENT_MAX_COST < 0:
     raise ValueError("AGENT_MAX_STEPS, AGENT_MAX_SUBMISSIONS and AGENT_TIME_LIMIT_SEC must be positive")
 # Checks that guess meaning from words (claim_verification.SIGNAL_CHECKS) are

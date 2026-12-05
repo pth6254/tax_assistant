@@ -70,6 +70,8 @@ class Review:
     plan: QuestionPlan | None = None
     judge_error: str | None = None
     judgments: list = field(default_factory=list)         # the Judge's verdict and reason per claim, for the trace
+    provisional: list = field(default_factory=list)       # AnswerClaim shown as an opinion the sources do not settle
+    open_points: dict = field(default_factory=dict)       # provisional claim id -> why it is not settled (the Judge)
 
 
 def asked_part(quote: str, query: str) -> str:
@@ -122,6 +124,30 @@ def _plan(session: AgentSession, submitted: SubmitAnswerInput) -> tuple[Question
     return QuestionPlan(issues=issues, dates=event_dates(session.query)), []
 
 
+def provisional_conclusions(draft, checks, judge, released, rejected) -> tuple[list, dict]:
+    """Legal conclusions to show as a labelled opinion: withheld only because the sources do not settle them.
+
+    A claim qualifies when the Judge alone held it back and did not find it contradicted, every code check is clean
+    (its quotes are verbatim, it names no article outside its evidence, it states no figure the sources lack) and
+    its premises were released or qualify too. Nothing else about the release boundary changes: these claims are
+    still not released, they are shown apart and say what they are. Off unless AGENT_PROVISIONAL.
+    """
+    if not config.AGENT_PROVISIONAL or judge is None:
+        return [], {}
+    verdicts = {row.claim_id: row for row in judge.claims}
+    standing = {claim.id for claim in released}
+    chosen, reasons = [], {}
+    for claim in draft.claims:
+        verdict = verdicts.get(claim.id)
+        if (claim.kind == "legal" and rejected.get(claim.id) == ["semantic_check_not_passed"] and not checks.get(claim.id)
+                and verdict is not None and "contradicted" not in (verdict.support, verdict.applicability)
+                and all(premise in standing for premise in claim.depends_on)):
+            chosen.append(claim)
+            reasons[claim.id] = verdict.reason
+            standing.add(claim.id)
+    return chosen, reasons
+
+
 async def review(session: AgentSession, arguments: dict) -> Review:
     """Validate a submission and release its claims through the workflow's checks. Never raises."""
     try:
@@ -157,9 +183,10 @@ async def review(session: AgentSession, arguments: dict) -> Review:
                           if draft.claims else (None, None))
     released, rejected = claim_checks.release_claims(draft, checks, judge, plan, mode=config.ANSWER_JUDGE_MODE)
     feedback = claim_checks.failure_feedback(draft, rejected, judge, context, session.query, checks)
+    provisional, open_points = provisional_conclusions(draft, checks, judge, released, rejected)
     status = ("released" if released and not rejected else "partly_released" if released else
               "released" if not draft.claims and submitted.calculation_ids else "withheld")
     judgments = [{"claim_id": j.claim_id, "support": j.support, "applicability": j.applicability, "reason": j.reason}
                  for j in (judge.claims if judge else [])]
     return Review(status, released, rejected, feedback, list(submitted.calculation_ids),
-                  list(submitted.questions_for_user), plan, judge_error, judgments)
+                  list(submitted.questions_for_user), plan, judge_error, judgments, provisional, open_points)

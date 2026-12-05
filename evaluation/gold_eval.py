@@ -19,6 +19,8 @@ share of cases whose k answers all agree with the official reply). Use one outpu
 The agent's official interpretation search (search_interpretations, read_interpretation) is switched off here:
 the questions are 법제처 replies, and hiding a case number hides that reply but not a later reply that restates
 it. --live-interpretations leaves the tools on for a run whose summary is then labelled so.
+--provisional lets the agent show a conclusion the sources do not settle as a labelled provisional opinion
+(AGENT_PROVISIONAL); the summary then splits the outcomes by how the answer was shown (outcome_by_status).
 
 GOLD_JUDGE_MODEL (an OpenRouter model id) sets a judge from another family than the answer model; without it
 the judge is the service's answer_judge task and the report says so (same family judges are lenient).
@@ -163,6 +165,10 @@ def summarize(rows) -> dict:
             "answer_rate": round(answered / len(chosen), 3) if chosen else None,
             "accuracy_when_answered": round(counts["agree"] / answered, 3) if answered else None,
             "key_article_recall": round(sum(r["key_article_found"] for r in chosen) / len(chosen), 3) if chosen else None,
+            # How the answer was shown (answered, provisionally_answered, …) against how it was judged.
+            "outcome_by_status": {status: {o: sum(r["outcome"] == o for r in chosen if str(r.get("status")) == status)
+                                           for o in (*OUTCOMES, "error")}
+                                  for status in sorted({str(r.get("status")) for r in chosen})},
             "figure_flags": len(flags),
             "figure_flags_on_supported_claims": sum(f["judge"] == "supported" for f in flags),
             "median_seconds": sorted(r["elapsed_seconds"] for r in chosen)[len(chosen) // 2] if chosen else None,
@@ -225,7 +231,8 @@ async def observe_agent(question, *, run=None):
                       "usage": result.usage, "trace": result.trace}}
 
 
-async def run(cases, output: Path, *, observe=None, call=call_judge, mode="workflow", repeat=1, live_interpretations=False):
+async def run(cases, output: Path, *, observe=None, call=call_judge, mode="workflow", repeat=1, live_interpretations=False,
+              provisional=False):
     from app.services.llm_client import usage_totals
     from app.services.search.hybrid_search_service import EXCLUDED_INTERPRETATIONS
     if observe is None:
@@ -245,12 +252,14 @@ async def run(cases, output: Path, *, observe=None, call=call_judge, mode="workf
             # The case's own reply and the replies on the same point (hide_with): each would hand the answer back.
             token = EXCLUDED_INTERPRETATIONS.set(frozenset({case["interpretation"], *case.get("hide_with", [])}))
             offered, config.AGENT_LIVE_INTERPRETATIONS = config.AGENT_LIVE_INTERPRETATIONS, live
+            opinions, config.AGENT_PROVISIONAL = config.AGENT_PROVISIONAL, bool(provisional)
             before = usage_totals()
             try:
                 observation = await observe(case["question"])
             finally:
                 EXCLUDED_INTERPRETATIONS.reset(token)
                 config.AGENT_LIVE_INTERPRETATIONS = offered
+                config.AGENT_PROVISIONAL = opinions
             # Provider-reported tokens and cost of producing the answer (the gold judge's call is not included).
             answer_usage = {k: round(v - before.get(k, 0), 6) for k, v in usage_totals().items()}
             judgement = await judge(case, observation.get("answer") or "", call=call)
@@ -261,7 +270,7 @@ async def run(cases, output: Path, *, observe=None, call=call_judge, mode="workf
                   f"{row['elapsed_seconds']}s", flush=True)
     rows = [json.loads(line) for line in path.open(encoding="utf-8")]
     summary = {"judge": judge_settings(), "summary": summarize(rows), "generated_at": time.strftime("%Y-%m-%d %H:%M"),
-               **({"live_interpretations": live} if mode == "agent" else {})}
+               **({"live_interpretations": live, "provisional": bool(provisional)} if mode == "agent" else {})}
     (output / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=1), encoding="utf-8")
     return summary
 
@@ -284,6 +293,8 @@ def main():
     parser.add_argument("--repeat", type=int, default=1, help="문항마다 답을 k번 받는다(pass^k)")
     parser.add_argument("--live-interpretations", action="store_true",
                         help="에이전트의 법제처 해석례 실시간 검색을 켠 채로 잰다(정답의 출처와 같은 자료라 기본은 끔)")
+    parser.add_argument("--provisional", action="store_true",
+                        help="에이전트가 근거로 확정되지 않은 결론을 '잠정 결론'으로 표시해 내보내게 한다")
     parser.add_argument("--yes-paid", action="store_true", help="실제 유료 모델 호출을 허용한다")
     args = parser.parse_args()
     if args.repeat < 1:
@@ -293,7 +304,8 @@ def main():
     plan = {"mode": args.mode, "cases": len(cases), "repeat": args.repeat, "answers": len(cases) * args.repeat,
             "estimated_calls": [len(cases) * args.repeat * n for n in per_case], "judge": judge_settings(),
             "answer_model": config.LLM_TASK_SETTINGS["agent" if args.mode == "agent" else "answer"].model,
-            **({"decider": config.AGENT_DECIDER, "live_interpretations": args.live_interpretations}
+            **({"decider": config.AGENT_DECIDER, "live_interpretations": args.live_interpretations,
+                "provisional": args.provisional}
                if args.mode == "agent" else {})}
     print(json.dumps(plan, ensure_ascii=False))
     if not args.yes_paid:
@@ -309,7 +321,7 @@ def main():
         await warm_bm25_index()
         try:
             return await run(cases, Path(args.output), mode=args.mode, repeat=args.repeat,
-                             live_interpretations=args.live_interpretations)
+                             live_interpretations=args.live_interpretations, provisional=args.provisional)
         finally:
             await close_llm_client()
             await close_http_client()

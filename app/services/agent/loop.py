@@ -37,7 +37,7 @@ class Limits:
 
 @dataclass
 class AgentResult:
-    status: str                       # answered | partly_answered | no_answer
+    status: str                       # answered | partly_answered | provisionally_answered | no_answer
     stop_reason: str                  # released | max_steps | max_submissions | time_limit | budget | stuck | decider_error
     answer: str = ""
     review: agent_answer.Review | None = None
@@ -59,11 +59,21 @@ def render(session: AgentSession, review: agent_answer.Review) -> str:
         cited = {c.evidence_id: session.records[c.evidence_id] for c in claim.citations if c.evidence_id in session.records}
         text = render_placeholders(claim.text, cited)
         parts.append(text + (f" (조건: {'; '.join(claim.conditions)})" if claim.conditions else ""))
+    for claim in review.provisional:
+        cited = {c.evidence_id: session.records[c.evidence_id] for c in claim.citations if c.evidence_id in session.records}
+        parts.append(PROVISIONAL_HEADING + "\n" + render_placeholders(claim.text, cited)
+                     + (f" (조건: {'; '.join(claim.conditions)})" if claim.conditions else "")
+                     + f"\n- 확정되지 않은 이유: {review.open_points.get(claim.id, '')}\n" + PROVISIONAL_NOTE)
     for key in review.calculations:
         parts.append(format_calculation_answer(session.calculations[key]))
     if review.questions:
         parts.append("확인이 필요한 사실: " + ", ".join(review.questions))
     return "\n\n".join(parts)
+
+
+PROVISIONAL_HEADING = "**잠정 결론 (공식 근거로 확정되지 않은 해석 의견)**"
+PROVISIONAL_NOTE = ("- 이 결론은 인용한 조문의 문언만으로는 확정되지 않습니다. 해석례·심판례가 달리 판단했을 수 있으니, 신고·계약 전에 "
+                    "세무 전문가나 과세관청에 확인하세요.")
 
 
 def _usage_delta(before: dict) -> dict:
@@ -76,6 +86,10 @@ def _submission_feedback(review: agent_answer.Review, left: int) -> tuple[str, s
         return "invalid_arguments", json.dumps({"problems": review.feedback, "submissions_left": left}, ensure_ascii=False)
     body = {"status": review.status, "released_claims": [c.id for c in review.released],
             "withheld": review.feedback, "submissions_left": left}
+    if review.provisional:
+        body["provisional_claims"] = [c.id for c in review.provisional]
+        body["provisional_note"] = ("이 주장들은 근거가 결론을 확정하지 못해 '잠정 결론'으로만 표시됩니다. 해석례·조세심판원 결정·판례에서 "
+                                    "뒷받침을 찾아 인용하면 확정 결론이 됩니다. 찾지 못해도 다시 제출할 때 이 주장을 빼지 마세요.")
     if review.status != "released":
         body["note"] = ("보류된 주장은 공개되지 않습니다. 남은 제출 횟수 안에서 근거를 더 찾거나 주장을 고쳐 다시 제출하세요. "
                         "다시 제출하지 않으면 지금까지 통과한 주장만 공개됩니다. 다시 제출할 때는 통과한 주장(released_claims)을 "
@@ -90,7 +104,8 @@ def _better(review, best):
     after reading the feedback on the earlier one."""
     def rank(r):
         conclusions = sum(getattr(c, "kind", "") == "legal" for c in r.released)
-        return conclusions, len(r.released), len(r.calculations), -len(r.rejected)
+        # A confirmed conclusion first, then a provisional one: either beats a submission that only describes the sources.
+        return conclusions, len(r.provisional), len(r.released), len(r.calculations), -len(r.rejected)
     return best is None or rank(review) >= rank(best)
 
 
@@ -142,6 +157,7 @@ async def run_agent(query: str, *, user_id: str, history=None, decider: Decider 
                 if review.status != "invalid":
                     submissions += 1
                     detail = {"released_claims": [c.id for c in review.released], "withheld": review.rejected,
+                              "provisional_claims": [c.id for c in review.provisional],
                               "feedback": review.feedback, "judge_error": review.judge_error,
                               "judgments": review.judgments}
                     if _better(review, best):
@@ -172,8 +188,11 @@ async def run_agent(query: str, *, user_id: str, history=None, decider: Decider 
             stop = "stuck"
             break
 
-    shown = best if best and (best.released or best.calculations) else None
-    status = ("answered" if shown and shown.status == "released" else "partly_answered" if shown else "no_answer")
+    shown = best if best and (best.released or best.calculations or best.provisional) else None
+    confirmed = shown is not None and any(getattr(c, "kind", "") == "legal" for c in shown.released)
+    status = ("answered" if shown and shown.status == "released" else
+              "provisionally_answered" if shown and shown.provisional and not confirmed else
+              "partly_answered" if shown else "no_answer")
     result = AgentResult(
         status=status, stop_reason=stop, answer=render(session, shown) if shown else "", review=shown, trace=trace,
         steps=len(steps), tool_calls=sum(1 for c in session.calls if c.tool != SUBMIT), submissions=submissions,
