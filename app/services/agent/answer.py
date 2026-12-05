@@ -37,7 +37,8 @@ class SubmittedCitation(AIOutput):
 class SubmittedClaim(AIOutput):
     id: str = Field(max_length=12, description="C1, C2 …")
     issue_id: str = Field(max_length=8)
-    text: str = Field(max_length=1500, description="주장 한 개. 조문을 쓰면 인용한 근거의 법령명·조문을 그대로 쓴다")
+    text: str = Field(max_length=1500, description="주장 한 개. 조문을 쓰면 인용한 근거의 법령명·조문을 그대로 쓴다. 시행일을 쓸 때는 그 근거의 "
+                                                   "effective_from(시행본의 시행일)만 쓰고, 근거를 '현행'이라고 부르지 않는다")
     kind: Literal["legal", "source_summary", "guidance", "document", "fact"] = Field(
         description="legal: 질문 사실에 대한 법적 결론, source_summary: 확보한 원문 설명(그렇다고 밝힘), guidance: 절차 안내, "
                     "document: 사용자 문서 내용, fact: 질문에 적힌 사실(질문 문장 그대로)")

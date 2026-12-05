@@ -176,7 +176,8 @@ def _article_view(record, note="", article=None):
     if unit:
         note = f"요청한 항·호만 보입니다. 근거(evidence_id)는 {record.reference} 전체입니다. {note}".strip()
     view = {"evidence_id": record.id, "law": record.law_name, "article": record.reference,
-            "in_force_since": record.in_force_since or record.effective_from, "in_force_until": record.effective_to or None,
+            "effective_from": record.effective_from, "in_force_since": record.in_force_since or record.effective_from,
+            "in_force_until": record.effective_to or None,
             "official": is_official(record), "text": text}
     if clipped:
         view["note"] = "길이 제한으로 일부만 보입니다. 필요한 항을 article에 지정해 다시 읽으세요(예: 제89조 제1항)."
