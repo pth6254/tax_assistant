@@ -114,6 +114,33 @@ services:
       retries: 5
       start_period: 30s
 
+  # ── MCP 서버 (HTTP, 선택) ─────────────────────────────────────
+  # 다른 AI 도구가 URL로 붙는 공식 세법 근거 도구(app/mcp_server.py). 명령으로 붙는 도구는 이 서비스 없이
+  # `docker exec -i tax_backend python -m app.mcp_server`(stdio)를 쓴다. 켜기: docker compose --profile mcp up -d mcp
+  mcp:
+    profiles: ["mcp"]
+    image: tax_assistant-backend
+    container_name: tax_mcp
+    restart: unless-stopped
+    command: ["python", "-m", "app.mcp_server", "--http", "--host", "0.0.0.0", "--port", "8765"]
+    ports:
+      - "127.0.0.1:8765:8765"
+    env_file: .env
+    environment:
+      MCP_TOKEN: ${MCP_TOKEN:-}   # 비어 있거나 24자 미만이면 서버가 시작을 거부한다(app/mcp_server.py)
+      DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-tax_db}
+      OLLAMA_BASE_URL: http://ollama.windows.host:11434
+      GRAPH_RAG_ENABLED: ${GRAPH_RAG_ENABLED:-false}
+      NEO4J_URI: bolt://neo4j:7687
+      NEO4J_PASSWORD: ${NEO4J_PASSWORD:?Set NEO4J_PASSWORD in .env}
+      LANGSMITH_TRACING: "false"
+      LANGCHAIN_TRACING_V2: "false"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    extra_hosts:
+      - "ollama.windows.host=${OLLAMA_WINDOWS_IP:?ops/up.sh로 실행하세요}"
+
   # ── React 프론트엔드 (Nginx) ───────────────────────────────────
   frontend:
     build:
