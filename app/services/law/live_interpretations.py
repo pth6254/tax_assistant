@@ -9,6 +9,9 @@ Boundaries:
 - The search words leave the server. They must be short legal keywords: a query that could carry personal
   data (a run of digits, an e-mail address, a long sentence) is refused before anything is sent (`sendable`).
 - A reply interprets the law as it stood on its date. The caller must say so next to the text.
+- Tax tribunal decisions (조세심판원) and Supreme Court cases come through the same API (`search_decisions`,
+  `read_decision`). They decide one case on its facts; the caller must say so. 국세청 and 기획재정부 rulings
+  are listed by that API but their text is not served, so they are not offered: a title is not evidence.
 - This module does not know which replies an evaluation hides; the agent tool applies that rule
   (hybrid_search_service.EXCLUDED_INTERPRETATIONS) to every list and every read.
 """
@@ -50,6 +53,7 @@ class Listed:
     title: str
     replied_on: str
     agency: str
+    kind: str = "interpretation"   # interpretation | tribunal | court
 
 
 @dataclass(frozen=True)
@@ -131,3 +135,76 @@ async def read(listed: Listed) -> Reply | None:
     _cache[listed.case_id] = (now + CACHE_TTL_SEC, reply)
     logger.info("interpretation read: %s (expcSeq %s)", listed.case_no, listed.case_id)
     return reply
+
+
+# ── tax tribunal decisions and court cases ─────────────────────────────────────
+
+DECISION_TEXT_CHARS = 6000   # of the reasoning or the full judgment, after the holding and summary
+DECISIONS = {
+    # kind: (API target, row tag, id tag, title tag, number tag, date tag, agency tag, page URL)
+    "tribunal": ("ttSpecialDecc", "decc", "특별행정심판재결례일련번호", "사건명", "청구번호", "의결일자", "재결청",
+                 "https://www.law.go.kr/LSW/specialDeccInfoP.do?specialDeccSeq={id}"),
+    "court": ("prec", "prec", "판례일련번호", "사건명", "사건번호", "선고일자", "법원명",
+              "https://www.law.go.kr/precInfoP.do?precSeq={id}"),
+}
+SECTIONS = {
+    "tribunal": (("재결요지", "재결요지"), ("주문", "주문"), ("관련법령", "관련법령"), ("이유", "이유")),
+    "court": (("판시사항", "판시사항"), ("판결요지", "판결요지"), ("참조조문", "참조조문"), ("판례내용", "판결문")),
+}
+
+
+async def search_decisions(kind: str, query: str) -> list[Listed] | None:
+    """Tribunal decisions or court cases whose title, then text, matches; None when the search could not be reached."""
+    if not sendable(query):
+        return []
+    target, row_tag, id_tag, title_tag, number_tag, date_tag, agency_tag, _ = DECISIONS[kind]
+    try:
+        async with asyncio.timeout(FETCH_TIMEOUT_SEC):
+            rows = await api_service.search_records(target, row_tag, query, display=MAX_RESULTS)
+            if len(rows) < MAX_RESULTS:
+                rows = rows + await api_service.search_records(target, row_tag, query, display=MAX_RESULTS, body=True)
+    except Exception as exc:
+        logger.warning("%s search unavailable (%s)", kind, type(exc).__name__)
+        return None
+    found = {}
+    for row in rows:
+        number = " ".join((row.get(number_tag) or "").split())
+        # A court case is readable only when the Supreme Court supplied it; other sources list a title without a text.
+        if row.get(id_tag) and number and (kind != "court" or row.get("데이터출처명") == "대법원"):
+            found.setdefault(number, Listed(row[id_tag], number, row.get(title_tag, ""), iso(row.get(date_tag, "")),
+                                            row.get(agency_tag, ""), kind))
+    return list(found.values())[:MAX_RESULTS]
+
+
+async def read_decision(listed: Listed) -> Reply | None:
+    """The decision's holding, summary, cited provisions and the start of its reasoning; None when it could not be read."""
+    now, key = time.monotonic(), f"{listed.kind}:{listed.case_id}"
+    cached = _cache.get(key)
+    if cached and cached[0] > now:
+        return cached[1]
+    target, _, _, title_tag, _, date_tag, _, page = DECISIONS[listed.kind]
+    try:
+        async with asyncio.timeout(FETCH_TIMEOUT_SEC):
+            detail = await api_service.get_record(target, listed.case_id)
+    except Exception as exc:
+        logger.warning("%s read unavailable (%s)", listed.kind, type(exc).__name__)
+        return None
+    parts = []
+    for tag, label in SECTIONS[listed.kind]:
+        body = (detail.get(tag) or "").strip()
+        if body:
+            long = tag in ("이유", "판례내용") and len(body) > DECISION_TEXT_CHARS
+            parts.append(f"[{label}]\n{body[:DECISION_TEXT_CHARS]}" + ("\n(이하 생략)" if long else ""))
+    if not parts:
+        return None
+    text = "\n\n".join(parts)
+    title = detail.get(title_tag) or listed.title
+    reply = Reply(listed.case_no, title, _extract_law_name(detail.get("관련법령") or detail.get("참조조문") or title),
+                  re.sub(r"\D", "", detail.get(date_tag) or listed.replied_on), text, page.format(id=listed.case_id),
+                  f"{target}:{listed.case_id}", hashlib.sha256(text.encode("utf-8")).hexdigest())
+    while len(_cache) >= CACHE_MAX_REPLIES:
+        _cache.pop(next(iter(_cache)))
+    _cache[key] = (now + CACHE_TTL_SEC, reply)
+    logger.info("%s read: %s (%s)", listed.kind, listed.case_no, listed.case_id)
+    return reply
+

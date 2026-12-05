@@ -252,4 +252,3 @@ async def read_article_at(name: str, article_no: str, start: date, end: date) ->
         return None
     logger.info("outside law versions read: %s %s x%d", name, number, len(found))
     return found
-

@@ -541,3 +541,40 @@ async def test_an_outside_law_is_read_as_it_stood_on_the_event_date(monkeypatch,
     versions.side_effect = RuntimeError("down")
     failed = await tools.run_tool(s, "read_article", {"law": OUTSIDE_LAW, "article": "제3조", "as_of": "2021-01-01"})
     assert failed.error_code == "version_undetermined"
+
+
+async def test_tribunal_decisions_and_court_cases_are_searched_and_read_as_dated_evidence(monkeypatch):
+    rows = {"ttSpecialDecc": [{"특별행정심판재결례일련번호": "12262", "사건명": "부당해고로 받은 쟁점지급액의 소득 구분", "청구번호": "조심  2022인8287",
+                               "의결일자": "2023.04.04", "재결청": "조세심판원"}],
+            "prec": [{"판례일련번호": "241011", "사건명": "보험료부과처분취소", "사건번호": "2023두36800", "선고일자": "2024.07.18",
+                      "법원명": "대법원", "데이터출처명": "대법원"},
+                     {"판례일련번호": "417570", "사건명": "제목만 있는 하급심", "사건번호": "서울고등법원-2024-누-36397",
+                      "선고일자": "2024.10.04", "법원명": "", "데이터출처명": "국세법령정보시스템"}]}
+    details = {"12262": {"사건명": "부당해고로 받은 쟁점지급액의 소득 구분", "의결일자": "20230404", "재결요지": "쟁점지급액은 손해배상금이다.",
+                         "주문": "심판청구를 기각한다.", "이유": "가" * 9000, "관련법령": "「소득세법」 제21조"},
+               "241011": {"사건명": "보험료부과처분취소", "선고일자": "20240718", "판시사항": "피부양자 인정 여부", "판결요지": "인정된다.",
+                          "참조조문": "국민건강보험법 제5조", "판례내용": "【주문】 원심판결을 파기한다."}}
+    search = AsyncMock(side_effect=lambda target, row_tag, query, display=20, body=False: [] if body else rows[target])
+    read = AsyncMock(side_effect=lambda target, record_id: details[record_id])
+    monkeypatch.setattr(api_service, "search_records", search)
+    monkeypatch.setattr(api_service, "get_record", read)
+    s = session()
+    found = await tools.run_tool(s, "search_interpretations", {"query": "부당해고 근로소득", "source": "조세심판원"})
+    assert body(found)["results"] == [{"case_no": "조심 2022인8287", "title": "부당해고로 받은 쟁점지급액의 소득 구분",
+                                       "decided_on": "2023-04-04", "by": "조세심판원"}] and not s.records
+    decision = await tools.run_tool(s, "read_interpretation", {"case_no": "조심 2022인8287"})
+    view = body(decision)
+    assert decision.status == "ok" and view["official"] and view["kind"] == "조세심판원 결정" and view["decided_on"] == "2023-04-04"
+    assert "[재결요지]" in view["text"] and "[주문]" in view["text"] and "사실이 같은지" in view["note"]
+    record = s.records[view["evidence_id"]]
+    assert (record.category, record.reference, record.law_name) == ("조세심판원 결정", "조심 2022인8287", "소득세법")
+    assert "(이하 생략)" in record.text and len(record.text) < 7000   # the reasoning is cut, and the hash is of what is kept
+    cases = await tools.run_tool(s, "search_interpretations", {"query": "피부양자 보험료", "source": "판례"})
+    assert [r["case_no"] for r in body(cases)["results"]] == ["2023두36800"]   # a case without a served text is not listed
+    case = await tools.run_tool(s, "read_interpretation", {"case_no": "2023두36800"})
+    assert body(case)["kind"] == "판례" and "[판결요지]" in body(case)["text"] and s.interpretation_reads == 2
+    unlisted = await tools.run_tool(s, "read_interpretation", {"case_no": "조심 2020서0001"})
+    assert unlisted.error_code == "invalid_case_no"
+    s.saw_user_documents = True
+    blocked = await tools.run_tool(s, "read_interpretation", {"case_no": "2023두36800 "})
+    assert blocked.error_code == "outside_blocked"

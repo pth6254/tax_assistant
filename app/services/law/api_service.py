@@ -341,3 +341,27 @@ async def get_law_version(mst: str, effective_date: str) -> dict:
         resp = await client.get(_DETAIL_URL, params=params)
         resp.raise_for_status()
     return {"mst": mst, "raw_xml": resp.text}
+
+
+# ── 조세심판원 결정·판례 (목록 행과 본문을 태그 그대로) ─────────────
+
+async def search_records(target: str, row_tag: str, query: str, *, display: int = 20, body: bool = False) -> list[dict]:
+    """목록 검색(target=ttSpecialDecc·prec 등)의 각 행을 {태그: 글}로 돌려준다. body=True이면 본문에서 찾는다."""
+    params = {"OC": _require_api_key(), "target": target, "type": "XML", "query": query, "display": str(display)}
+    if body:
+        params["search"] = "2"
+    async with httpx.AsyncClient(timeout=_TIMEOUT) as client:
+        resp = await client.get(_SEARCH_URL, params=params)
+        resp.raise_for_status()
+    root = ET.fromstring(resp.text)
+    return [{child.tag: (child.text or "").strip() for child in row} for row in root.findall(row_tag)]
+
+
+async def get_record(target: str, record_id: str) -> dict:
+    """본문 조회(target=ttSpecialDecc·prec 등)의 최상위 항목을 {태그: 글}로 돌려준다. 본문이 없으면 빈 dict."""
+    params = {"OC": _require_api_key(), "target": target, "type": "XML", "ID": record_id}
+    async with httpx.AsyncClient(timeout=_TIMEOUT) as client:
+        resp = await client.get(_DETAIL_URL, params=params)
+        resp.raise_for_status()
+    root = ET.fromstring(resp.text)
+    return {child.tag: "".join(child.itertext()).strip() for child in root}
