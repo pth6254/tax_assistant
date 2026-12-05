@@ -80,15 +80,28 @@ def sendable(query: str) -> bool:
     return bool(QUERY.fullmatch(query or "")) and not DIGIT_RUN.search(query)
 
 
+def narrowed(query: str) -> list[str]:
+    """The query, then its first three and its first two words.
+
+    The official search wants every word to occur. In the paid runs 57 of 73 searches found nothing and 62 of the
+    73 queries had four words or more, so a query that finds nothing is tried again shorter.
+    """
+    words = query.split()
+    return list(dict.fromkeys([query, *(" ".join(words[:n]) for n in (3, 2) if len(words) > n)]))
+
+
 async def search(query: str) -> list[Listed] | None:
     """Replies whose title matches, then whose text matches; None when the official search could not be reached."""
     if not sendable(query):
         return []
     try:
         async with asyncio.timeout(FETCH_TIMEOUT_SEC):
-            rows = await api_service.search_expc(query, display=MAX_RESULTS)
-            if len(rows) < MAX_RESULTS:
-                rows = rows + await api_service.search_expc(query, display=MAX_RESULTS, body=True)
+            for attempt in narrowed(query):
+                rows = await api_service.search_expc(attempt, display=MAX_RESULTS)
+                if len(rows) < MAX_RESULTS:
+                    rows = rows + await api_service.search_expc(attempt, display=MAX_RESULTS, body=True)
+                if rows:
+                    break
     except Exception as exc:   # no API key, network, HTTP status, malformed XML, time limit
         logger.warning("interpretation search unavailable (%s)", type(exc).__name__)
         return None
@@ -162,9 +175,12 @@ async def search_decisions(kind: str, query: str) -> list[Listed] | None:
     try:
         async with asyncio.timeout(FETCH_TIMEOUT_SEC):
             wanted = COURT_ROWS if kind == "court" else MAX_RESULTS
-            rows = await api_service.search_records(target, row_tag, query, display=wanted)
-            if len(rows) < wanted:
-                rows = rows + await api_service.search_records(target, row_tag, query, display=wanted, body=True)
+            for attempt in narrowed(query):
+                rows = await api_service.search_records(target, row_tag, attempt, display=wanted)
+                if len(rows) < wanted:
+                    rows = rows + await api_service.search_records(target, row_tag, attempt, display=wanted, body=True)
+                if rows:
+                    break
     except Exception as exc:
         logger.warning("%s search unavailable (%s)", kind, type(exc).__name__)
         return None

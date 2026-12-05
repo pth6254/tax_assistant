@@ -105,3 +105,20 @@ async def test_a_collected_reply_is_read_from_the_database(monkeypatch):
     assert pool.asked == [(True, "10-0075")]
     monkeypatch.setattr(live, "get_pool", AsyncMock(return_value=Pool(None)))
     assert await live.stored("99-0001") is None
+
+
+async def test_a_query_that_finds_nothing_is_tried_again_with_fewer_words(official_api):
+    search, _ = official_api
+    assert live.narrowed("비사업용 토지 임야 보호구역 양도") == ["비사업용 토지 임야 보호구역 양도", "비사업용 토지 임야", "비사업용 토지"]
+    assert live.narrowed("근로소득 부당해고") == ["근로소득 부당해고"] and live.narrowed("가 나 다") == ["가 나 다", "가 나"]
+    asked = []
+
+    async def answer(query, display=20, body=False):
+        asked.append((query, body))
+        return [hit()] if query == "근로소득 부당해고" and body else []
+    search.side_effect = answer
+    found = await live.search("근로소득 부당해고 임금 상당액 원직복직")
+    assert [f.case_no for f in found] == ["19-0263"]
+    assert asked == [("근로소득 부당해고 임금 상당액 원직복직", False), ("근로소득 부당해고 임금 상당액 원직복직", True),
+                     ("근로소득 부당해고 임금", False), ("근로소득 부당해고 임금", True),
+                     ("근로소득 부당해고", False), ("근로소득 부당해고", True)]
