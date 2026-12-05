@@ -1,6 +1,6 @@
 {
  "name": "interpretation-gold",
- "version": "1.1.0",
+ "version": "1.2.0",
  "built_on": "2026-12-05",
  "description": "Questions from 법제처 legal interpretations; the official reply is the label. Use only validity=unchanged cases for current-law evaluation.",
  "summary": {
@@ -27,7 +27,8 @@
    "dev": 10,
    "test": 8
   },
-  "cite_outside_laws": 71
+  "cite_outside_laws": 71,
+  "with_sibling_replies": 39
  },
  "cases": [
   {
@@ -53,7 +54,8 @@
     "paragraph"
    ],
    "outside_laws": [],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=312077"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=312077",
+   "hide_with": []
   },
   {
    "id": "gold-06-0083",
@@ -78,7 +80,8 @@
     "item"
    ],
    "outside_laws": [],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=313248"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=313248",
+   "hide_with": []
   },
   {
    "id": "gold-06-0180",
@@ -103,7 +106,8 @@
     "item"
    ],
    "outside_laws": [],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=313051"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=313051",
+   "hide_with": []
   },
   {
    "id": "gold-07-0280",
@@ -131,7 +135,8 @@
     "건축법",
     "국세징수법"
    ],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=312540"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=312540",
+   "hide_with": []
   },
   {
    "id": "gold-07-0366",
@@ -170,7 +175,8 @@
    "outside_laws": [
     "독점규제 및 공정거래에 관한 법률"
    ],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=313232"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=313232",
+   "hide_with": []
   },
   {
    "id": "gold-07-0454",
@@ -204,7 +210,8 @@
     "전자거래기본법",
     "상법의 일부규정의 시행에 관한 규정"
    ],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=312409"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=312409",
+   "hide_with": []
   },
   {
    "id": "gold-08-0012",
@@ -229,7 +236,8 @@
     "paragraph"
    ],
    "outside_laws": [],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=312389"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=312389",
+   "hide_with": []
   },
   {
    "id": "gold-08-0135",
@@ -256,7 +264,8 @@
    "outside_laws": [
     "전기통신사업법"
    ],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=312580"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=312580",
+   "hide_with": []
   },
   {
    "id": "gold-08-0193",
@@ -283,7 +292,8 @@
    "outside_laws": [
     "학교용지 확보 등에 관한 특례법"
    ],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=321673"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=321673",
+   "hide_with": []
   },
   {
    "id": "gold-08-0214",
@@ -312,7 +322,8 @@
     "국유재산법",
     "국세징수법"
    ],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=321487"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=321487",
+   "hide_with": []
   },
   {
    "id": "gold-08-0242",
@@ -337,7 +348,8 @@
     "paragraph"
    ],
    "outside_laws": [],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=321525"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=321525",
+   "hide_with": []
   },
   {
    "id": "gold-08-0283",
@@ -362,7 +374,8 @@
     "item"
    ],
    "outside_laws": [],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=321463"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=321463",
+   "hide_with": []
   },
   {
    "id": "gold-08-0353",
@@ -389,7 +402,8 @@
    "outside_laws": [
     "독점규제 및 공정거래에 관한 법률 시행령"
    ],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=321597"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=321597",
+   "hide_with": []
   },
   {
    "id": "gold-08-0413",
@@ -414,7 +428,8 @@
     "item"
    ],
    "outside_laws": [],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=323463"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=323463",
+   "hide_with": []
   },
   {
    "id": "gold-09-0004",
@@ -439,7 +454,8 @@
     "article"
    ],
    "outside_laws": [],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=311721"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=311721",
+   "hide_with": []
   },
   {
    "id": "gold-09-0133",
@@ -466,7 +482,8 @@
    "outside_laws": [
     "해운법"
    ],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=312726"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=312726",
+   "hide_with": []
   },
   {
    "id": "gold-09-0180",
@@ -494,7 +511,8 @@
     "국세징수법",
     "신문 등의 자유와 기능보장에 관한 법률"
    ],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=311800"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=311800",
+   "hide_with": []
   },
   {
    "id": "gold-09-0256",
@@ -519,7 +537,8 @@
     "paragraph"
    ],
    "outside_laws": [],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=311915"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=311915",
+   "hide_with": []
   },
   {
    "id": "gold-09-0365",
@@ -546,7 +565,8 @@
    "outside_laws": [
     "질서위반행위규제법"
    ],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=312699"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=312699",
+   "hide_with": []
   },
   {
    "id": "gold-10-0003",
@@ -573,7 +593,8 @@
    "outside_laws": [
     "독점규제 및 공정거래에 관한 법률"
    ],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=311980"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=311980",
+   "hide_with": []
   },
   {
    "id": "gold-10-0075",
@@ -600,7 +621,8 @@
    "outside_laws": [
     "근로기준법"
    ],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=312859"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=312859",
+   "hide_with": []
   },
   {
    "id": "gold-10-0243",
@@ -625,7 +647,8 @@
     "paragraph"
    ],
    "outside_laws": [],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=312632"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=312632",
+   "hide_with": []
   },
   {
    "id": "gold-10-0297",
@@ -652,7 +675,8 @@
    "outside_laws": [
     "국가채권관리법"
    ],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=312802"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=312802",
+   "hide_with": []
   },
   {
    "id": "gold-10-0387",
@@ -691,7 +715,8 @@
    "outside_laws": [
     "농지법"
    ],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=312261"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=312261",
+   "hide_with": []
   },
   {
    "id": "gold-10-0412",
@@ -716,7 +741,8 @@
     "item"
    ],
    "outside_laws": [],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=315807"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=315807",
+   "hide_with": []
   },
   {
    "id": "gold-10-0413",
@@ -741,7 +767,8 @@
     "article"
    ],
    "outside_laws": [],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=313396"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=313396",
+   "hide_with": []
   },
   {
    "id": "gold-10-0431",
@@ -778,7 +805,8 @@
     "item"
    ],
    "outside_laws": [],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=311475"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=311475",
+   "hide_with": []
   },
   {
    "id": "gold-10-0484",
@@ -809,7 +837,8 @@
     "article"
    ],
    "outside_laws": [],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=311934"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=311934",
+   "hide_with": []
   },
   {
    "id": "gold-11-0022",
@@ -834,7 +863,8 @@
     "article"
    ],
    "outside_laws": [],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=322377"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=322377",
+   "hide_with": []
   },
   {
    "id": "gold-11-0054",
@@ -865,7 +895,8 @@
     "item"
    ],
    "outside_laws": [],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=311455"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=311455",
+   "hide_with": []
   },
   {
    "id": "gold-11-0150",
@@ -902,7 +933,8 @@
     "paragraph"
    ],
    "outside_laws": [],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=313517"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=313517",
+   "hide_with": []
   },
   {
    "id": "gold-11-0344",
@@ -929,7 +961,10 @@
    "outside_laws": [
     "공공기관의 정보공개에 관한 법률"
    ],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=324305"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=324305",
+   "hide_with": [
+    "11-0345"
+   ]
   },
   {
    "id": "gold-11-0345",
@@ -956,7 +991,10 @@
    "outside_laws": [
     "공공기관의 정보공개에 관한 법률"
    ],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=324307"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=324307",
+   "hide_with": [
+    "11-0344"
+   ]
   },
   {
    "id": "gold-11-0376",
@@ -981,7 +1019,8 @@
     "paragraph"
    ],
    "outside_laws": [],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=313451"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=313451",
+   "hide_with": []
   },
   {
    "id": "gold-11-0637",
@@ -1008,7 +1047,8 @@
    "outside_laws": [
     "대도시권 광역교통관리에 관한 특별법"
    ],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=323165"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=323165",
+   "hide_with": []
   },
   {
    "id": "gold-11-0668",
@@ -1035,7 +1075,8 @@
    "outside_laws": [
     "외국인투자촉진법"
    ],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=312244"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=312244",
+   "hide_with": []
   },
   {
    "id": "gold-12-0006",
@@ -1062,7 +1103,8 @@
    "outside_laws": [
     "공익사업을 위한 토지 등의 취득 및 보상에 관한 법률"
    ],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=323181"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=323181",
+   "hide_with": []
   },
   {
    "id": "gold-12-0261",
@@ -1089,7 +1131,8 @@
    "outside_laws": [
     "국토의 계획 및 이용에 관한 법률"
    ],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=324573"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=324573",
+   "hide_with": []
   },
   {
    "id": "gold-12-0319",
@@ -1114,7 +1157,8 @@
     "item"
    ],
    "outside_laws": [],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=324579"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=324579",
+   "hide_with": []
   },
   {
    "id": "gold-12-0368",
@@ -1141,7 +1185,8 @@
    "outside_laws": [
     "자연공원법"
    ],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=313499"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=313499",
+   "hide_with": []
   },
   {
    "id": "gold-12-0700",
@@ -1172,7 +1217,8 @@
     "paragraph"
    ],
    "outside_laws": [],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=324755"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=324755",
+   "hide_with": []
   },
   {
    "id": "gold-13-0160",
@@ -1199,7 +1245,8 @@
    "outside_laws": [
     "제주특별자치도 설치 및 국제자유도시 조성을 위한 특별법"
    ],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=324783"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=324783",
+   "hide_with": []
   },
   {
    "id": "gold-13-0259",
@@ -1226,7 +1273,8 @@
    "outside_laws": [
     "병역법"
    ],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=324763"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=324763",
+   "hide_with": []
   },
   {
    "id": "gold-13-0276",
@@ -1253,7 +1301,10 @@
    "outside_laws": [
     "수도권정비계획법"
    ],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=324443"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=324443",
+   "hide_with": [
+    "13-0326"
+   ]
   },
   {
    "id": "gold-13-0326",
@@ -1280,7 +1331,10 @@
    "outside_laws": [
     "수도권정비계획법"
    ],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=324887"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=324887",
+   "hide_with": [
+    "13-0276"
+   ]
   },
   {
    "id": "gold-13-0426",
@@ -1311,7 +1365,8 @@
     "paragraph"
    ],
    "outside_laws": [],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=324829"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=324829",
+   "hide_with": []
   },
   {
    "id": "gold-13-0437",
@@ -1338,7 +1393,10 @@
    "outside_laws": [
     "승강기시설 안전관리법"
    ],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=324889"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=324889",
+   "hide_with": [
+    "13-0515"
+   ]
   },
   {
    "id": "gold-13-0446",
@@ -1363,7 +1421,8 @@
     "paragraph"
    ],
    "outside_laws": [],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=324643"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=324643",
+   "hide_with": []
   },
   {
    "id": "gold-13-0509",
@@ -1396,7 +1455,8 @@
    "outside_laws": [
     "먹는물관리법"
    ],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=324727"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=324727",
+   "hide_with": []
   },
   {
    "id": "gold-13-0515",
@@ -1424,7 +1484,10 @@
     "승강기시설 안전관리법",
     "국세징수법"
    ],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=324949"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=324949",
+   "hide_with": [
+    "13-0437"
+   ]
   },
   {
    "id": "gold-14-0013",
@@ -1449,7 +1512,8 @@
     "article"
    ],
    "outside_laws": [],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=324701"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=324701",
+   "hide_with": []
   },
   {
    "id": "gold-14-0022",
@@ -1480,7 +1544,8 @@
     "paragraph"
    ],
    "outside_laws": [],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=314121"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=314121",
+   "hide_with": []
   },
   {
    "id": "gold-14-0100",
@@ -1508,7 +1573,8 @@
     "국민건강증진법",
     "담배사업법"
    ],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=324989"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=324989",
+   "hide_with": []
   },
   {
    "id": "gold-14-0225",
@@ -1533,7 +1599,8 @@
     "article"
    ],
    "outside_laws": [],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=324923"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=324923",
+   "hide_with": []
   },
   {
    "id": "gold-14-0463",
@@ -1560,7 +1627,8 @@
    "outside_laws": [
     "공무원보수규정"
    ],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=324851"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=324851",
+   "hide_with": []
   },
   {
    "id": "gold-14-0577",
@@ -1591,7 +1659,8 @@
     "paragraph"
    ],
    "outside_laws": [],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=325035"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=325035",
+   "hide_with": []
   },
   {
    "id": "gold-14-0588",
@@ -1616,7 +1685,8 @@
     "paragraph"
    ],
    "outside_laws": [],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=325079"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=325079",
+   "hide_with": []
   },
   {
    "id": "gold-14-0871",
@@ -1643,7 +1713,8 @@
    "outside_laws": [
     "초ㆍ중등교육법"
    ],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=314789"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=314789",
+   "hide_with": []
   },
   {
    "id": "gold-15-0081",
@@ -1668,7 +1739,8 @@
     "item"
    ],
    "outside_laws": [],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=314720"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=314720",
+   "hide_with": []
   },
   {
    "id": "gold-15-0125",
@@ -1693,7 +1765,8 @@
     "article"
    ],
    "outside_laws": [],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=315023"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=315023",
+   "hide_with": []
   },
   {
    "id": "gold-15-0133",
@@ -1726,7 +1799,8 @@
    "outside_laws": [
     "정부조직법"
    ],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=315168"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=315168",
+   "hide_with": []
   },
   {
    "id": "gold-15-0150",
@@ -1753,7 +1827,10 @@
    "outside_laws": [
     "임대주택법"
    ],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=315100"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=315100",
+   "hide_with": [
+    "15-0361"
+   ]
   },
   {
    "id": "gold-15-0224",
@@ -1784,7 +1861,8 @@
     "article"
    ],
    "outside_laws": [],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=314951"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=314951",
+   "hide_with": []
   },
   {
    "id": "gold-15-0228",
@@ -1817,7 +1895,8 @@
    "outside_laws": [
     "도로법"
    ],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=315250"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=315250",
+   "hide_with": []
   },
   {
    "id": "gold-15-0261",
@@ -1842,7 +1921,8 @@
     "paragraph"
    ],
    "outside_laws": [],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=315012"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=315012",
+   "hide_with": []
   },
   {
    "id": "gold-15-0297",
@@ -1869,7 +1949,8 @@
    "outside_laws": [
     "제주특별자치도 설치 및 국제자유도시 조성을 위한 특별법"
    ],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=315133"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=315133",
+   "hide_with": []
   },
   {
    "id": "gold-15-0360",
@@ -1896,7 +1977,8 @@
    "outside_laws": [
     "재외동포의 출입국과 법적 지위에 관한 법률"
    ],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=314956"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=314956",
+   "hide_with": []
   },
   {
    "id": "gold-15-0361",
@@ -1923,7 +2005,10 @@
    "outside_laws": [
     "농어촌정비법"
    ],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=315154"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=315154",
+   "hide_with": [
+    "15-0150"
+   ]
   },
   {
    "id": "gold-15-0523",
@@ -1950,7 +2035,8 @@
    "outside_laws": [
     "공인중개사법"
    ],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=315324"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=315324",
+   "hide_with": []
   },
   {
    "id": "gold-15-0595",
@@ -1975,7 +2061,8 @@
     "item"
    ],
    "outside_laws": [],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=327601"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=327601",
+   "hide_with": []
   },
   {
    "id": "gold-15-0651",
@@ -2000,7 +2087,8 @@
     "paragraph"
    ],
    "outside_laws": [],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=315393"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=315393",
+   "hide_with": []
   },
   {
    "id": "gold-15-0673",
@@ -2025,7 +2113,8 @@
     "paragraph"
    ],
    "outside_laws": [],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=315626"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=315626",
+   "hide_with": []
   },
   {
    "id": "gold-15-0726",
@@ -2058,7 +2147,8 @@
    "outside_laws": [
     "도시 및 주거환경정비법"
    ],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=315924"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=315924",
+   "hide_with": []
   },
   {
    "id": "gold-15-0827",
@@ -2083,7 +2173,8 @@
     "paragraph"
    ],
    "outside_laws": [],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=315526"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=315526",
+   "hide_with": []
   },
   {
    "id": "gold-16-0196",
@@ -2114,7 +2205,8 @@
     "item"
    ],
    "outside_laws": [],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=328469"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=328469",
+   "hide_with": []
   },
   {
    "id": "gold-16-0212",
@@ -2139,7 +2231,8 @@
     "article"
    ],
    "outside_laws": [],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=326905"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=326905",
+   "hide_with": []
   },
   {
    "id": "gold-16-0422",
@@ -2176,7 +2269,8 @@
     "article"
    ],
    "outside_laws": [],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=327689"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=327689",
+   "hide_with": []
   },
   {
    "id": "gold-16-0466",
@@ -2201,7 +2295,8 @@
     "item"
    ],
    "outside_laws": [],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=330485"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=330485",
+   "hide_with": []
   },
   {
    "id": "gold-17-0419",
@@ -2232,7 +2327,8 @@
     "paragraph"
    ],
    "outside_laws": [],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=329757"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=329757",
+   "hide_with": []
   },
   {
    "id": "gold-17-0422",
@@ -2265,7 +2361,10 @@
    "outside_laws": [
     "농업소득의 보전에 관한 법률"
    ],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=330143"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=330143",
+   "hide_with": [
+    "17-0535"
+   ]
   },
   {
    "id": "gold-17-0535",
@@ -2298,7 +2397,10 @@
    "outside_laws": [
     "농업소득의 보전에 관한 법률"
    ],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=327351"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=327351",
+   "hide_with": [
+    "17-0422"
+   ]
   },
   {
    "id": "gold-17-0598",
@@ -2323,7 +2425,8 @@
     "item"
    ],
    "outside_laws": [],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=328047"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=328047",
+   "hide_with": []
   },
   {
    "id": "gold-18-0024",
@@ -2357,7 +2460,8 @@
     "초ㆍ중등교육법",
     "학교급식법 시행령"
    ],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=329149"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=329149",
+   "hide_with": []
   },
   {
    "id": "gold-18-0124",
@@ -2384,7 +2488,8 @@
    "outside_laws": [
     "개인정보 보호법"
    ],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=331049"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=331049",
+   "hide_with": []
   },
   {
    "id": "gold-18-0194",
@@ -2421,7 +2526,12 @@
     "article"
    ],
    "outside_laws": [],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=330147"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=330147",
+   "hide_with": [
+    "18-0428",
+    "18-0506",
+    "18-0507"
+   ]
   },
   {
    "id": "gold-18-0393",
@@ -2452,7 +2562,8 @@
     "paragraph"
    ],
    "outside_laws": [],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=326687"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=326687",
+   "hide_with": []
   },
   {
    "id": "gold-18-0413",
@@ -2479,7 +2590,10 @@
    "outside_laws": [
     "독점규제 및 공정거래에 관한 법률"
    ],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=326403"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=326403",
+   "hide_with": [
+    "18-0783"
+   ]
   },
   {
    "id": "gold-18-0428",
@@ -2516,7 +2630,12 @@
     "article"
    ],
    "outside_laws": [],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=330875"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=330875",
+   "hide_with": [
+    "18-0194",
+    "18-0506",
+    "18-0507"
+   ]
   },
   {
    "id": "gold-18-0506",
@@ -2553,7 +2672,12 @@
     "article"
    ],
    "outside_laws": [],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=328315"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=328315",
+   "hide_with": [
+    "18-0194",
+    "18-0428",
+    "18-0507"
+   ]
   },
   {
    "id": "gold-18-0507",
@@ -2590,7 +2714,12 @@
     "article"
    ],
    "outside_laws": [],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=331167"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=331167",
+   "hide_with": [
+    "18-0194",
+    "18-0428",
+    "18-0506"
+   ]
   },
   {
    "id": "gold-18-0542",
@@ -2617,7 +2746,10 @@
    "outside_laws": [
     "수산물 유통의 관리 및 지원에 관한 법률"
    ],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=326525"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=326525",
+   "hide_with": [
+    "18-0610"
+   ]
   },
   {
    "id": "gold-18-0610",
@@ -2644,7 +2776,10 @@
    "outside_laws": [
     "수산물 유통의 관리 및 지원에 관한 법률"
    ],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=329273"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=329273",
+   "hide_with": [
+    "18-0542"
+   ]
   },
   {
    "id": "gold-18-0653",
@@ -2669,7 +2804,8 @@
     "item"
    ],
    "outside_laws": [],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=328257"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=328257",
+   "hide_with": []
   },
   {
    "id": "gold-18-0783",
@@ -2696,7 +2832,10 @@
    "outside_laws": [
     "지방세외수입금의 징수 등에 관한 법률"
    ],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=329923"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=329923",
+   "hide_with": [
+    "18-0413"
+   ]
   },
   {
    "id": "gold-18-0804",
@@ -2721,7 +2860,8 @@
     "paragraph"
    ],
    "outside_laws": [],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=330997"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=330997",
+   "hide_with": []
   },
   {
    "id": "gold-19-0005",
@@ -2752,7 +2892,8 @@
     "paragraph"
    ],
    "outside_laws": [],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=328675"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=328675",
+   "hide_with": []
   },
   {
    "id": "gold-19-0200",
@@ -2777,7 +2918,8 @@
     "paragraph"
    ],
    "outside_laws": [],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=328439"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=328439",
+   "hide_with": []
   },
   {
    "id": "gold-19-0304",
@@ -2804,7 +2946,8 @@
    "outside_laws": [
     "산림복지 진흥에 관한 법률 시행령"
    ],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=327319"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=327319",
+   "hide_with": []
   },
   {
    "id": "gold-19-0473",
@@ -2831,7 +2974,8 @@
    "outside_laws": [
     "감사원법"
    ],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=327015"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=327015",
+   "hide_with": []
   },
   {
    "id": "gold-19-0494",
@@ -2856,7 +3000,10 @@
     "article"
    ],
    "outside_laws": [],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=326553"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=326553",
+   "hide_with": [
+    "19-0632"
+   ]
   },
   {
    "id": "gold-19-0525",
@@ -2881,7 +3028,8 @@
     "paragraph"
    ],
    "outside_laws": [],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=326445"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=326445",
+   "hide_with": []
   },
   {
    "id": "gold-19-0547",
@@ -2906,7 +3054,8 @@
     "paragraph"
    ],
    "outside_laws": [],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=329747"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=329747",
+   "hide_with": []
   },
   {
    "id": "gold-19-0598",
@@ -2933,7 +3082,12 @@
    "outside_laws": [
     "국세징수법"
    ],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=328297"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=328297",
+   "hide_with": [
+    "19-0718",
+    "19-0719",
+    "19-0720"
+   ]
   },
   {
    "id": "gold-19-0620",
@@ -2960,7 +3114,8 @@
    "outside_laws": [
     "주택법"
    ],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=326545"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=326545",
+   "hide_with": []
   },
   {
    "id": "gold-19-0632",
@@ -2985,7 +3140,10 @@
     "article"
    ],
    "outside_laws": [],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=328381"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=328381",
+   "hide_with": [
+    "19-0494"
+   ]
   },
   {
    "id": "gold-19-0718",
@@ -3012,7 +3170,12 @@
    "outside_laws": [
     "국세징수법"
    ],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=330961"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=330961",
+   "hide_with": [
+    "19-0598",
+    "19-0719",
+    "19-0720"
+   ]
   },
   {
    "id": "gold-19-0719",
@@ -3039,7 +3202,12 @@
    "outside_laws": [
     "국세징수법"
    ],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=329809"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=329809",
+   "hide_with": [
+    "19-0598",
+    "19-0718",
+    "19-0720"
+   ]
   },
   {
    "id": "gold-19-0720",
@@ -3066,7 +3234,12 @@
    "outside_laws": [
     "국세징수법"
    ],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=328069"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=328069",
+   "hide_with": [
+    "19-0598",
+    "19-0718",
+    "19-0719"
+   ]
   },
   {
    "id": "gold-20-0003",
@@ -3091,7 +3264,8 @@
     "paragraph"
    ],
    "outside_laws": [],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=329189"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=329189",
+   "hide_with": []
   },
   {
    "id": "gold-20-0128",
@@ -3118,7 +3292,8 @@
    "outside_laws": [
     "대기환경보전법"
    ],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=330213"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=330213",
+   "hide_with": []
   },
   {
    "id": "gold-20-0190",
@@ -3143,7 +3318,8 @@
     "article"
    ],
    "outside_laws": [],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=327515"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=327515",
+   "hide_with": []
   },
   {
    "id": "gold-20-0254",
@@ -3168,7 +3344,8 @@
     "item"
    ],
    "outside_laws": [],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=328223"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=328223",
+   "hide_with": []
   },
   {
    "id": "gold-20-0359",
@@ -3193,7 +3370,8 @@
     "paragraph"
    ],
    "outside_laws": [],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=328843"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=328843",
+   "hide_with": []
   },
   {
    "id": "gold-20-0493",
@@ -3221,7 +3399,8 @@
     "도로법",
     "지방재정법"
    ],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=330593"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=330593",
+   "hide_with": []
   },
   {
    "id": "gold-20-0577",
@@ -3246,7 +3425,8 @@
     "item"
    ],
    "outside_laws": [],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=330285"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=330285",
+   "hide_with": []
   },
   {
    "id": "gold-21-0128",
@@ -3285,7 +3465,8 @@
    "outside_laws": [
     "민간임대주택에 관한 특별법"
    ],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=330043"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=330043",
+   "hide_with": []
   },
   {
    "id": "gold-21-0135",
@@ -3318,7 +3499,8 @@
    "outside_laws": [
     "산업집적활성화 및 공장설립에 관한 법률"
    ],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=330229"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=330229",
+   "hide_with": []
   },
   {
    "id": "gold-21-0469",
@@ -3351,7 +3533,8 @@
    "outside_laws": [
     "영유아보육법"
    ],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=332247"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=332247",
+   "hide_with": []
   },
   {
    "id": "gold-21-0561",
@@ -3376,7 +3559,8 @@
     "item"
    ],
    "outside_laws": [],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=332551"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=332551",
+   "hide_with": []
   },
   {
    "id": "gold-21-0624",
@@ -3401,7 +3585,8 @@
     "paragraph"
    ],
    "outside_laws": [],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=332741"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=332741",
+   "hide_with": []
   },
   {
    "id": "gold-21-0659",
@@ -3426,7 +3611,8 @@
     "article"
    ],
    "outside_laws": [],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=333029"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=333029",
+   "hide_with": []
   },
   {
    "id": "gold-21-0804",
@@ -3454,7 +3640,8 @@
     "해운법",
     "항만운송사업법"
    ],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=333103"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=333103",
+   "hide_with": []
   },
   {
    "id": "gold-22-0285",
@@ -3479,7 +3666,10 @@
     "paragraph"
    ],
    "outside_laws": [],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=334527"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=334527",
+   "hide_with": [
+    "22-0605"
+   ]
   },
   {
    "id": "gold-22-0371",
@@ -3510,7 +3700,8 @@
     "item"
    ],
    "outside_laws": [],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=334901"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=334901",
+   "hide_with": []
   },
   {
    "id": "gold-22-0398",
@@ -3547,7 +3738,8 @@
     "article"
    ],
    "outside_laws": [],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=334745"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=334745",
+   "hide_with": []
   },
   {
    "id": "gold-22-0447",
@@ -3590,7 +3782,10 @@
    "outside_laws": [
     "수도권정비계획법"
    ],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=334903"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=334903",
+   "hide_with": [
+    "22-0681"
+   ]
   },
   {
    "id": "gold-22-0472",
@@ -3615,7 +3810,8 @@
     "article"
    ],
    "outside_laws": [],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=334293"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=334293",
+   "hide_with": []
   },
   {
    "id": "gold-22-0530",
@@ -3642,7 +3838,10 @@
    "outside_laws": [
     "토지구획정리사업법"
    ],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=334281"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=334281",
+   "hide_with": [
+    "22-0682"
+   ]
   },
   {
    "id": "gold-22-0605",
@@ -3667,7 +3866,10 @@
     "paragraph"
    ],
    "outside_laws": [],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=334533"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=334533",
+   "hide_with": [
+    "22-0285"
+   ]
   },
   {
    "id": "gold-22-0612",
@@ -3694,7 +3896,10 @@
    "outside_laws": [
     "사립학교법"
    ],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=335059"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=335059",
+   "hide_with": [
+    "22-0879"
+   ]
   },
   {
    "id": "gold-22-0681",
@@ -3725,7 +3930,10 @@
     "article"
    ],
    "outside_laws": [],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=334561"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=334561",
+   "hide_with": [
+    "22-0447"
+   ]
   },
   {
    "id": "gold-22-0682",
@@ -3752,7 +3960,10 @@
    "outside_laws": [
     "토지구획정리사업법"
    ],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=334337"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=334337",
+   "hide_with": [
+    "22-0530"
+   ]
   },
   {
    "id": "gold-22-0879",
@@ -3779,7 +3990,10 @@
    "outside_laws": [
     "사립학교법"
    ],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=335093"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=335093",
+   "hide_with": [
+    "22-0612"
+   ]
   },
   {
    "id": "gold-23-0176",
@@ -3804,7 +4018,8 @@
     "article"
    ],
    "outside_laws": [],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=336443"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=336443",
+   "hide_with": []
   },
   {
    "id": "gold-23-0514",
@@ -3829,7 +4044,10 @@
     "paragraph"
    ],
    "outside_laws": [],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=337651"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=337651",
+   "hide_with": [
+    "23-0683"
+   ]
   },
   {
    "id": "gold-23-0683",
@@ -3854,7 +4072,10 @@
     "paragraph"
    ],
    "outside_laws": [],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=337655"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=337655",
+   "hide_with": [
+    "23-0514"
+   ]
   },
   {
    "id": "gold-23-0932",
@@ -3879,7 +4100,8 @@
     "paragraph"
    ],
    "outside_laws": [],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=338247"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=338247",
+   "hide_with": []
   },
   {
    "id": "gold-24-0009",
@@ -3904,7 +4126,8 @@
     "paragraph"
    ],
    "outside_laws": [],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=338693"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=338693",
+   "hide_with": []
   },
   {
    "id": "gold-24-0169",
@@ -3935,7 +4158,10 @@
     "paragraph"
    ],
    "outside_laws": [],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=338877"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=338877",
+   "hide_with": [
+    "24-0436"
+   ]
   },
   {
    "id": "gold-24-0206",
@@ -3968,7 +4194,11 @@
    "outside_laws": [
     "주택법"
    ],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=339625"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=339625",
+   "hide_with": [
+    "24-0588",
+    "24-0772"
+   ]
   },
   {
    "id": "gold-24-0294",
@@ -3999,7 +4229,8 @@
     "paragraph"
    ],
    "outside_laws": [],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=338971"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=338971",
+   "hide_with": []
   },
   {
    "id": "gold-24-0436",
@@ -4030,7 +4261,10 @@
     "paragraph"
    ],
    "outside_laws": [],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=338893"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=338893",
+   "hide_with": [
+    "24-0169"
+   ]
   },
   {
    "id": "gold-24-0588",
@@ -4063,7 +4297,11 @@
    "outside_laws": [
     "주택법"
    ],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=339641"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=339641",
+   "hide_with": [
+    "24-0206",
+    "24-0772"
+   ]
   },
   {
    "id": "gold-24-0620",
@@ -4088,7 +4326,8 @@
     "article"
    ],
    "outside_laws": [],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=340011"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=340011",
+   "hide_with": []
   },
   {
    "id": "gold-24-0772",
@@ -4131,7 +4370,11 @@
    "outside_laws": [
     "주택법"
    ],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=340345"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=340345",
+   "hide_with": [
+    "24-0206",
+    "24-0588"
+   ]
   },
   {
    "id": "gold-25-0037",
@@ -4158,7 +4401,8 @@
    "outside_laws": [
     "농ㆍ축산ㆍ임ㆍ어업용 기자재 및 석유류에 대한 부가가치세 영세율 및 면세 적용 등에 관한 특례규정"
    ],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=341103"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=341103",
+   "hide_with": []
   },
   {
    "id": "gold-25-0087",
@@ -4183,7 +4427,8 @@
     "item"
    ],
    "outside_laws": [],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=341115"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=341115",
+   "hide_with": []
   },
   {
    "id": "gold-25-0180",
@@ -4214,7 +4459,8 @@
     "item"
    ],
    "outside_laws": [],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=341769"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=341769",
+   "hide_with": []
   },
   {
    "id": "gold-25-0379",
@@ -4245,7 +4491,8 @@
     "paragraph"
    ],
    "outside_laws": [],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=341613"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=341613",
+   "hide_with": []
   },
   {
    "id": "gold-25-0614",
@@ -4273,7 +4520,8 @@
     "근로기준법",
     "근로기준법 시행령"
    ],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=342173"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=342173",
+   "hide_with": []
   },
   {
    "id": "gold-25-0823",
@@ -4306,7 +4554,8 @@
    "outside_laws": [
     "건축법"
    ],
-   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=342727"
+   "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=342727",
+   "hide_with": []
   }
  ]
 }

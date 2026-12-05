@@ -7,6 +7,8 @@ the same today as on the reply date: the law history archive gives each article'
 [reply date, today], and one unchanged text means the reply still holds (validity "unchanged"). The text
 compared is the unit the reply names: the item (호) when it names one, else the paragraph, else the article
 (`compared_at`). `outside_laws` lists the laws a question cites that the database holds no article of.
+`hide_with` lists the stored replies on the same point (`siblings`): an evaluation hides them with the case's
+own reply, because a sibling reply states the same answer.
 
 Evaluation hides the interpretation itself from search (hybrid_search_service.EXCLUDED_INTERPRETATIONS),
 otherwise the system would read the answer. Cases are split into development (calibration and tuning) and
@@ -15,6 +17,7 @@ test (acceptance only) by a hash of the interpretation number, so the split neve
     python evaluation/build_interpretation_gold.py
 """
 import asyncio
+import difflib
 import hashlib
 import json
 import re
@@ -31,6 +34,9 @@ import config  # noqa: E402
 OUTPUT = Path(__file__).resolve().parent / "datasets" / "interpretation_gold.json"
 MAX_QUESTION_CHARS = 1500
 TEST_SHARE = 0.4
+# Replies on the same point: the same cited article answered within this many days, or nearly the same title.
+SIBLING_DAYS = 120
+SIBLING_TITLE = 0.8
 
 SECTION = re.compile(r"\[(질의요지|회답|이유)\]")
 FOOTNOTE = re.compile(r"(\d+)\)\1\)[^\n]*\n?")
@@ -73,6 +79,29 @@ def verdict(question: str, answer: str) -> str | None:
     if POSITIVE.search(sentence):
         return "yes"
     return None
+
+
+def siblings(replies: dict) -> dict:
+    """For each stored reply, the other replies that answer the same point and so hand its answer back.
+
+    `replies` maps a case number to (title, cited (law, article) pairs, reply date or None). Two replies are
+    siblings when they cite a common article and were answered within SIBLING_DAYS of each other (the same
+    question from two requesters, or its follow-up), or when their titles are nearly the same.
+    """
+    def subject(title):
+        return title.split(" - ", 1)[-1].replace(" ", "")
+    numbers = sorted(replies)
+    found = {number: [] for number in numbers}
+    for i, a in enumerate(numbers):
+        title_a, cited_a, day_a = replies[a]
+        for b in numbers[i + 1:]:
+            title_b, cited_b, day_b = replies[b]
+            close = day_a and day_b and abs((day_a - day_b).days) <= SIBLING_DAYS
+            same_title = difflib.SequenceMatcher(None, subject(title_a), subject(title_b)).ratio() >= SIBLING_TITLE
+            if (close and cited_a & cited_b) or same_title:
+                found[a].append(b)
+                found[b].append(a)
+    return found
 
 
 def split_of(case_id: str) -> str:
@@ -164,13 +193,17 @@ async def build(today: date | None = None) -> dict:
         rows = await conn.fetch(
             "SELECT id, article_no, article_title, article_text, effective_date, source_url FROM law_articles "
             "WHERE law_type = '법령해석례' ORDER BY article_no")
-        cases, skipped = [], {}
+        cases, skipped, replies = [], {}, {}
 
         def skip(reason):
             skipped[reason] = skipped.get(reason, 0) + 1
 
         for row in rows:
             parts = sections(row["article_text"] or "")
+            cited = {(m["law"], m["art"]) for m in CITE.finditer((row["article_title"] or "") + " " + parts.get("질의요지", ""))}
+            day = (datetime.strptime(row["effective_date"], "%Y%m%d").date()
+                   if re.fullmatch(r"\d{8}", row["effective_date"] or "") else None)
+            replies[row["article_no"]] = (row["article_title"] or "", cited, day)
             question, answer = clean_question(parts.get("질의요지", "")), parts.get("회답", "").strip()
             if not question or not answer:
                 skip("missing_question_or_answer")
@@ -207,6 +240,9 @@ async def build(today: date | None = None) -> dict:
                 "source_url": row["source_url"] or ""})
     finally:
         await conn.close()
+    together = siblings(replies)
+    for case in cases:
+        case["hide_with"] = together.get(case["interpretation"], [])
     summary = {
         "cases": len(cases), "skipped": skipped,
         "validity": {s: sum(c["validity"] == s for c in cases) for s in ("unchanged", "changed", "unknown")},
@@ -216,8 +252,9 @@ async def build(today: date | None = None) -> dict:
         "usable_without_outside_laws": {split: sum(c["validity"] == "unchanged" and c["split"] == split
                                                    and not c["outside_laws"] for c in cases) for split in ("dev", "test")},
         "cite_outside_laws": sum(bool(c["outside_laws"]) for c in cases),
+        "with_sibling_replies": sum(bool(c["hide_with"]) for c in cases),
     }
-    dataset = {"name": "interpretation-gold", "version": "1.1.0", "built_on": today.isoformat(),
+    dataset = {"name": "interpretation-gold", "version": "1.2.0", "built_on": today.isoformat(),
                "description": "Questions from 법제처 legal interpretations; the official reply is the label. "
                               "Use only validity=unchanged cases for current-law evaluation.",
                "summary": summary, "cases": cases}

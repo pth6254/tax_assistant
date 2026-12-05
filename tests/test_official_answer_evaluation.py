@@ -307,3 +307,34 @@ async def test_an_agent_failure_is_recorded_as_no_answer():
         raise RuntimeError("down")
     observation = await gold_eval.observe_agent("질문", run=broken)
     assert observation["answer"] == "" and observation["error"] == "RuntimeError" and observation["agent"] is None
+
+
+def test_replies_on_the_same_point_are_hidden_together():
+    from datetime import date
+    replies = {
+        "18-0542": ("해양수산부 - 수산물 유통이력 신고 대상(「수산물 유통의 관리 및 지원에 관한 법률」 제31조 관련)",
+                    {("관세법", "제240조의2")}, date(2018, 11, 1)),
+        "18-0610": ("관세청 - 유통이력 신고 의무의 적용 법률(「관세법」 제240조의2 관련)", {("관세법", "제240조의2")}, date(2018, 12, 20)),
+        "22-0850": ("경기도 남양주시 - 지방자치단체가 건축주인 경우 건축협의 여부(「건축법」 제29조 등 관련)", set(), date(2022, 12, 19)),
+        "22-0851": ("경기도 구리시 - 지방자치단체가 건축주인 경우 건축협의 여부(「건축법」 제29조 등 관련)", set(), None),
+        "10-0075": ("국민권익위원회 - 부당해고기간의 임금 상당액", {("관세법", "제240조의2")}, date(2010, 4, 23)),
+    }
+    together = gold.siblings(replies)
+    assert together["18-0542"] == ["18-0610"] and together["18-0610"] == ["18-0542"]   # same article, weeks apart
+    assert together["22-0850"] == ["22-0851"]                                         # the same title, another requester
+    assert together["10-0075"] == []                                                  # same article, years apart
+
+
+@pytest.mark.asyncio
+async def test_the_gold_run_hides_the_sibling_replies_with_the_case(tmp_path):
+    seen = []
+
+    async def observe(question):
+        seen.append(search.EXCLUDED_INTERPRETATIONS.get())
+        return {"answer": "할 수 없습니다.", "verification": {"status": "answered"}, "contexts": [], "elapsed_seconds": 1}
+
+    async def call(messages):
+        return {"outcome": "agree", "answer_quote": "할 수 없습니다.", "reason": "-"}
+
+    await gold_eval.run([{**CASE, "hide_with": ["21-0470", "21-0471"]}], tmp_path, observe=observe, call=call)
+    assert seen == [frozenset({CASE["interpretation"], "21-0470", "21-0471"})]

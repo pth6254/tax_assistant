@@ -242,7 +242,8 @@ async def run(cases, output: Path, *, observe=None, call=call_judge, mode="workf
         for attempt in range(1, repeat + 1):
             if (case["id"], attempt) in done:
                 continue
-            token = EXCLUDED_INTERPRETATIONS.set(frozenset({case["interpretation"]}))
+            # The case's own reply and the replies on the same point (hide_with): each would hand the answer back.
+            token = EXCLUDED_INTERPRETATIONS.set(frozenset({case["interpretation"], *case.get("hide_with", [])}))
             offered, config.AGENT_LIVE_INTERPRETATIONS = config.AGENT_LIVE_INTERPRETATIONS, live
             before = usage_totals()
             try:
