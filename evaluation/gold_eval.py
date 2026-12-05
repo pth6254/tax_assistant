@@ -21,6 +21,8 @@ the questions are 법제처 replies, and hiding a case number hides that reply b
 it. --live-interpretations leaves the tools on for a run whose summary is then labelled so.
 --mode direct answers the way the chat did until 2026-09-27: one prompt over the search results, nothing checked
 (evaluation/direct_answer.py). It shows what the release checks cost and what they save on the same cases.
+--mode composed gathers the evidence with the agent's tools, writes one conclusion-first answer over it with the
+old prompt and reports its checks without withholding anything (app/services/agent/compose.py).
 --provisional lets the agent show a conclusion the sources do not settle as a labelled provisional opinion
 (AGENT_PROVISIONAL); the summary then splits the outcomes by how the answer was shown (outcome_by_status).
 
@@ -45,6 +47,7 @@ DATASET = Path(__file__).resolve().parent / "datasets" / "interpretation_gold.js
 OUTCOMES = ("agree", "partial", "contradict", "no_conclusion")
 CALLS_PER_CASE = (7, 11)
 DIRECT_CALLS_PER_CASE = (2, 2)   # one unchecked answer and the gold judge
+COMPOSED_CALLS_PER_CASE = (4, 12)   # two to ten gathering decisions, one answer, the gold judge
 # Agent mode: 3+ decisions (search, read, submit), 1 claim judge per submission, the gold judge; at most
 # AGENT_MAX_STEPS decisions and AGENT_MAX_SUBMISSIONS judges.
 AGENT_CALLS_PER_CASE = (5, config.AGENT_MAX_STEPS + config.AGENT_MAX_SUBMISSIONS + 1)
@@ -234,6 +237,24 @@ async def observe_agent(question, *, run=None):
                       "usage": result.usage, "trace": result.trace}}
 
 
+async def observe_composed(question, *, run=None):
+    """The composed answer in the shape `record` reads; its gathering steps go under "agent" like the agent's."""
+    if run is None:
+        from app.services.agent.compose import run_composed as run
+    start = time.perf_counter()
+    try:
+        result = await run(question, user_id="00000000-0000-0000-0000-000000000000")
+    except Exception as exc:
+        return {"answer": "", "verification": {"status": "withheld"}, "error": type(exc).__name__, "direct": True,
+                "elapsed_seconds": time.perf_counter() - start, "agent": None}
+    return {"answer": result.answer, "verification": {"status": "unchecked" if result.answer else "withheld"},
+            "contexts": [{"records": result.evidence}], "elapsed_seconds": result.seconds, "error": result.error,
+            "direct": True,
+            "agent": {"decider": "gather", "status": "answered" if result.answer else "no_answer",
+                      "stop_reason": result.stop_reason, "steps": result.steps, "tool_calls": result.tool_calls,
+                      "submissions": 0, "usage": result.usage, "trace": result.trace, "check": result.check}}
+
+
 async def run(cases, output: Path, *, observe=None, call=call_judge, mode="workflow", repeat=1, live_interpretations=False,
               provisional=False):
     from app.services.llm_client import usage_totals
@@ -243,6 +264,8 @@ async def run(cases, output: Path, *, observe=None, call=call_judge, mode="workf
             observe = observe_agent
         elif mode == "direct":
             from evaluation.direct_answer import observe
+        elif mode == "composed":
+            observe = observe_composed
         else:
             from evaluation.auto_pipeline import observe_chat as observe
     output.mkdir(parents=True, exist_ok=True)
@@ -275,7 +298,8 @@ async def run(cases, output: Path, *, observe=None, call=call_judge, mode="workf
                   f"{row['elapsed_seconds']}s", flush=True)
     rows = [json.loads(line) for line in path.open(encoding="utf-8")]
     summary = {"judge": judge_settings(), "summary": summarize(rows), "generated_at": time.strftime("%Y-%m-%d %H:%M"),
-               **({"live_interpretations": live, "provisional": bool(provisional)} if mode == "agent" else {})}
+               **({"live_interpretations": live, "provisional": bool(provisional)} if mode == "agent" else {}),
+               **({"live_interpretations": live} if mode == "composed" else {})}
     (output / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=1), encoding="utf-8")
     return summary
 
@@ -294,7 +318,7 @@ def main():
     parser.add_argument("--limit", type=int, default=0)
     parser.add_argument("--ids", nargs="*", default=[])
     parser.add_argument("--output", required=True)
-    parser.add_argument("--mode", choices=["workflow", "agent", "direct"], default="workflow")
+    parser.add_argument("--mode", choices=["workflow", "agent", "direct", "composed"], default="workflow")
     parser.add_argument("--repeat", type=int, default=1, help="문항마다 답을 k번 받는다(pass^k)")
     parser.add_argument("--live-interpretations", action="store_true",
                         help="에이전트의 법제처 해석례 실시간 검색을 켠 채로 잰다(정답의 출처와 같은 자료라 기본은 끔)")
@@ -305,7 +329,8 @@ def main():
     if args.repeat < 1:
         parser.error("--repeat must be at least 1")
     cases = select(json.loads(Path(args.dataset).read_text(encoding="utf-8")), args.split, args.limit, set(args.ids))
-    per_case = AGENT_CALLS_PER_CASE if args.mode == "agent" else DIRECT_CALLS_PER_CASE if args.mode == "direct" else CALLS_PER_CASE
+    per_case = {"agent": AGENT_CALLS_PER_CASE, "direct": DIRECT_CALLS_PER_CASE,
+                "composed": COMPOSED_CALLS_PER_CASE}.get(args.mode, CALLS_PER_CASE)
     plan = {"mode": args.mode, "cases": len(cases), "repeat": args.repeat, "answers": len(cases) * args.repeat,
             "estimated_calls": [len(cases) * args.repeat * n for n in per_case], "judge": judge_settings(),
             "answer_model": config.LLM_TASK_SETTINGS["agent" if args.mode == "agent" else "answer"].model,

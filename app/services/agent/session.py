@@ -33,6 +33,7 @@ class AgentSession:
     interpretations: dict = field(default_factory=dict)   # case number -> the official search hit that listed it
     interpretation_searches: int = 0
     interpretation_reads: int = 0                      # replies read from the official API (stored ones are free)
+    read: list = field(default_factory=list)           # evidence ids a tool read in full, in order (composed mode)
 
     def add_records(self, records):
         added = []
