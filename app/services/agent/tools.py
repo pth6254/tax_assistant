@@ -538,6 +538,12 @@ async def _read_decision(session: AgentSession, listed) -> ToolResult:
 
 def _reply_record(reply, category="법령해석례"):
     priority, source_type = search_service._classify_law_type("법령해석례")
+    # "missing_items" looks for an article whose numbered items were not stored. A reply or a decision quotes
+    # "다음 각 호" from statutes without listing them, which is not a truncated source.
+    return _statute_like(reply, category, priority, source_type).model_copy(update={"completeness": "not_assessed"})
+
+
+def _statute_like(reply, category, priority, source_type):
     return record_from_result(HybridSearchResult(
         content=f"{reply.case_no} [{reply.title}]\n{reply.text}", source=reply.source_url, law_name=reply.law_name,
         category=category, source_type=source_type, similarity_score=1, priority=priority, article_no=reply.case_no,

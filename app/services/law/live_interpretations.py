@@ -140,6 +140,7 @@ async def read(listed: Listed) -> Reply | None:
 # ── tax tribunal decisions and court cases ─────────────────────────────────────
 
 DECISION_TEXT_CHARS = 6000   # of the reasoning or the full judgment, after the holding and summary
+COURT_ROWS = 40              # most listed tax cases come from a source without a served text: look further for ones with
 DECISIONS = {
     # kind: (API target, row tag, id tag, title tag, number tag, date tag, agency tag, page URL)
     "tribunal": ("ttSpecialDecc", "decc", "특별행정심판재결례일련번호", "사건명", "청구번호", "의결일자", "재결청",
@@ -160,9 +161,10 @@ async def search_decisions(kind: str, query: str) -> list[Listed] | None:
     target, row_tag, id_tag, title_tag, number_tag, date_tag, agency_tag, _ = DECISIONS[kind]
     try:
         async with asyncio.timeout(FETCH_TIMEOUT_SEC):
-            rows = await api_service.search_records(target, row_tag, query, display=MAX_RESULTS)
-            if len(rows) < MAX_RESULTS:
-                rows = rows + await api_service.search_records(target, row_tag, query, display=MAX_RESULTS, body=True)
+            wanted = COURT_ROWS if kind == "court" else MAX_RESULTS
+            rows = await api_service.search_records(target, row_tag, query, display=wanted)
+            if len(rows) < wanted:
+                rows = rows + await api_service.search_records(target, row_tag, query, display=wanted, body=True)
     except Exception as exc:
         logger.warning("%s search unavailable (%s)", kind, type(exc).__name__)
         return None
@@ -191,7 +193,8 @@ async def read_decision(listed: Listed) -> Reply | None:
         return None
     parts = []
     for tag, label in SECTIONS[listed.kind]:
-        body = (detail.get(tag) or "").strip()
+        # The court's text carries HTML line breaks.
+        body = re.sub(r"\n{3,}", "\n\n", re.sub(r"\s*<br\s*/?>\s*", "\n", detail.get(tag) or "")).strip()
         if body:
             long = tag in ("이유", "판례내용") and len(body) > DECISION_TEXT_CHARS
             parts.append(f"[{label}]\n{body[:DECISION_TEXT_CHARS]}" + ("\n(이하 생략)" if long else ""))

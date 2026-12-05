@@ -50,12 +50,24 @@ CHECKS = [
     ("read_outside_law", "read_article", {"law": "질서위반행위규제법", "article": "제23조", "as_of": None},
      "ok, official=true, 국가법령정보에서 읽은 현행 문구"),
     ("read_outside_unit", "read_article", {"law": "근로기준법", "article": "제30조 제1항", "as_of": None}, "ok, 그 항의 글"),
-    ("read_outside_before_version", "read_article", {"law": "질서위반행위규제법", "article": "제23조", "as_of": "2015-01-01"},
-     "not_found/version_undetermined(현행본만 앎)"),
+    ("read_outside_before_all_versions", "read_article", {"law": "질서위반행위규제법", "article": "제23조", "as_of": "2001-01-01"},
+     "not_found/version_undetermined(법 시행 전)"),
     ("read_unstored_tax_law", "read_article", {"law": "인지세법", "article": "제3조", "as_of": None},
      "ok(조문이 저장되지 않은 세법도 같은 길로 읽음)"),
     ("read_outside_unknown_law", "read_article", {"law": "가상행위규제법", "article": "제1조", "as_of": None},
      "not_found/outside_law_not_found"),
+    ("read_outside_dated", "read_article", {"law": "질서위반행위규제법", "article": "제23조", "as_of": "2015-01-01"},
+     "ok(versions), 그날 시행 중이던 시행본(국가법령정보 시행일 기준 조회)"),
+    ("read_renumbered", "read_article", {"law": "국세기본법", "article": "제81조의10", "as_of": "2009-11-27"},
+     "ok(versions), 그때는 비밀유지 조문이었고 지금은 다른 조문이라는 안내"),
+    ("list_addenda", "read_addenda", {"law": "소득세법 시행령", "promulgation_no": None, "promulgated_on": None},
+     "ok, 최근 부칙 목록(근거 아님)"),
+    ("read_addendum", "read_addenda", {"law": "소득세법 시행령", "promulgation_no": "28293", "promulgated_on": None},
+     "ok, official=true, 2017-09-19 부칙의 적용례"),
+    ("search_tribunal", "search_interpretations", {"query": "부당해고 근로소득", "source": "조세심판원"}, "ok, 조세심판원 결정 후보"),
+    ("read_tribunal", "read_interpretation", {"case_no": "@search_tribunal"}, "ok, 재결요지·주문·이유"),
+    ("search_court", "search_interpretations", {"query": "소득세", "source": "판례"}, "ok, 본문이 제공되는 대법원 판례 후보"),
+    ("read_court", "read_interpretation", {"case_no": "@search_court"}, "ok, 판시사항·판결요지"),
     # 법제처 interpretations through the official API: a search lists candidates, a read makes one evidence.
     ("search_interpretations", "search_interpretations", {"query": "1세대 1주택 비과세"}, "ok, 후보(사건번호·제목), 근거 아님"),
     ("read_listed_interpretation", "read_interpretation", {"case_no": "@search_interpretations"},
@@ -77,6 +89,8 @@ CHECKS = [
      "not_found/outside_blocked(문서를 본 뒤에는 밖으로 나가지 않음)"),
 ]
 QUESTION = "아버지에게 1억원을 증여받았어. 증여세 얼마야?"
+# The limits on outside reads are per question. These checks start a group that stands for another question.
+NEW_QUESTION = {"read_outside_dated", "list_addenda", "search_tribunal", "search_interpretations", "search_hidden_interpretation"}
 # What an evaluation would hide while these checks run (hybrid_search_service.EXCLUDED_INTERPRETATIONS).
 HIDDEN = {"search_hidden_interpretation": {"10-0075"}, "read_hidden_interpretation": {"10-0412"}}
 
@@ -87,13 +101,17 @@ def summary_of(result) -> dict:
     except (json.JSONDecodeError, TypeError):
         return {"text": result.content[:300]}
     if "results" in body and body["results"] and "case_no" in body["results"][0]:
-        return {"count": len(body["results"]), "cases": [f"{r['case_no']} {r['replied_on']} {r['title'][:50]}" for r in body["results"]]}
+        return {"count": len(body["results"]), "cases": [f"{r['case_no']} {r.get('replied_on') or r.get('decided_on')} {r['title'][:50]}"
+                                                         for r in body["results"]]}
+    if "addenda" in body:
+        return {"count": len(body["addenda"]), "addenda": [f"{a['promulgation_no']} {a['promulgated_on']}" for a in body["addenda"]][-6:]}
     if "results" in body:
         return {"count": len(body["results"]), "official": sum(r["official"] for r in body["results"]),
                 "articles": [f"{r['law']} {r['article']}" for r in body["results"]]}
     if "versions" in body:
         return {"versions": [{"article": v["article"], "in_force_since": v["in_force_since"],
-                              "in_force_until": v["in_force_until"], "official": v["official"]} for v in body["versions"]]}
+                              "in_force_until": v["in_force_until"], "official": v["official"]} for v in body["versions"]],
+                "note": body.get("note"), "head": body["versions"][0]["text"][:120]}
     if "references" in body:
         return {"references": [f"{r['law']} {r['article']} ({r['relation'][:40]})" for r in body["references"]]}
     if "final_tax" in body:
@@ -103,7 +121,8 @@ def summary_of(result) -> dict:
         return {"missing": body["missing"], "accepted": body.get("accepted"), "rejected": body.get("rejected")}
     if "text" in body:
         return {"law": body.get("law") or body.get("applies"), "article": body.get("article") or body.get("case_no"),
-                "replied_on": body.get("replied_on"), "official": body.get("official"), "chars": len(body["text"]),
+                "replied_on": body.get("replied_on") or body.get("decided_on") or body.get("promulgated_on"),
+                "official": body.get("official"), "chars": len(body["text"]),
                 "in_force_since": body.get("in_force_since"), "note": body.get("note"), "head": body["text"][:120]}
     return {"keys": sorted(body)}
 
@@ -137,6 +156,9 @@ async def run_checks() -> list[dict]:
                 rows.append({"check": name, "tool": tool, "status": "skipped", "reason": "앞 단계가 근거를 주지 않음"})
                 continue
             arguments = {chained: source[0]}
+        if name in NEW_QUESTION:
+            session.outside_laws.clear()
+            session.interpretation_searches = session.interpretation_reads = 0
         started = time.monotonic()
         token = EXCLUDED_INTERPRETATIONS.set(frozenset(HIDDEN.get(name, ())))
         try:
@@ -149,7 +171,7 @@ async def run_checks() -> list[dict]:
                      "seconds": round(time.monotonic() - started, 2), "result": summary_of(result)})
         if tool == "read_interpretation" and result.evidence_ids:
             source_id = session.records[result.evidence_ids[0]].source_id
-            rows[-1]["result"]["read_from"] = "official_api" if source_id.startswith("expcapi:") else "database"
+            rows[-1]["result"]["read_from"] = "database" if source_id.isdigit() else "official_api"
         if name in HIDDEN:
             # The control: without the rule the case is there (in the official search, or in the database).
             rows[-1].update(hidden=sorted(HIDDEN[name]), hidden_exists=await hidden_exists(tool, arguments, HIDDEN[name]),
