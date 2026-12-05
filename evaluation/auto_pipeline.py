@@ -111,6 +111,35 @@ async def observe_chat(question, *, timeout=420):
             'elapsed_seconds': time.perf_counter() - start}
 
 
+def observer(mode):
+    """How a card's question is answered: the chat as it runs (chat), the old single prompt (direct, evaluation/
+    direct_answer.py) or the composed answer (composed, app/services/agent/compose.py). Each returns the answer and
+    the evidence records it was written from, so the same source and version checks apply to all three."""
+    if mode == 'chat':
+        return observe_chat
+
+    async def observe(question, *, timeout=420):
+        start = time.perf_counter()
+        try:
+            if mode == 'direct':
+                from evaluation.direct_answer import observe as direct
+                result = await asyncio.wait_for(direct(question), timeout)
+                return {'answer': result['answer'], 'calculator': None, 'verification': {}, 'tool_events': [],
+                        'retrieval': [], 'contexts': result.get('contexts', []), 'generation': [],
+                        'error': result.get('error'), 'elapsed_seconds': time.perf_counter() - start}
+            from app.services.agent.compose import run_composed
+            result = await asyncio.wait_for(run_composed(question, user_id='00000000-0000-0000-0000-000000000000'), timeout)
+            return {'answer': result.answer, 'calculator': None, 'verification': {'check': result.check},
+                    'tool_events': result.trace, 'retrieval': [], 'contexts': [{'records': result.records}],
+                    'generation': [], 'error': result.error, 'elapsed_seconds': time.perf_counter() - start}
+        except Exception as exc:
+            return {'answer': '', 'calculator': None, 'verification': {}, 'tool_events': [], 'retrieval': [],
+                    'contexts': [], 'generation': [], 'error': type(exc).__name__,
+                    'elapsed_seconds': time.perf_counter() - start}
+    observe.answer_mode = mode
+    return observe
+
+
 def observation_records(observation):
     frames = observation.get('generation') or observation.get('contexts', [])
     return list({r['id']: r for frame in frames for r in frame.get('records', [])}.values())
@@ -314,7 +343,9 @@ async def run(root, output, *, limit=0, split='all', case_types=(), taxes=(), ti
                'code_hash': metadata['code_hash'], 'runtime': runtime,
                'model': config.LLM_TASK_SETTINGS['answer_judge'].model,
                'provider': config.LLM_TASK_SETTINGS['answer_judge'].provider,
-               'prompt_hash': digest(ANSWER_PROMPT)}
+               'prompt_hash': digest(ANSWER_PROMPT),
+               # A run through observer('direct'|'composed') names its mode; the chat run keeps its old options.
+               **({'answer_mode': observe.answer_mode} if isinstance(getattr(observe, 'answer_mode', None), str) else {})}
     options.update(collection_mode='recorded' if origin else 'live',
         observation_source_hash=digest(origin['records']) if origin else None,
         generation_code_hash=origin['options'].get('generation_code_hash', origin['options']['code_hash'])

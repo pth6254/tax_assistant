@@ -56,6 +56,8 @@ async def observe(question: str, *, search=None, generate=None) -> dict:
     except Exception as exc:
         return {"answer": "", "verification": {"status": "withheld"}, "error": type(exc).__name__, "direct": True,
                 "contexts": [], "elapsed_seconds": time.perf_counter() - start}
+    from app.services.evidence import record_from_result
     return {"answer": answer or "", "verification": {"status": "unchecked"}, "error": None, "direct": True,
-            "contexts": [{"records": [{"law_name": r.law_name, "reference": r.article_no} for r in results]}],
+            "contexts": [{"records": [{**record_from_result(r).model_dump(mode="json"), "law_name": r.law_name,
+                                          "reference": r.article_no} for r in results]}],
             "elapsed_seconds": time.perf_counter() - start}

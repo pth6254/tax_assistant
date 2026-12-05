@@ -409,3 +409,38 @@ def test_provider_error_text_never_becomes_an_error_code():
     assert safe_error(ValueError('private_token')) == {'error_type': 'ValueError'}
     assert safe_error(ValueError('invalid_answer_span')) == {
         'error_type': 'ValueError', 'error_code': 'invalid_answer_span'}
+
+
+@pytest.mark.asyncio
+async def test_cards_can_be_answered_the_old_way_or_composed_with_the_same_source_checks(card_files, tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    from app.services.agent import compose
+    from evaluation import auto_pipeline, direct_answer
+    seen = observation(card_files)
+    records = seen['generation'][0]['records'] if seen.get('generation') else seen['contexts'][0]['records']
+
+    async def direct(question):
+        return {'answer': seen['answer'], 'contexts': [{'records': records}], 'error': None}
+
+    async def composed(question, user_id):
+        return SimpleNamespace(answer=seen['answer'], check={'figures_not_in_evidence': []}, trace=[], records=records, error=None)
+    monkeypatch.setattr(direct_answer, 'observe', direct)
+    monkeypatch.setattr(compose, 'run_composed', composed)
+    for mode in ('direct', 'composed'):
+        observe = auto_pipeline.observer(mode)
+        got = await observe(card_files.draft.question, timeout=60)
+        assert got['answer'] == seen['answer'] and auto_pipeline.observation_records(got) == records and got['error'] is None
+        judge = AsyncMock(side_effect=[verdicts(SEMANTIC, card_files, seen['answer']),
+                                       verdicts(('A1', 'A5', 'A6'), card_files, seen['answer'])])
+        result = await run(card_files.root, tmp_path / mode, observe=observe, call=judge)
+        validate_experiment(result)
+        assert result['options']['answer_mode'] == mode
+        assert next(c for c in result['records'][0]['criteria'] if c['criterion_id'] == 'R1')['verdict'] == 'pass'
+
+    async def broken(question):
+        raise RuntimeError('down')
+    monkeypatch.setattr(direct_answer, 'observe', broken)
+    failed = await auto_pipeline.observer('direct')('질문', timeout=60)
+    assert failed['answer'] == '' and failed['error'] == 'RuntimeError'
+    assert auto_pipeline.observer('chat') is auto_pipeline.observe_chat

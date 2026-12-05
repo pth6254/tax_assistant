@@ -81,6 +81,7 @@ class ComposedResult:
     seconds: float = 0.0
     usage: dict = field(default_factory=dict)
     evidence: list = field(default_factory=list)
+    records: list = field(default_factory=list)    # the gathered EvidenceRecords as JSON, for evaluations that check versions
     error: str | None = None
 
 
@@ -206,7 +207,8 @@ async def run_composed(query: str, *, user_id: str, history=None, today=None, de
     result = ComposedResult(stop_reason=stop, trace=trace, steps=len(trace),
                             tool_calls=sum(1 for t in trace if t.get("action") not in (None, FINISH)),
                             evidence=[{"law_name": r.law_name, "reference": r.reference, "origin": r.origin}
-                                      for r in session.records.values()])
+                                      for r in session.records.values()],
+                            records=[r.model_dump(mode="json") for r in session.records.values()])
     try:
         if write is None:
             async def write(messages):

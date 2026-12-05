@@ -30,6 +30,8 @@ def configure(parser):
     run.add_argument('--timeout', type=float, default=420)
     run.add_argument('--resume', action='store_true')
     run.add_argument('--from-run', help='Rejudge validated stored observations; do not rerun production chat')
+    run.add_argument('--answer-mode', choices=['chat', 'direct', 'composed'], default='chat',
+                     help='chat: the service; direct: the old single prompt; composed: gather like the agent, answer once')
     run.add_argument('--publish', action='store_true', help='Automatically publish only generated public/synthetic artifacts')
     run.add_argument('--region', choices=['us', 'eu'], default='us')
     publish = commands.add_parser('publish', help='Publish an existing automatic run without re-running models')
@@ -65,7 +67,7 @@ async def execute(args):
     from langsmith import tracing_context
     from evaluation.adapters import close_live_clients
     from evaluation.auto_cards import build, load_cards
-    from evaluation.auto_pipeline import run, validate_experiment
+    from evaluation.auto_pipeline import observer, run, validate_experiment
     from evaluation.auto_langsmith import publish_automatic
     from app.services.search.bm25_search_service import close_bm25_index
     try:
@@ -109,7 +111,8 @@ async def execute(args):
                     raise ValueError('invalid_automatic_run_limits')
                 result = await run(args.cards, args.output, limit=args.limit, split=args.split,
                                    case_types=tuple(args.types), taxes=tuple(args.taxes),
-                                   timeout=args.timeout, resume=args.resume, from_run=args.from_run)
+                                   timeout=args.timeout, resume=args.resume, from_run=args.from_run,
+                                   observe=None if args.answer_mode == 'chat' else observer(args.answer_mode))
                 print(json.dumps(result['summary'], ensure_ascii=False))
                 if args.publish:
                     receipt = await asyncio.to_thread(publish_automatic, args.cards, args.output, region=args.region)
