@@ -150,8 +150,8 @@ async def review(session: AgentSession, arguments: dict) -> Review:
             if claim_verification.version_undetermined(claim, context):
                 scope.append("질문의 거래·사건 연도에 적용되는 법령 버전은 미확정입니다.")
             claim.conditions = list(dict.fromkeys([*scope, *claim.conditions]))
-        elif claim.kind in {"legal", "guidance"} and not plan.dates:
-            claim.conditions = list(dict.fromkeys([claim_verification.UNSPECIFIED_SCOPE, *claim.conditions]))
+        # Not on a conclusion: with the workflow's "general, conditional explanation" note the Judge passed a wrong
+        # conditional conclusion it had withheld without it (paid run 2026-12-05, gold-15-0133).
     checks = claim_checks.check_claims(draft, context, session.query)
     judge, judge_error = (await claim_verification.judge_claims(session.query, draft, context)
                           if draft.claims else (None, None))

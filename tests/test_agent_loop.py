@@ -374,5 +374,5 @@ async def test_the_server_attaches_the_scope_notes_the_judge_expects(services):
               query="2024년 3월 1일 파산선고로 처분한 주택의 양도소득도 소득세가 과세되나요?")
     summary_claim, undated, dated = (draft.claims[0] for draft in services)
     assert summary_claim.conditions[0] == "확보한 원문 기준의 설명입니다."
-    assert undated.conditions == [claim_verification.UNSPECIFIED_SCOPE] and dated.conditions == []
+    assert undated.conditions == [] and dated.conditions == []   # a conclusion gets no note that softens it
     assert "서버가 붙인다" in deciders.SYSTEM_PROMPT and "쟁점" in deciders.SYSTEM_PROMPT
