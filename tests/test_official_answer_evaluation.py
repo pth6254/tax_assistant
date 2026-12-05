@@ -373,3 +373,39 @@ async def test_draft_accuracy_scores_the_first_conclusion_whether_or_not_it_was_
     assert summary["draft_accuracy_when_concluded"] == 0.667
     assert summary["release_by_draft_outcome"] == {"released_agree": 1, "withheld_agree": 1, "withheld_contradict": 1}
     assert draft_accuracy.draft_of(rows[0])["withheld_codes"] == ["semantic_check_not_passed"]
+
+
+@pytest.mark.asyncio
+async def test_the_direct_mode_answers_with_the_old_single_prompt_and_checks_nothing(tmp_path):
+    from evaluation import direct_answer
+    seen = {}
+
+    async def find(queries, law_filter, user_id="", original_query=""):
+        seen["search"] = (queries, law_filter, original_query)
+        return [source(law_name="지방세특례제한법", article_no="제19조", content="제19조 [어린이집] 면제한다.")]
+
+    async def write(prompt):
+        seen["prompt"] = prompt
+        return "## 1. 💡 결론\n할 수 없습니다."
+
+    observation = await direct_answer.observe(CASE["question"], search=find, generate=write)
+    system, user = seen["prompt"]
+    assert "## 1. 💡 결론" in system["content"] and system["content"].startswith("당신은 대한민국 세무 법령 전문 AI 어시스턴트입니다.")
+    assert user["content"].startswith("[검색된 세무 법령 자료]\n[출처: ") and user["content"].endswith("[사용자 질문]\n" + CASE["question"])
+    assert seen["search"] == ([CASE["question"]], "ALL", CASE["question"])
+    assert observation["verification"] == {"status": "unchecked"} and observation["answer"].endswith("할 수 없습니다.")
+
+    async def call(messages):
+        return {"outcome": "agree", "answer_quote": "할 수 없습니다.", "reason": "-"}
+
+    async def observe(question):
+        return await direct_answer.observe(question, search=find, generate=write)
+    summary = await gold_eval.run([CASE], tmp_path, observe=observe, call=call, mode="direct")
+    row = json.loads((tmp_path / "results.jsonl").read_text(encoding="utf-8"))
+    assert (row["outcome"], row["status"], row["mode"], row["risk_features"]) == ("agree", "unchecked", "direct", None)
+    assert row["key_article_found"] and summary["summary"]["dev"]["outcome_by_status"]["unchecked"]["agree"] == 1
+
+    async def broken(prompt):
+        raise RuntimeError("provider down")
+    failed = await direct_answer.observe("질문", search=find, generate=broken)
+    assert failed["answer"] == "" and failed["error"] == "RuntimeError" and failed["verification"]["status"] == "withheld"

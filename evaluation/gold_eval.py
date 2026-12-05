@@ -19,6 +19,8 @@ share of cases whose k answers all agree with the official reply). Use one outpu
 The agent's official interpretation search (search_interpretations, read_interpretation) is switched off here:
 the questions are 법제처 replies, and hiding a case number hides that reply but not a later reply that restates
 it. --live-interpretations leaves the tools on for a run whose summary is then labelled so.
+--mode direct answers the way the chat did until 2026-09-27: one prompt over the search results, nothing checked
+(evaluation/direct_answer.py). It shows what the release checks cost and what they save on the same cases.
 --provisional lets the agent show a conclusion the sources do not settle as a labelled provisional opinion
 (AGENT_PROVISIONAL); the summary then splits the outcomes by how the answer was shown (outcome_by_status).
 
@@ -42,6 +44,7 @@ import config  # noqa: E402
 DATASET = Path(__file__).resolve().parent / "datasets" / "interpretation_gold.json"
 OUTCOMES = ("agree", "partial", "contradict", "no_conclusion")
 CALLS_PER_CASE = (7, 11)
+DIRECT_CALLS_PER_CASE = (2, 2)   # one unchecked answer and the gold judge
 # Agent mode: 3+ decisions (search, read, submit), 1 claim judge per submission, the gold judge; at most
 # AGENT_MAX_STEPS decisions and AGENT_MAX_SUBMISSIONS judges.
 AGENT_CALLS_PER_CASE = (5, config.AGENT_MAX_STEPS + config.AGENT_MAX_SUBMISSIONS + 1)
@@ -131,7 +134,7 @@ def record(case, observation, judgement, *, repeat=1) -> dict:
     verification = observation.get("verification") or {}
     agent = observation.get("agent")
     # The risk score reads the workflow's verification report; an agent answer has none of its fields.
-    features = risk_features(verification) if verification and not agent else None
+    features = risk_features(verification) if verification and not agent and not observation.get("direct") else None
     abstained = verification.get("status") == "withheld" or not (observation.get("answer") or "").strip()
     outcome = "no_conclusion" if abstained else judgement["outcome"]
     coverage = verification.get("coverage") or {}
@@ -238,6 +241,8 @@ async def run(cases, output: Path, *, observe=None, call=call_judge, mode="workf
     if observe is None:
         if mode == "agent":
             observe = observe_agent
+        elif mode == "direct":
+            from evaluation.direct_answer import observe
         else:
             from evaluation.auto_pipeline import observe_chat as observe
     output.mkdir(parents=True, exist_ok=True)
@@ -289,7 +294,7 @@ def main():
     parser.add_argument("--limit", type=int, default=0)
     parser.add_argument("--ids", nargs="*", default=[])
     parser.add_argument("--output", required=True)
-    parser.add_argument("--mode", choices=["workflow", "agent"], default="workflow")
+    parser.add_argument("--mode", choices=["workflow", "agent", "direct"], default="workflow")
     parser.add_argument("--repeat", type=int, default=1, help="문항마다 답을 k번 받는다(pass^k)")
     parser.add_argument("--live-interpretations", action="store_true",
                         help="에이전트의 법제처 해석례 실시간 검색을 켠 채로 잰다(정답의 출처와 같은 자료라 기본은 끔)")
@@ -300,7 +305,7 @@ def main():
     if args.repeat < 1:
         parser.error("--repeat must be at least 1")
     cases = select(json.loads(Path(args.dataset).read_text(encoding="utf-8")), args.split, args.limit, set(args.ids))
-    per_case = AGENT_CALLS_PER_CASE if args.mode == "agent" else CALLS_PER_CASE
+    per_case = AGENT_CALLS_PER_CASE if args.mode == "agent" else DIRECT_CALLS_PER_CASE if args.mode == "direct" else CALLS_PER_CASE
     plan = {"mode": args.mode, "cases": len(cases), "repeat": args.repeat, "answers": len(cases) * args.repeat,
             "estimated_calls": [len(cases) * args.repeat * n for n in per_case], "judge": judge_settings(),
             "answer_model": config.LLM_TASK_SETTINGS["agent" if args.mode == "agent" else "answer"].model,
