@@ -19,8 +19,8 @@
 | A0 | (완료 12-03) tool calling 확인: `openai/gpt-6-luna`가 provider 고유 tool calling 5개 시나리오 모두 통과(실비용 $0.00037, `evaluation/runs/tool-calling-probe/paid`). 남은 것: A3에서 `AGENT_DECIDER=native`도 쓸지 결정해 ADR-084에 기록 | 없음 |
 | A1 | (구현됨) 평가 실행기 `--mode agent --repeat k`, 주입 회귀 `agent_injection.py`, 비교 `compare_modes.py`. PC에서 `python evaluation/agent_injection.py --output evaluation/runs/agent-injection/free`(무료) 확인. 워크플로 기준선은 `answer_usage`(비용)가 기록되는 지금 코드로 다시 돌려야 비용 비교가 된다 | 없음(실행은 유료) |
 | A2 | (완료 12-03) 실서비스 도구 확인 9항목 모두 정상(`evaluation/runs/agent-tool-check/after-fix`). 위임 조회가 해석례를 위임 조문으로 내놓고 정답셋 숨김을 우회하던 결함을 고쳤다(`0aca09c`). 검색 결과에 종류(법률·시행령·시행규칙·해석례) 표시를 더했다(`94efb75`) | 없음 |
-| A3 | 에이전트 개발용 10문항(12-05): 일치 1·반대 0·결론 없음 9($0.0419, CURRENT_STATUS). 결론 없음의 주된 이유는 코드 결함이 아니라 공개 경계다: 조문 문언에서 바로 나오지 않는 해석 결론은 Judge가 옳든 그르든 보류한다(옳은 것 1건, 틀린 것 2건을 막음). **결정 필요**: ① 워크플로 기준선을 같은 10문항으로 잴지(약 70~110회 호출) ② 해석 결론을 '조건부 의견'으로 따로 표시해 내보내는 등급을 만들지 ③ 부칙 읽기·자매 해석례 숨김 | 있음(승인 필요) |
-| A5 | (완료 12-03) DB 밖 법령의 지목된 조문 읽기(`outside_law.py`)와 법제처 해석례 검색·읽기 도구(`live_interpretations.py`). 실제 API 25항목 확인(`evaluation/runs/agent-tool-check/interpretations`). 다음: 실제 모델이 이 길을 쓰는지 스모크(타법 조문이 필요한 정답셋 문항 3개면 약 15~45회 호출; 해석례 도구는 정답셋에서 꺼지므로 따로 고른 질문이 필요) | 있음(승인 필요) |
+| A3 | 에이전트 개발용 10문항(12-05): 일치 1·반대 0·결론 없음 9. 원인별 수정을 넣었다(자매 해석례 숨김, 범위 문구, 쟁점 정리 지시, 부칙·과거 시행본·조세심판원·판례 도구, CURRENT_STATUS). **고친 코드로는 아직 재지 않았다.** 다음(유료, 승인 필요): ① `draft_accuracy.py --results evaluation/runs/gold-agent/dev10 --yes-paid`(6회) ② 에이전트 개발용 10문항 다시(약 50~150회) ③ 워크플로 같은 10문항(약 70~110회) | 있음 |
+| A5 | (완료) 공식 API 근거 도구: DB 밖 조문·그 과거 시행본, 부칙(`read_addenda`), 법제처 해석례·조세심판원 결정·대법원 판례. 실제 API 33항목 확인(`evaluation/runs/agent-tool-check/sources`). 해석 자료 도구의 효과는 정답셋으로 잴 수 없다(평가에서 끔): 따로 고른 질문이 필요 | 없음 |
 | A6 | (완료 12-03 `fc97a7d`) 제출 처리 수정 5건과 보류 이유 기록. 남은 제안(승인 전): 조문이 저장되지 않은 세법 11개 수집(CURRENT_STATUS; 지금은 `read_article`이 공식 API에서 현행본만 읽고 검색은 안 됨) | 없음 |
 | A4 | 채팅 연결(`AGENT_MODE` 같은 플래그, SSE 진행 표시) — 비교 결과가 나온 뒤 | 없음 |
 | 1 | (12-05 정답셋 재생성 완료: 호 단위 비교, 유효 34문항 = 개발 19·시험 15, CURRENT_STATUS) 다음: 공식 회답 정답셋 시험. 개발용 10문항 먼저(워크플로 약 70~110회 호출, 에이전트 약 50~150회), 결과를 보고 개발용 19문항 전체. 시험용 15문항은 설정을 고정한 뒤 한 번만. 문항을 늘리려면 해석례를 더 수집해야 한다(지금 207건) | 있음(승인 필요) |
@@ -34,7 +34,7 @@
 ### 알려진 결함·미확인
 
 - 에이전트 모드의 실모델 실행은 스모크 3문항뿐이다(도구는 실데이터로 확인, 루프·주입 회귀는 가짜 모델). DB 밖 조문 읽기는 실제 API로 확인했지만 실제 모델이 그 길을 쓰는지는 재지 않았고, 현행본만 읽어 그 시행일 이전 사건일은 확정하지 못한다. 법령명이 정식 명칭과 다르면(약칭) 찾지 못하고 비슷한 이름만 알려 준다.
-- 해석례 도구는 법제처 법령해석례만 찾는다(국세청 예규·판례 아님). 회신일 뒤 조문이 바뀐 해석례는 안내 문구로만 알리고 코드로 거르지 않는다. 정답셋으로는 이 도구의 효과를 잴 수 없다(같은 자료가 출처라 기본으로 끔).
+- 해석 자료는 법제처 해석례·조세심판원 결정·대법원 판례까지다. 국세청·기재부 예규와 하급심은 공식 API가 본문을 주지 않아 넣지 못했다. 회신일 뒤 조문이 바뀐 해석례는 안내 문구로만 알리고 코드로 거르지 않는다. 정답셋으로는 이 도구의 효과를 잴 수 없다(같은 자료가 출처라 기본으로 끔).
 - 질문 사실에 규칙을 적용하는 주장은 계획·생성·판정 지시만 바꿨다. 모델이 따르는지, Judge가 얼마나 인정하는지는 재지 않았다.
 - 사건 당시 버전은 현행 검색이 찾은 조문 번호로만 과거 보관소를 조회한다. 그 사이 번호가 바뀌었거나 그때만 있던 조문은 찾지 못한다.
 - 계획 모델이 전체 세법에서 법을 고르는 정확도는 재지 않았다. 법령명이 명시된 조문은 쟁점의 법과 무관하게 후보에 들어온다.
@@ -46,7 +46,7 @@
 
 - DB 백업: `backups/tax_db-20261118-2200.dump`(최신)·`tax_db-20261108-0930.dump`(복원 명령은 `ops/backup-db.sh` 머리말). 11-07 이전 기록의 `rollback` 명령·폴더·백업은 지워져 쓸 수 없다.
 - `evaluation/runs/`: `law-history`·`law-history-index`(Docker가 씀), `chat-flexibility-*`(`final`이 합친 결과, 11-14 지금 평가셋으로 다시 채점),
-  `embedding-probe`(조문 검색 기준값), `law-audit`, 에이전트 무료 확인 `agent-tool-check/{first,after-fix,outside-law,interpretations}`·`agent-injection/{free,free-7tools}`·`tool-calling-probe/free`, 유료 `tool-calling-probe/{paid,paid-404}`·`gold-agent/{smoke,smoke-2,smoke-3,dev10}`. 10-04 자동 평가 결과(`auto-evaluation-20261004`)는 11-08에 지웠다.
+  `embedding-probe`(조문 검색 기준값), `law-audit`, 에이전트 무료 확인 `agent-tool-check/{first,after-fix,outside-law,interpretations,sources}`·`agent-injection/{free,free-7tools,free-8tools}`·`tool-calling-probe/free`, 유료 `tool-calling-probe/{paid,paid-404}`·`gold-agent/{smoke,smoke-2,smoke-3,dev10}`. 10-04 자동 평가 결과(`auto-evaluation-20261004`)는 11-08에 지웠다.
 
 ## 2026-12-03 DB 밖 법령 조문 읽기·법제처 해석례 실시간 검색
 

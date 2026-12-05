@@ -49,7 +49,7 @@
 | DB 백업·복원 | `ops/backup-db.sh` (최신 3개, 복원 명령은 파일 머리말) |
 | 다른 PC(서버, Windows·리눅스·맥)로 이전·OS 판별 | `ops/lib/platform.sh`, `ops/up.sh`, `docker-compose.ollama.yml`, `ops/export.sh`, `ops/import.sh`, `scripts/check_vector_identity.py`, 절차는 [SETUP.md](docs/SETUP.md) "다른 PC로 옮기기" |
 | 자동 카드·실제 관측·Judge | [auto_cards.py](evaluation/auto_cards.py), [auto_pipeline.py](evaluation/auto_pipeline.py), [auto_cli.py](evaluation/auto_cli.py) |
-| 공식 회답 정답셋·평가 | [build_interpretation_gold.py](evaluation/build_interpretation_gold.py), [gold_eval.py](evaluation/gold_eval.py) |
+| 공식 회답 정답셋·평가 | [build_interpretation_gold.py](evaluation/build_interpretation_gold.py) (유효성·자매 해석례), [gold_eval.py](evaluation/gold_eval.py), [draft_accuracy.py](evaluation/draft_accuracy.py) (공개 전 첫 결론의 정확도) |
 | 차단 집계·검사 가치 측정 | [block_report.py](evaluation/block_report.py), [filter_value.py](evaluation/filter_value.py) |
 
 ## 실행 환경 주의
