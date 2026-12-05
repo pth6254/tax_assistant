@@ -303,3 +303,41 @@ async def get_law_detail(mst: str) -> dict:
         resp.raise_for_status()
 
     return {"mst": mst, "raw_xml": resp.text}
+
+
+# ── 시행일별 시행본(연혁) ────────────────────────────────────────
+
+def _parse_versions_xml(xml_text: str) -> list[dict]:
+    root = ET.fromstring(xml_text)
+    versions = []
+    for el in root.findall("law"):
+        def text(tag: str) -> str:
+            child = el.find(tag)
+            return child.text.strip() if child is not None and child.text else ""
+        versions.append({"mst": text("법령일련번호"), "law_name": text("법령명한글"), "law_type": text("법령구분명"),
+                         "effective_date": text("시행일자"), "promulgation_date": text("공포일자"),
+                         "status": text("현행연혁코드")})
+    return versions
+
+
+async def search_law_versions(law_name: str, *, display: int = 100) -> list[dict]:
+    """
+    법령명으로 시행일별 시행본 목록을 조회한다 (target=eflaw). 현행·연혁·시행예정이 함께 나온다.
+
+    Returns:
+        [{"mst", "law_name", "law_type", "effective_date", "promulgation_date", "status"}, ...]
+    """
+    params = {"OC": _require_api_key(), "target": "eflaw", "type": "XML", "query": law_name, "display": str(display)}
+    async with httpx.AsyncClient(timeout=_TIMEOUT) as client:
+        resp = await client.get(_SEARCH_URL, params=params)
+        resp.raise_for_status()
+    return _parse_versions_xml(resp.text)
+
+
+async def get_law_version(mst: str, effective_date: str) -> dict:
+    """시행일 기준 시행본의 원문 XML을 조회한다 (target=eflaw). 반환 형식은 get_law_detail과 같다."""
+    params = {"OC": _require_api_key(), "target": "eflaw", "type": "XML", "MST": mst, "efYd": effective_date}
+    async with httpx.AsyncClient(timeout=_TIMEOUT) as client:
+        resp = await client.get(_DETAIL_URL, params=params)
+        resp.raise_for_status()
+    return {"mst": mst, "raw_xml": resp.text}
