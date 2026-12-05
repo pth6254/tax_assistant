@@ -1,7 +1,7 @@
 {
  "name": "interpretation-gold",
- "version": "1.0.0",
- "built_on": "2026-11-07",
+ "version": "1.1.0",
+ "built_on": "2026-12-05",
  "description": "Questions from 법제처 legal interpretations; the official reply is the label. Use only validity=unchanged cases for current-law evaluation.",
  "summary": {
   "cases": 151,
@@ -10,8 +10,8 @@
    "no_reply_date": 2
   },
   "validity": {
-   "unchanged": 89,
-   "changed": 61,
+   "unchanged": 34,
+   "changed": 116,
    "unknown": 1
   },
   "verdict": {
@@ -20,9 +20,14 @@
    "None": 22
   },
   "usable_now": {
-   "dev": 55,
-   "test": 34
-  }
+   "dev": 19,
+   "test": 15
+  },
+  "usable_without_outside_laws": {
+   "dev": 10,
+   "test": 8
+  },
+  "cite_outside_laws": 71
  },
  "cases": [
   {
@@ -44,6 +49,10 @@
    "article_validity": [
     "changed"
    ],
+   "compared_at": [
+    "paragraph"
+   ],
+   "outside_laws": [],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=312077"
   },
   {
@@ -65,6 +74,10 @@
    "article_validity": [
     "changed"
    ],
+   "compared_at": [
+    "item"
+   ],
+   "outside_laws": [],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=313248"
   },
   {
@@ -86,6 +99,10 @@
    "article_validity": [
     "unknown"
    ],
+   "compared_at": [
+    "item"
+   ],
+   "outside_laws": [],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=313051"
   },
   {
@@ -106,6 +123,13 @@
    "validity": "changed",
    "article_validity": [
     "changed"
+   ],
+   "compared_at": [
+    "paragraph"
+   ],
+   "outside_laws": [
+    "건축법",
+    "국세징수법"
    ],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=312540"
   },
@@ -138,6 +162,14 @@
     "changed",
     "changed"
    ],
+   "compared_at": [
+    "item",
+    "item",
+    "paragraph"
+   ],
+   "outside_laws": [
+    "독점규제 및 공정거래에 관한 법률"
+   ],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=313232"
   },
   {
@@ -164,6 +196,14 @@
     "changed",
     "changed"
    ],
+   "compared_at": [
+    "article",
+    "paragraph"
+   ],
+   "outside_laws": [
+    "전자거래기본법",
+    "상법의 일부규정의 시행에 관한 규정"
+   ],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=312409"
   },
   {
@@ -185,6 +225,10 @@
    "article_validity": [
     "changed"
    ],
+   "compared_at": [
+    "paragraph"
+   ],
+   "outside_laws": [],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=312389"
   },
   {
@@ -205,6 +249,12 @@
    "validity": "changed",
    "article_validity": [
     "changed"
+   ],
+   "compared_at": [
+    "article"
+   ],
+   "outside_laws": [
+    "전기통신사업법"
    ],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=312580"
   },
@@ -227,6 +277,12 @@
    "article_validity": [
     "changed"
    ],
+   "compared_at": [
+    "item"
+   ],
+   "outside_laws": [
+    "학교용지 확보 등에 관한 특례법"
+   ],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=321673"
   },
   {
@@ -247,6 +303,14 @@
    "validity": "changed",
    "article_validity": [
     "changed"
+   ],
+   "compared_at": [
+    "paragraph"
+   ],
+   "outside_laws": [
+    "공유재산 및 물품관리법",
+    "국유재산법",
+    "국세징수법"
    ],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=321487"
   },
@@ -269,6 +333,10 @@
    "article_validity": [
     "changed"
    ],
+   "compared_at": [
+    "paragraph"
+   ],
+   "outside_laws": [],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=321525"
   },
   {
@@ -290,6 +358,10 @@
    "article_validity": [
     "changed"
    ],
+   "compared_at": [
+    "item"
+   ],
+   "outside_laws": [],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=321463"
   },
   {
@@ -310,6 +382,12 @@
    "validity": "changed",
    "article_validity": [
     "changed"
+   ],
+   "compared_at": [
+    "paragraph"
+   ],
+   "outside_laws": [
+    "독점규제 및 공정거래에 관한 법률 시행령"
    ],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=321597"
   },
@@ -332,6 +410,10 @@
    "article_validity": [
     "changed"
    ],
+   "compared_at": [
+    "item"
+   ],
+   "outside_laws": [],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=323463"
   },
   {
@@ -353,6 +435,10 @@
    "article_validity": [
     "changed"
    ],
+   "compared_at": [
+    "article"
+   ],
+   "outside_laws": [],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=311721"
   },
   {
@@ -373,6 +459,12 @@
    "validity": "changed",
    "article_validity": [
     "changed"
+   ],
+   "compared_at": [
+    "item"
+   ],
+   "outside_laws": [
+    "해운법"
    ],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=312726"
   },
@@ -395,6 +487,13 @@
    "article_validity": [
     "changed"
    ],
+   "compared_at": [
+    "article"
+   ],
+   "outside_laws": [
+    "국세징수법",
+    "신문 등의 자유와 기능보장에 관한 법률"
+   ],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=311800"
   },
   {
@@ -416,6 +515,10 @@
    "article_validity": [
     "changed"
    ],
+   "compared_at": [
+    "paragraph"
+   ],
+   "outside_laws": [],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=311915"
   },
   {
@@ -433,9 +536,15 @@
     }
    ],
    "replied_on": "2009-11-27",
-   "validity": "unchanged",
+   "validity": "changed",
    "article_validity": [
-    "unchanged"
+    "changed"
+   ],
+   "compared_at": [
+    "paragraph"
+   ],
+   "outside_laws": [
+    "질서위반행위규제법"
    ],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=312699"
   },
@@ -458,6 +567,12 @@
    "article_validity": [
     "changed"
    ],
+   "compared_at": [
+    "item"
+   ],
+   "outside_laws": [
+    "독점규제 및 공정거래에 관한 법률"
+   ],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=311980"
   },
   {
@@ -475,9 +590,15 @@
     }
    ],
    "replied_on": "2010-04-23",
-   "validity": "unchanged",
+   "validity": "changed",
    "article_validity": [
-    "unchanged"
+    "changed"
+   ],
+   "compared_at": [
+    "paragraph"
+   ],
+   "outside_laws": [
+    "근로기준법"
    ],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=312859"
   },
@@ -500,6 +621,10 @@
    "article_validity": [
     "changed"
    ],
+   "compared_at": [
+    "paragraph"
+   ],
+   "outside_laws": [],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=312632"
   },
   {
@@ -517,9 +642,15 @@
     }
    ],
    "replied_on": "2010-10-22",
-   "validity": "unchanged",
+   "validity": "changed",
    "article_validity": [
-    "unchanged"
+    "changed"
+   ],
+   "compared_at": [
+    "paragraph"
+   ],
+   "outside_laws": [
+    "국가채권관리법"
    ],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=312802"
   },
@@ -546,11 +677,19 @@
     }
    ],
    "replied_on": "2010-12-09",
-   "validity": "unchanged",
+   "validity": "changed",
    "article_validity": [
     "unchanged",
-    "unchanged",
-    "unchanged"
+    "changed",
+    "changed"
+   ],
+   "compared_at": [
+    "item",
+    "paragraph",
+    "item"
+   ],
+   "outside_laws": [
+    "농지법"
    ],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=312261"
   },
@@ -573,6 +712,10 @@
    "article_validity": [
     "unchanged"
    ],
+   "compared_at": [
+    "item"
+   ],
+   "outside_laws": [],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=315807"
   },
   {
@@ -594,6 +737,10 @@
    "article_validity": [
     "changed"
    ],
+   "compared_at": [
+    "article"
+   ],
+   "outside_laws": [],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=313396"
   },
   {
@@ -625,6 +772,12 @@
     "changed",
     "changed"
    ],
+   "compared_at": [
+    "item",
+    "article",
+    "item"
+   ],
+   "outside_laws": [],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=311475"
   },
   {
@@ -651,6 +804,11 @@
     "changed",
     "changed"
    ],
+   "compared_at": [
+    "article",
+    "article"
+   ],
+   "outside_laws": [],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=311934"
   },
   {
@@ -672,6 +830,10 @@
    "article_validity": [
     "changed"
    ],
+   "compared_at": [
+    "article"
+   ],
+   "outside_laws": [],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=322377"
   },
   {
@@ -698,6 +860,11 @@
     "changed",
     "changed"
    ],
+   "compared_at": [
+    "item",
+    "item"
+   ],
+   "outside_laws": [],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=311455"
   },
   {
@@ -729,6 +896,12 @@
     "unchanged",
     "unchanged"
    ],
+   "compared_at": [
+    "article",
+    "article",
+    "paragraph"
+   ],
+   "outside_laws": [],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=313517"
   },
   {
@@ -749,6 +922,12 @@
    "validity": "changed",
    "article_validity": [
     "changed"
+   ],
+   "compared_at": [
+    "article"
+   ],
+   "outside_laws": [
+    "공공기관의 정보공개에 관한 법률"
    ],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=324305"
   },
@@ -771,6 +950,12 @@
    "article_validity": [
     "changed"
    ],
+   "compared_at": [
+    "article"
+   ],
+   "outside_laws": [
+    "공공기관의 정보공개에 관한 법률"
+   ],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=324307"
   },
   {
@@ -792,6 +977,10 @@
    "article_validity": [
     "changed"
    ],
+   "compared_at": [
+    "paragraph"
+   ],
+   "outside_laws": [],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=313451"
   },
   {
@@ -812,6 +1001,12 @@
    "validity": "changed",
    "article_validity": [
     "changed"
+   ],
+   "compared_at": [
+    "article"
+   ],
+   "outside_laws": [
+    "대도시권 광역교통관리에 관한 특별법"
    ],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=323165"
   },
@@ -834,6 +1029,12 @@
    "article_validity": [
     "changed"
    ],
+   "compared_at": [
+    "paragraph"
+   ],
+   "outside_laws": [
+    "외국인투자촉진법"
+   ],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=312244"
   },
   {
@@ -851,9 +1052,15 @@
     }
    ],
    "replied_on": "2012-04-10",
-   "validity": "unchanged",
+   "validity": "changed",
    "article_validity": [
-    "unchanged"
+    "changed"
+   ],
+   "compared_at": [
+    "article"
+   ],
+   "outside_laws": [
+    "공익사업을 위한 토지 등의 취득 및 보상에 관한 법률"
    ],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=323181"
   },
@@ -876,6 +1083,12 @@
    "article_validity": [
     "changed"
    ],
+   "compared_at": [
+    "article"
+   ],
+   "outside_laws": [
+    "국토의 계획 및 이용에 관한 법률"
+   ],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=324573"
   },
   {
@@ -897,6 +1110,10 @@
    "article_validity": [
     "changed"
    ],
+   "compared_at": [
+    "item"
+   ],
+   "outside_laws": [],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=324579"
   },
   {
@@ -917,6 +1134,12 @@
    "validity": "changed",
    "article_validity": [
     "changed"
+   ],
+   "compared_at": [
+    "article"
+   ],
+   "outside_laws": [
+    "자연공원법"
    ],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=313499"
   },
@@ -944,6 +1167,11 @@
     "changed",
     "changed"
    ],
+   "compared_at": [
+    "paragraph",
+    "paragraph"
+   ],
+   "outside_laws": [],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=324755"
   },
   {
@@ -961,9 +1189,15 @@
     }
    ],
    "replied_on": "2013-07-05",
-   "validity": "unchanged",
+   "validity": "changed",
    "article_validity": [
-    "unchanged"
+    "changed"
+   ],
+   "compared_at": [
+    "article"
+   ],
+   "outside_laws": [
+    "제주특별자치도 설치 및 국제자유도시 조성을 위한 특별법"
    ],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=324783"
   },
@@ -986,6 +1220,12 @@
    "article_validity": [
     "changed"
    ],
+   "compared_at": [
+    "paragraph"
+   ],
+   "outside_laws": [
+    "병역법"
+   ],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=324763"
   },
   {
@@ -1003,9 +1243,15 @@
     }
    ],
    "replied_on": "2013-08-30",
-   "validity": "unchanged",
+   "validity": "changed",
    "article_validity": [
-    "unchanged"
+    "changed"
+   ],
+   "compared_at": [
+    "article"
+   ],
+   "outside_laws": [
+    "수도권정비계획법"
    ],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=324443"
   },
@@ -1024,9 +1270,15 @@
     }
    ],
    "replied_on": "2013-08-30",
-   "validity": "unchanged",
+   "validity": "changed",
    "article_validity": [
-    "unchanged"
+    "changed"
+   ],
+   "compared_at": [
+    "article"
+   ],
+   "outside_laws": [
+    "수도권정비계획법"
    ],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=324887"
   },
@@ -1049,11 +1301,16 @@
     }
    ],
    "replied_on": "2013-12-06",
-   "validity": "unchanged",
+   "validity": "changed",
    "article_validity": [
-    "unchanged",
-    "unchanged"
+    "changed",
+    "changed"
    ],
+   "compared_at": [
+    "paragraph",
+    "paragraph"
+   ],
+   "outside_laws": [],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=324829"
   },
   {
@@ -1071,9 +1328,15 @@
     }
    ],
    "replied_on": "2013-11-13",
-   "validity": "unchanged",
+   "validity": "changed",
    "article_validity": [
-    "unchanged"
+    "changed"
+   ],
+   "compared_at": [
+    "paragraph"
+   ],
+   "outside_laws": [
+    "승강기시설 안전관리법"
    ],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=324889"
   },
@@ -1092,10 +1355,14 @@
     }
    ],
    "replied_on": "2013-12-11",
-   "validity": "unchanged",
+   "validity": "changed",
    "article_validity": [
-    "unchanged"
+    "changed"
    ],
+   "compared_at": [
+    "paragraph"
+   ],
+   "outside_laws": [],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=324643"
   },
   {
@@ -1120,7 +1387,14 @@
    "validity": "changed",
    "article_validity": [
     "changed",
-    "unchanged"
+    "changed"
+   ],
+   "compared_at": [
+    "article",
+    "item"
+   ],
+   "outside_laws": [
+    "먹는물관리법"
    ],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=324727"
   },
@@ -1143,6 +1417,13 @@
    "article_validity": [
     "changed"
    ],
+   "compared_at": [
+    "article"
+   ],
+   "outside_laws": [
+    "승강기시설 안전관리법",
+    "국세징수법"
+   ],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=324949"
   },
   {
@@ -1160,10 +1441,14 @@
     }
    ],
    "replied_on": "2014-04-02",
-   "validity": "unchanged",
+   "validity": "changed",
    "article_validity": [
-    "unchanged"
+    "changed"
    ],
+   "compared_at": [
+    "article"
+   ],
+   "outside_laws": [],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=324701"
   },
   {
@@ -1188,8 +1473,13 @@
    "validity": "changed",
    "article_validity": [
     "changed",
-    "unchanged"
+    "changed"
    ],
+   "compared_at": [
+    "paragraph",
+    "paragraph"
+   ],
+   "outside_laws": [],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=314121"
   },
   {
@@ -1211,6 +1501,13 @@
    "article_validity": [
     "changed"
    ],
+   "compared_at": [
+    "article"
+   ],
+   "outside_laws": [
+    "국민건강증진법",
+    "담배사업법"
+   ],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=324989"
   },
   {
@@ -1228,10 +1525,14 @@
     }
    ],
    "replied_on": "2014-05-22",
-   "validity": "unchanged",
+   "validity": "changed",
    "article_validity": [
-    "unchanged"
+    "changed"
    ],
+   "compared_at": [
+    "article"
+   ],
+   "outside_laws": [],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=324923"
   },
   {
@@ -1252,6 +1553,12 @@
    "validity": "changed",
    "article_validity": [
     "changed"
+   ],
+   "compared_at": [
+    "item"
+   ],
+   "outside_laws": [
+    "공무원보수규정"
    ],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=324851"
   },
@@ -1277,8 +1584,13 @@
    "validity": "changed",
    "article_validity": [
     "changed",
-    "unchanged"
+    "changed"
    ],
+   "compared_at": [
+    "paragraph",
+    "paragraph"
+   ],
+   "outside_laws": [],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=325035"
   },
   {
@@ -1296,10 +1608,14 @@
     }
    ],
    "replied_on": "2014-11-14",
-   "validity": "unchanged",
+   "validity": "changed",
    "article_validity": [
-    "unchanged"
+    "changed"
    ],
+   "compared_at": [
+    "paragraph"
+   ],
+   "outside_laws": [],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=325079"
   },
   {
@@ -1317,9 +1633,15 @@
     }
    ],
    "replied_on": "2015-02-06",
-   "validity": "unchanged",
+   "validity": "changed",
    "article_validity": [
-    "unchanged"
+    "changed"
+   ],
+   "compared_at": [
+    "paragraph"
+   ],
+   "outside_laws": [
+    "초ㆍ중등교육법"
    ],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=314789"
   },
@@ -1342,6 +1664,10 @@
    "article_validity": [
     "changed"
    ],
+   "compared_at": [
+    "item"
+   ],
+   "outside_laws": [],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=314720"
   },
   {
@@ -1359,10 +1685,14 @@
     }
    ],
    "replied_on": "2015-06-03",
-   "validity": "unchanged",
+   "validity": "changed",
    "article_validity": [
-    "unchanged"
+    "changed"
    ],
+   "compared_at": [
+    "article"
+   ],
+   "outside_laws": [],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=315023"
   },
   {
@@ -1389,6 +1719,13 @@
     "unchanged",
     "unchanged"
    ],
+   "compared_at": [
+    "item",
+    "item"
+   ],
+   "outside_laws": [
+    "정부조직법"
+   ],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=315168"
   },
   {
@@ -1406,9 +1743,15 @@
     }
    ],
    "replied_on": "2015-03-27",
-   "validity": "unchanged",
+   "validity": "changed",
    "article_validity": [
-    "unchanged"
+    "changed"
+   ],
+   "compared_at": [
+    "item"
+   ],
+   "outside_laws": [
+    "임대주택법"
    ],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=315100"
   },
@@ -1433,9 +1776,14 @@
    "replied_on": "2015-07-28",
    "validity": "changed",
    "article_validity": [
-    "unchanged",
+    "changed",
     "changed"
    ],
+   "compared_at": [
+    "item",
+    "article"
+   ],
+   "outside_laws": [],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=314951"
   },
   {
@@ -1462,6 +1810,13 @@
     "changed",
     "unchanged"
    ],
+   "compared_at": [
+    "item",
+    "item"
+   ],
+   "outside_laws": [
+    "도로법"
+   ],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=315250"
   },
   {
@@ -1483,6 +1838,10 @@
    "article_validity": [
     "unchanged"
    ],
+   "compared_at": [
+    "paragraph"
+   ],
+   "outside_laws": [],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=315012"
   },
   {
@@ -1500,9 +1859,15 @@
     }
    ],
    "replied_on": "2015-08-31",
-   "validity": "unchanged",
+   "validity": "changed",
    "article_validity": [
-    "unchanged"
+    "changed"
+   ],
+   "compared_at": [
+    "article"
+   ],
+   "outside_laws": [
+    "제주특별자치도 설치 및 국제자유도시 조성을 위한 특별법"
    ],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=315133"
   },
@@ -1521,9 +1886,15 @@
     }
    ],
    "replied_on": "2015-12-07",
-   "validity": "unchanged",
+   "validity": "changed",
    "article_validity": [
-    "unchanged"
+    "changed"
+   ],
+   "compared_at": [
+    "paragraph"
+   ],
+   "outside_laws": [
+    "재외동포의 출입국과 법적 지위에 관한 법률"
    ],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=314956"
   },
@@ -1546,6 +1917,12 @@
    "article_validity": [
     "changed"
    ],
+   "compared_at": [
+    "article"
+   ],
+   "outside_laws": [
+    "농어촌정비법"
+   ],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=315154"
   },
   {
@@ -1563,9 +1940,15 @@
     }
    ],
    "replied_on": "2016-01-18",
-   "validity": "unchanged",
+   "validity": "changed",
    "article_validity": [
-    "unchanged"
+    "changed"
+   ],
+   "compared_at": [
+    "paragraph"
+   ],
+   "outside_laws": [
+    "공인중개사법"
    ],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=315324"
   },
@@ -1588,6 +1971,10 @@
    "article_validity": [
     "unchanged"
    ],
+   "compared_at": [
+    "item"
+   ],
+   "outside_laws": [],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=327601"
   },
   {
@@ -1605,10 +1992,14 @@
     }
    ],
    "replied_on": "2015-12-31",
-   "validity": "unchanged",
+   "validity": "changed",
    "article_validity": [
-    "unchanged"
+    "changed"
    ],
+   "compared_at": [
+    "paragraph"
+   ],
+   "outside_laws": [],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=315393"
   },
   {
@@ -1626,10 +2017,14 @@
     }
    ],
    "replied_on": "2016-01-28",
-   "validity": "unchanged",
+   "validity": "changed",
    "article_validity": [
-    "unchanged"
+    "changed"
    ],
+   "compared_at": [
+    "paragraph"
+   ],
+   "outside_laws": [],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=315626"
   },
   {
@@ -1651,10 +2046,17 @@
     }
    ],
    "replied_on": "2016-03-29",
-   "validity": "unchanged",
+   "validity": "changed",
    "article_validity": [
-    "unchanged",
+    "changed",
     "unchanged"
+   ],
+   "compared_at": [
+    "paragraph",
+    "paragraph"
+   ],
+   "outside_laws": [
+    "도시 및 주거환경정비법"
    ],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=315924"
   },
@@ -1673,10 +2075,14 @@
     }
    ],
    "replied_on": "2016-02-15",
-   "validity": "unchanged",
+   "validity": "changed",
    "article_validity": [
-    "unchanged"
+    "changed"
    ],
+   "compared_at": [
+    "paragraph"
+   ],
+   "outside_laws": [],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=315526"
   },
   {
@@ -1700,9 +2106,14 @@
    "replied_on": "2016-06-23",
    "validity": "changed",
    "article_validity": [
-    "unchanged",
+    "changed",
     "changed"
    ],
+   "compared_at": [
+    "article",
+    "item"
+   ],
+   "outside_laws": [],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=328469"
   },
   {
@@ -1720,10 +2131,14 @@
     }
    ],
    "replied_on": "2016-06-27",
-   "validity": "unchanged",
+   "validity": "changed",
    "article_validity": [
-    "unchanged"
+    "changed"
    ],
+   "compared_at": [
+    "article"
+   ],
+   "outside_laws": [],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=326905"
   },
   {
@@ -1749,12 +2164,18 @@
     }
    ],
    "replied_on": "2017-01-26",
-   "validity": "unchanged",
+   "validity": "changed",
    "article_validity": [
-    "unchanged",
+    "changed",
     "unchanged",
     "unchanged"
    ],
+   "compared_at": [
+    "paragraph",
+    "item",
+    "article"
+   ],
+   "outside_laws": [],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=327689"
   },
   {
@@ -1772,10 +2193,14 @@
     }
    ],
    "replied_on": "2016-10-04",
-   "validity": "unchanged",
+   "validity": "changed",
    "article_validity": [
-    "unchanged"
+    "changed"
    ],
+   "compared_at": [
+    "item"
+   ],
+   "outside_laws": [],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=330485"
   },
   {
@@ -1797,11 +2222,16 @@
     }
    ],
    "replied_on": "2017-09-11",
-   "validity": "unchanged",
+   "validity": "changed",
    "article_validity": [
-    "unchanged",
-    "unchanged"
+    "changed",
+    "changed"
    ],
+   "compared_at": [
+    "article",
+    "paragraph"
+   ],
+   "outside_laws": [],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=329757"
   },
   {
@@ -1823,10 +2253,17 @@
     }
    ],
    "replied_on": "2017-09-20",
-   "validity": "unchanged",
+   "validity": "changed",
    "article_validity": [
-    "unchanged",
-    "unchanged"
+    "changed",
+    "changed"
+   ],
+   "compared_at": [
+    "article",
+    "paragraph"
+   ],
+   "outside_laws": [
+    "농업소득의 보전에 관한 법률"
    ],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=330143"
   },
@@ -1849,10 +2286,17 @@
     }
    ],
    "replied_on": "2017-09-20",
-   "validity": "unchanged",
+   "validity": "changed",
    "article_validity": [
-    "unchanged",
-    "unchanged"
+    "changed",
+    "changed"
+   ],
+   "compared_at": [
+    "article",
+    "paragraph"
+   ],
+   "outside_laws": [
+    "농업소득의 보전에 관한 법률"
    ],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=327351"
   },
@@ -1875,6 +2319,10 @@
    "article_validity": [
     "unchanged"
    ],
+   "compared_at": [
+    "item"
+   ],
+   "outside_laws": [],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=328047"
   },
   {
@@ -1896,10 +2344,18 @@
     }
    ],
    "replied_on": "2018-02-21",
-   "validity": "unchanged",
+   "validity": "changed",
    "article_validity": [
-    "unchanged",
+    "changed",
     "unchanged"
+   ],
+   "compared_at": [
+    "article",
+    "paragraph"
+   ],
+   "outside_laws": [
+    "초ㆍ중등교육법",
+    "학교급식법 시행령"
    ],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=329149"
   },
@@ -1921,6 +2377,12 @@
    "validity": "unchanged",
    "article_validity": [
     "unchanged"
+   ],
+   "compared_at": [
+    "paragraph"
+   ],
+   "outside_laws": [
+    "개인정보 보호법"
    ],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=331049"
   },
@@ -1949,10 +2411,16 @@
    "replied_on": "2018-09-14",
    "validity": "changed",
    "article_validity": [
-    "unchanged",
-    "unchanged",
+    "changed",
+    "changed",
     "changed"
    ],
+   "compared_at": [
+    "paragraph",
+    "paragraph",
+    "article"
+   ],
+   "outside_laws": [],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=330147"
   },
   {
@@ -1977,8 +2445,13 @@
    "validity": "changed",
    "article_validity": [
     "changed",
-    "unchanged"
+    "changed"
    ],
+   "compared_at": [
+    "article",
+    "paragraph"
+   ],
+   "outside_laws": [],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=326687"
   },
   {
@@ -1999,6 +2472,12 @@
    "validity": "unchanged",
    "article_validity": [
     "unchanged"
+   ],
+   "compared_at": [
+    "item"
+   ],
+   "outside_laws": [
+    "독점규제 및 공정거래에 관한 법률"
    ],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=326403"
   },
@@ -2027,10 +2506,16 @@
    "replied_on": "2018-09-14",
    "validity": "changed",
    "article_validity": [
-    "unchanged",
-    "unchanged",
+    "changed",
+    "changed",
     "changed"
    ],
+   "compared_at": [
+    "paragraph",
+    "paragraph",
+    "article"
+   ],
+   "outside_laws": [],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=330875"
   },
   {
@@ -2058,10 +2543,16 @@
    "replied_on": "2018-09-14",
    "validity": "changed",
    "article_validity": [
-    "unchanged",
-    "unchanged",
+    "changed",
+    "changed",
     "changed"
    ],
+   "compared_at": [
+    "paragraph",
+    "paragraph",
+    "article"
+   ],
+   "outside_laws": [],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=328315"
   },
   {
@@ -2089,10 +2580,16 @@
    "replied_on": "2018-09-14",
    "validity": "changed",
    "article_validity": [
-    "unchanged",
-    "unchanged",
+    "changed",
+    "changed",
     "changed"
    ],
+   "compared_at": [
+    "paragraph",
+    "paragraph",
+    "article"
+   ],
+   "outside_laws": [],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=331167"
   },
   {
@@ -2113,6 +2610,12 @@
    "validity": "unchanged",
    "article_validity": [
     "unchanged"
+   ],
+   "compared_at": [
+    "article"
+   ],
+   "outside_laws": [
+    "수산물 유통의 관리 및 지원에 관한 법률"
    ],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=326525"
   },
@@ -2135,6 +2638,12 @@
    "article_validity": [
     "unchanged"
    ],
+   "compared_at": [
+    "article"
+   ],
+   "outside_laws": [
+    "수산물 유통의 관리 및 지원에 관한 법률"
+   ],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=329273"
   },
   {
@@ -2156,6 +2665,10 @@
    "article_validity": [
     "unchanged"
    ],
+   "compared_at": [
+    "item"
+   ],
+   "outside_laws": [],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=328257"
   },
   {
@@ -2176,6 +2689,12 @@
    "validity": "unchanged",
    "article_validity": [
     "unchanged"
+   ],
+   "compared_at": [
+    "item"
+   ],
+   "outside_laws": [
+    "지방세외수입금의 징수 등에 관한 법률"
    ],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=329923"
   },
@@ -2198,6 +2717,10 @@
    "article_validity": [
     "unchanged"
    ],
+   "compared_at": [
+    "paragraph"
+   ],
+   "outside_laws": [],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=330997"
   },
   {
@@ -2219,11 +2742,16 @@
     }
    ],
    "replied_on": "2019-04-24",
-   "validity": "unchanged",
+   "validity": "changed",
    "article_validity": [
-    "unchanged",
-    "unchanged"
+    "changed",
+    "changed"
    ],
+   "compared_at": [
+    "paragraph",
+    "paragraph"
+   ],
+   "outside_laws": [],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=328675"
   },
   {
@@ -2241,10 +2769,14 @@
     }
    ],
    "replied_on": "2019-05-24",
-   "validity": "unchanged",
+   "validity": "changed",
    "article_validity": [
-    "unchanged"
+    "changed"
    ],
+   "compared_at": [
+    "paragraph"
+   ],
+   "outside_laws": [],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=328439"
   },
   {
@@ -2262,9 +2794,15 @@
     }
    ],
    "replied_on": "2019-11-25",
-   "validity": "unchanged",
+   "validity": "changed",
    "article_validity": [
-    "unchanged"
+    "changed"
+   ],
+   "compared_at": [
+    "paragraph"
+   ],
+   "outside_laws": [
+    "산림복지 진흥에 관한 법률 시행령"
    ],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=327319"
   },
@@ -2287,6 +2825,12 @@
    "article_validity": [
     "unchanged"
    ],
+   "compared_at": [
+    "item"
+   ],
+   "outside_laws": [
+    "감사원법"
+   ],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=327015"
   },
   {
@@ -2308,6 +2852,10 @@
    "article_validity": [
     "unchanged"
    ],
+   "compared_at": [
+    "article"
+   ],
+   "outside_laws": [],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=326553"
   },
   {
@@ -2329,6 +2877,10 @@
    "article_validity": [
     "unchanged"
    ],
+   "compared_at": [
+    "paragraph"
+   ],
+   "outside_laws": [],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=326445"
   },
   {
@@ -2346,10 +2898,14 @@
     }
    ],
    "replied_on": "2020-03-12",
-   "validity": "unchanged",
+   "validity": "changed",
    "article_validity": [
-    "unchanged"
+    "changed"
    ],
+   "compared_at": [
+    "paragraph"
+   ],
+   "outside_laws": [],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=329747"
   },
   {
@@ -2371,6 +2927,12 @@
    "article_validity": [
     "unchanged"
    ],
+   "compared_at": [
+    "item"
+   ],
+   "outside_laws": [
+    "국세징수법"
+   ],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=328297"
   },
   {
@@ -2388,9 +2950,15 @@
     }
    ],
    "replied_on": "2019-12-12",
-   "validity": "unchanged",
+   "validity": "changed",
    "article_validity": [
-    "unchanged"
+    "changed"
+   ],
+   "compared_at": [
+    "article"
+   ],
+   "outside_laws": [
+    "주택법"
    ],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=326545"
   },
@@ -2413,6 +2981,10 @@
    "article_validity": [
     "unchanged"
    ],
+   "compared_at": [
+    "article"
+   ],
+   "outside_laws": [],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=328381"
   },
   {
@@ -2433,6 +3005,12 @@
    "validity": "unchanged",
    "article_validity": [
     "unchanged"
+   ],
+   "compared_at": [
+    "item"
+   ],
+   "outside_laws": [
+    "국세징수법"
    ],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=330961"
   },
@@ -2455,6 +3033,12 @@
    "article_validity": [
     "unchanged"
    ],
+   "compared_at": [
+    "item"
+   ],
+   "outside_laws": [
+    "국세징수법"
+   ],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=329809"
   },
   {
@@ -2475,6 +3059,12 @@
    "validity": "unchanged",
    "article_validity": [
     "unchanged"
+   ],
+   "compared_at": [
+    "item"
+   ],
+   "outside_laws": [
+    "국세징수법"
    ],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=328069"
   },
@@ -2497,6 +3087,10 @@
    "article_validity": [
     "changed"
    ],
+   "compared_at": [
+    "paragraph"
+   ],
+   "outside_laws": [],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=329189"
   },
   {
@@ -2518,6 +3112,12 @@
    "article_validity": [
     "changed"
    ],
+   "compared_at": [
+    "item"
+   ],
+   "outside_laws": [
+    "대기환경보전법"
+   ],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=330213"
   },
   {
@@ -2535,10 +3135,14 @@
     }
    ],
    "replied_on": "2020-05-28",
-   "validity": "unchanged",
+   "validity": "changed",
    "article_validity": [
-    "unchanged"
+    "changed"
    ],
+   "compared_at": [
+    "article"
+   ],
+   "outside_laws": [],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=327515"
   },
   {
@@ -2556,10 +3160,14 @@
     }
    ],
    "replied_on": "2020-07-14",
-   "validity": "changed",
+   "validity": "unchanged",
    "article_validity": [
-    "changed"
+    "unchanged"
    ],
+   "compared_at": [
+    "item"
+   ],
+   "outside_laws": [],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=328223"
   },
   {
@@ -2577,10 +3185,14 @@
     }
    ],
    "replied_on": "2020-09-28",
-   "validity": "unchanged",
+   "validity": "changed",
    "article_validity": [
-    "unchanged"
+    "changed"
    ],
+   "compared_at": [
+    "paragraph"
+   ],
+   "outside_laws": [],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=328843"
   },
   {
@@ -2598,9 +3210,16 @@
     }
    ],
    "replied_on": "2020-12-25",
-   "validity": "unchanged",
+   "validity": "changed",
    "article_validity": [
-    "unchanged"
+    "changed"
+   ],
+   "compared_at": [
+    "paragraph"
+   ],
+   "outside_laws": [
+    "도로법",
+    "지방재정법"
    ],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=330593"
   },
@@ -2623,6 +3242,10 @@
    "article_validity": [
     "unchanged"
    ],
+   "compared_at": [
+    "item"
+   ],
+   "outside_laws": [],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=330285"
   },
   {
@@ -2650,9 +3273,17 @@
    "replied_on": "2021-05-12",
    "validity": "changed",
    "article_validity": [
-    "unchanged",
     "changed",
-    "unchanged"
+    "changed",
+    "changed"
+   ],
+   "compared_at": [
+    "article",
+    "article",
+    "item"
+   ],
+   "outside_laws": [
+    "민간임대주택에 관한 특별법"
    ],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=330043"
   },
@@ -2675,10 +3306,17 @@
     }
    ],
    "replied_on": "2021-05-27",
-   "validity": "unchanged",
+   "validity": "changed",
    "article_validity": [
-    "unchanged",
+    "changed",
     "unchanged"
+   ],
+   "compared_at": [
+    "paragraph",
+    "article"
+   ],
+   "outside_laws": [
+    "산업집적활성화 및 공장설립에 관한 법률"
    ],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=330229"
   },
@@ -2701,10 +3339,17 @@
     }
    ],
    "replied_on": "2021-10-18",
-   "validity": "unchanged",
+   "validity": "changed",
    "article_validity": [
-    "unchanged",
+    "changed",
     "unchanged"
+   ],
+   "compared_at": [
+    "paragraph",
+    "item"
+   ],
+   "outside_laws": [
+    "영유아보육법"
    ],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=332247"
   },
@@ -2723,10 +3368,14 @@
     }
    ],
    "replied_on": "2021-11-11",
-   "validity": "unchanged",
+   "validity": "changed",
    "article_validity": [
-    "unchanged"
+    "changed"
    ],
+   "compared_at": [
+    "item"
+   ],
+   "outside_laws": [],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=332551"
   },
   {
@@ -2744,10 +3393,14 @@
     }
    ],
    "replied_on": "2021-12-07",
-   "validity": "unchanged",
+   "validity": "changed",
    "article_validity": [
-    "unchanged"
+    "changed"
    ],
+   "compared_at": [
+    "paragraph"
+   ],
+   "outside_laws": [],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=332741"
   },
   {
@@ -2769,6 +3422,10 @@
    "article_validity": [
     "changed"
    ],
+   "compared_at": [
+    "article"
+   ],
+   "outside_laws": [],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=333029"
   },
   {
@@ -2786,9 +3443,16 @@
     }
    ],
    "replied_on": "2022-02-24",
-   "validity": "unchanged",
+   "validity": "changed",
    "article_validity": [
-    "unchanged"
+    "changed"
+   ],
+   "compared_at": [
+    "article"
+   ],
+   "outside_laws": [
+    "해운법",
+    "항만운송사업법"
    ],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=333103"
   },
@@ -2807,10 +3471,14 @@
     }
    ],
    "replied_on": "2022-09-29",
-   "validity": "unchanged",
+   "validity": "changed",
    "article_validity": [
-    "unchanged"
+    "changed"
    ],
+   "compared_at": [
+    "paragraph"
+   ],
+   "outside_laws": [],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=334527"
   },
   {
@@ -2837,6 +3505,11 @@
     "unchanged",
     "unchanged"
    ],
+   "compared_at": [
+    "paragraph",
+    "item"
+   ],
+   "outside_laws": [],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=334901"
   },
   {
@@ -2862,12 +3535,18 @@
     }
    ],
    "replied_on": "2022-11-07",
-   "validity": "unchanged",
+   "validity": "changed",
    "article_validity": [
-    "unchanged",
+    "changed",
     "unchanged",
     "unchanged"
    ],
+   "compared_at": [
+    "article",
+    "paragraph",
+    "article"
+   ],
+   "outside_laws": [],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=334745"
   },
   {
@@ -2899,9 +3578,17 @@
    "replied_on": "2022-11-25",
    "validity": "changed",
    "article_validity": [
-    "unchanged",
-    "unchanged",
+    "changed",
+    "changed",
     "changed"
+   ],
+   "compared_at": [
+    "article",
+    "item",
+    "article"
+   ],
+   "outside_laws": [
+    "수도권정비계획법"
    ],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=334903"
   },
@@ -2920,10 +3607,14 @@
     }
    ],
    "replied_on": "2022-09-14",
-   "validity": "unchanged",
+   "validity": "changed",
    "article_validity": [
-    "unchanged"
+    "changed"
    ],
+   "compared_at": [
+    "article"
+   ],
+   "outside_laws": [],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=334293"
   },
   {
@@ -2945,6 +3636,12 @@
    "article_validity": [
     "unchanged"
    ],
+   "compared_at": [
+    "paragraph"
+   ],
+   "outside_laws": [
+    "토지구획정리사업법"
+   ],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=334281"
   },
   {
@@ -2962,10 +3659,14 @@
     }
    ],
    "replied_on": "2022-09-29",
-   "validity": "unchanged",
+   "validity": "changed",
    "article_validity": [
-    "unchanged"
+    "changed"
    ],
+   "compared_at": [
+    "paragraph"
+   ],
+   "outside_laws": [],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=334533"
   },
   {
@@ -2986,6 +3687,12 @@
    "validity": "changed",
    "article_validity": [
     "changed"
+   ],
+   "compared_at": [
+    "item"
+   ],
+   "outside_laws": [
+    "사립학교법"
    ],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=335059"
   },
@@ -3013,6 +3720,11 @@
     "changed",
     "unchanged"
    ],
+   "compared_at": [
+    "article",
+    "article"
+   ],
+   "outside_laws": [],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=334561"
   },
   {
@@ -3033,6 +3745,12 @@
    "validity": "unchanged",
    "article_validity": [
     "unchanged"
+   ],
+   "compared_at": [
+    "paragraph"
+   ],
+   "outside_laws": [
+    "토지구획정리사업법"
    ],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=334337"
   },
@@ -3055,6 +3773,12 @@
    "article_validity": [
     "changed"
    ],
+   "compared_at": [
+    "item"
+   ],
+   "outside_laws": [
+    "사립학교법"
+   ],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=335093"
   },
   {
@@ -3076,6 +3800,10 @@
    "article_validity": [
     "unchanged"
    ],
+   "compared_at": [
+    "article"
+   ],
+   "outside_laws": [],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=336443"
   },
   {
@@ -3093,10 +3821,14 @@
     }
    ],
    "replied_on": "2023-12-04",
-   "validity": "unchanged",
+   "validity": "changed",
    "article_validity": [
-    "unchanged"
+    "changed"
    ],
+   "compared_at": [
+    "paragraph"
+   ],
+   "outside_laws": [],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=337651"
   },
   {
@@ -3114,10 +3846,14 @@
     }
    ],
    "replied_on": "2023-12-04",
-   "validity": "unchanged",
+   "validity": "changed",
    "article_validity": [
-    "unchanged"
+    "changed"
    ],
+   "compared_at": [
+    "paragraph"
+   ],
+   "outside_laws": [],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=337655"
   },
   {
@@ -3135,10 +3871,14 @@
     }
    ],
    "replied_on": "2024-03-12",
-   "validity": "unchanged",
+   "validity": "changed",
    "article_validity": [
-    "unchanged"
+    "changed"
    ],
+   "compared_at": [
+    "paragraph"
+   ],
+   "outside_laws": [],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=338247"
   },
   {
@@ -3160,6 +3900,10 @@
    "article_validity": [
     "unchanged"
    ],
+   "compared_at": [
+    "paragraph"
+   ],
+   "outside_laws": [],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=338693"
   },
   {
@@ -3186,6 +3930,11 @@
     "unchanged",
     "unchanged"
    ],
+   "compared_at": [
+    "item",
+    "paragraph"
+   ],
+   "outside_laws": [],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=338877"
   },
   {
@@ -3207,10 +3956,17 @@
     }
    ],
    "replied_on": "2024-08-06",
-   "validity": "unchanged",
+   "validity": "changed",
    "article_validity": [
-    "unchanged",
+    "changed",
     "unchanged"
+   ],
+   "compared_at": [
+    "paragraph",
+    "item"
+   ],
+   "outside_laws": [
+    "주택법"
    ],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=339625"
   },
@@ -3233,11 +3989,16 @@
     }
    ],
    "replied_on": "2024-07-02",
-   "validity": "unchanged",
+   "validity": "changed",
    "article_validity": [
-    "unchanged",
-    "unchanged"
+    "changed",
+    "changed"
    ],
+   "compared_at": [
+    "article",
+    "paragraph"
+   ],
+   "outside_laws": [],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=338971"
   },
   {
@@ -3264,6 +4025,11 @@
     "unchanged",
     "unchanged"
    ],
+   "compared_at": [
+    "item",
+    "paragraph"
+   ],
+   "outside_laws": [],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=338893"
   },
   {
@@ -3285,10 +4051,17 @@
     }
    ],
    "replied_on": "2024-08-06",
-   "validity": "unchanged",
+   "validity": "changed",
    "article_validity": [
-    "unchanged",
+    "changed",
     "unchanged"
+   ],
+   "compared_at": [
+    "paragraph",
+    "item"
+   ],
+   "outside_laws": [
+    "주택법"
    ],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=339641"
   },
@@ -3307,10 +4080,14 @@
     }
    ],
    "replied_on": "2024-09-24",
-   "validity": "unchanged",
+   "validity": "changed",
    "article_validity": [
-    "unchanged"
+    "changed"
    ],
+   "compared_at": [
+    "article"
+   ],
+   "outside_laws": [],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=340011"
   },
   {
@@ -3340,11 +4117,19 @@
     }
    ],
    "replied_on": "2024-11-26",
-   "validity": "unchanged",
+   "validity": "changed",
    "article_validity": [
-    "unchanged",
+    "changed",
     "unchanged",
     "unchanged"
+   ],
+   "compared_at": [
+    "item",
+    "paragraph",
+    "paragraph"
+   ],
+   "outside_laws": [
+    "주택법"
    ],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=340345"
   },
@@ -3367,6 +4152,12 @@
    "article_validity": [
     "unchanged"
    ],
+   "compared_at": [
+    "paragraph"
+   ],
+   "outside_laws": [
+    "농ㆍ축산ㆍ임ㆍ어업용 기자재 및 석유류에 대한 부가가치세 영세율 및 면세 적용 등에 관한 특례규정"
+   ],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=341103"
   },
   {
@@ -3388,6 +4179,10 @@
    "article_validity": [
     "changed"
    ],
+   "compared_at": [
+    "item"
+   ],
+   "outside_laws": [],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=341115"
   },
   {
@@ -3414,6 +4209,11 @@
     "unchanged",
     "unchanged"
    ],
+   "compared_at": [
+    "item",
+    "item"
+   ],
+   "outside_laws": [],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=341769"
   },
   {
@@ -3440,6 +4240,11 @@
     "unchanged",
     "unchanged"
    ],
+   "compared_at": [
+    "paragraph",
+    "paragraph"
+   ],
+   "outside_laws": [],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=341613"
   },
   {
@@ -3460,6 +4265,13 @@
    "validity": "unchanged",
    "article_validity": [
     "unchanged"
+   ],
+   "compared_at": [
+    "article"
+   ],
+   "outside_laws": [
+    "근로기준법",
+    "근로기준법 시행령"
    ],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=342173"
   },
@@ -3486,6 +4298,13 @@
    "article_validity": [
     "unchanged",
     "unchanged"
+   ],
+   "compared_at": [
+    "paragraph",
+    "item"
+   ],
+   "outside_laws": [
+    "건축법"
    ],
    "source_url": "https://www.law.go.kr/expcInfoP.do?expcSeq=342727"
   }
