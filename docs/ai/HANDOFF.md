@@ -19,7 +19,7 @@
 | A0 | (완료 12-03) tool calling 확인: `openai/gpt-6-luna`가 provider 고유 tool calling 5개 시나리오 모두 통과(실비용 $0.00037, `evaluation/runs/tool-calling-probe/paid`). 남은 것: A3에서 `AGENT_DECIDER=native`도 쓸지 결정해 ADR-084에 기록 | 없음 |
 | A1 | (구현됨) 평가 실행기 `--mode agent --repeat k`, 주입 회귀 `agent_injection.py`, 비교 `compare_modes.py`. PC에서 `python evaluation/agent_injection.py --output evaluation/runs/agent-injection/free`(무료) 확인. 워크플로 기준선은 `answer_usage`(비용)가 기록되는 지금 코드로 다시 돌려야 비용 비교가 된다 | 없음(실행은 유료) |
 | A2 | (완료 12-03) 실서비스 도구 확인 9항목 모두 정상(`evaluation/runs/agent-tool-check/after-fix`). 위임 조회가 해석례를 위임 조문으로 내놓고 정답셋 숨김을 우회하던 결함을 고쳤다(`0aca09c`). 검색 결과에 종류(법률·시행령·시행규칙·해석례) 표시를 더했다(`94efb75`) | 없음 |
-| A3 | 12-05 같은 개발용 19문항(CURRENT_STATUS): 예전 단일 답변 일치 5·반대 1·결론 없음 10 / 합친 방식(`compose.py`, 근거는 에이전트·답변은 결론 먼저 한 번·검사는 표시) 일치 5·반대 6·결론 없음 5 / 에이전트 2회 38건 중 일치 2·반대 2·결론 없음 25. **결론 없음을 줄이면 틀린 결론이 늘어난다**: 해석 문항에서 이 모델의 결론은 절반가량만 맞는다. `AGENT_PROVISIONAL`은 켜지 말 것, 합친 방식도 채팅에 연결하지 말 것. **결정 필요**: ① 답변 호출만 더 강한 모델로 바꿔 재기(19회+판정 19회, 모델 지정 필요) ② 같은 질문을 3번 풀어 결론이 같을 때만 단정(호출 3배) ③ 해석 문항이 아닌 조문 적용형 질문 평가셋 만들기 | 있음 |
+| A3 | 12-05 같은 개발용 19문항: 예전 단일 답변 일치 5·반대 1·결론 없음 10 / 합친 방식(`compose.py`) 일치 5·반대 6·결론 없음 5 / 에이전트 2회 38건 중 일치 2·반대 2·결론 없음 25(CURRENT_STATUS). 해석 문항에서 결론을 늘리면 틀린 결론이 늘어난다. 강한 답변 모델 측정(sonnet-5.5, 20배 단가)과 조문 적용형 카드 생성은 사용자 요청으로 중단(부분 결과 보관). `AGENT_PROVISIONAL`·합친 방식은 채팅에 연결하지 말 것. 다시 시작할 때: 카드 생성 `auto build --resume`(저렴), 카드로 세 방식 비교 `auto run --answer-mode …` | 있음(승인 필요) |
 | A5 | (완료) 공식 API 근거 도구: DB 밖 조문·그 과거 시행본, 부칙(`read_addenda`), 법제처 해석례·조세심판원 결정·대법원 판례. 실제 API 33항목 확인(`evaluation/runs/agent-tool-check/sources`). 해석 자료 도구의 효과는 정답셋으로 잴 수 없다(평가에서 끔): 따로 고른 질문이 필요 | 없음 |
 | A6 | (완료 12-03 `fc97a7d`) 제출 처리 수정 5건과 보류 이유 기록. 남은 제안(승인 전): 조문이 저장되지 않은 세법 11개 수집(CURRENT_STATUS; 지금은 `read_article`이 공식 API에서 현행본만 읽고 검색은 안 됨) | 없음 |
 | A4 | 채팅 연결(`AGENT_MODE` 같은 플래그, SSE 진행 표시) — 비교 결과가 나온 뒤 | 없음 |
@@ -46,7 +46,7 @@
 
 - DB 백업: `backups/tax_db-20261118-2200.dump`(최신)·`tax_db-20261108-0930.dump`(복원 명령은 `ops/backup-db.sh` 머리말). 11-07 이전 기록의 `rollback` 명령·폴더·백업은 지워져 쓸 수 없다.
 - `evaluation/runs/`: `law-history`·`law-history-index`(Docker가 씀), `chat-flexibility-*`(`final`이 합친 결과, 11-14 지금 평가셋으로 다시 채점),
-  `embedding-probe`(조문 검색 기준값), `law-audit`, 에이전트 무료 확인 `agent-tool-check/{first,after-fix,outside-law,interpretations,sources}`·`agent-injection/{free,free-7tools,free-8tools}`·`tool-calling-probe/free`, 유료 `tool-calling-probe/{paid,paid-404}`·`gold-agent/{smoke,smoke-2,smoke-3,dev10,dev5-fixed,dev5-summary-note,dev19x2,dev19-provisional}`·`gold-workflow/dev5`·`gold-direct/{dev19,dev19-leaked}`·`gold-composed/dev19`. 10-04 자동 평가 결과(`auto-evaluation-20261004`)는 11-08에 지웠다.
+  `embedding-probe`(조문 검색 기준값), `law-audit`, 에이전트 무료 확인 `agent-tool-check/{first,after-fix,outside-law,interpretations,sources}`·`agent-injection/{free,free-7tools,free-8tools}`·`tool-calling-probe/free`, 유료 `tool-calling-probe/{paid,paid-404}`·`gold-agent/{smoke,smoke-2,smoke-3,dev10,dev5-fixed,dev5-summary-note,dev19x2,dev19-provisional}`·`gold-workflow/dev5`·`gold-direct/{dev19,dev19-leaked}`·`gold-composed/{dev19,dev19-sonnet-partial}`·`cards-20261205-partial`. 10-04 자동 평가 결과(`auto-evaluation-20261004`)는 11-08에 지웠다.
 
 ## 2026-12-03 DB 밖 법령 조문 읽기·법제처 해석례 실시간 검색
 
