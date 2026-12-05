@@ -515,7 +515,8 @@ async def test_a_claim_may_name_an_article_of_the_addendum_it_cites(monkeypatch,
         return claim_checks.blocking_codes(checks["C1"])
     assert codes("소득세법 부칙 제2조에 따라 개정규정은 시행 이후 요청하는 분부터 적용됩니다.") == []
     assert "prose_reference_mismatch" in codes("소득세법 부칙 제7조에 따라 개정규정은 시행 이후 요청하는 분부터 적용됩니다.")
-    assert "prose_reference_mismatch" in codes("소득세법 제2조에 따라 개정규정은 시행 이후 요청하는 분부터 적용됩니다.")
+    assert "prose_reference_mismatch" in codes("소득세법 제9조에 따라 개정규정은 시행 이후 요청하는 분부터 적용됩니다.")
+    assert codes("소득세법 제2조에 따라 개정규정은 시행 이후 요청하는 분부터 적용됩니다.") == []   # the article the question names
 
 
 async def test_an_outside_law_is_read_as_it_stood_on_the_event_date(monkeypatch, official_api):

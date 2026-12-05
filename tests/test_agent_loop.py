@@ -376,3 +376,15 @@ async def test_the_server_attaches_the_scope_notes_the_judge_expects(services):
     assert summary_claim.conditions[0] == "확보한 원문 기준의 설명입니다."
     assert undated.conditions == [] and dated.conditions == []   # a conclusion gets no note that softens it
     assert "서버가 붙인다" in deciders.SYSTEM_PROMPT and "쟁점" in deciders.SYSTEM_PROMPT
+
+
+async def test_a_claim_may_name_the_article_the_question_asks_about_or_the_cited_text_names(services):
+    """Paid runs 2026-12-05 (gold-10-0412, gold-15-0133): a correct conclusion was withheld for naming such an article."""
+    query = "구 「군용항공기지법」 제5조에 따른 기지보호구역의 주택을 파산선고로 처분하면 소득세가 과세되나요?"
+    asked = "소득세법 제89조의 비과세 양도소득에 「군용항공기지법」 제5조의 기지보호구역은 열거되어 있지 않고, 파산선고에 의한 처분으로 발생하는 소득은 과세하지 않습니다."
+    invented = "소득세법 제89조와 「관세법」 제240조의2에 따라 파산선고에 의한 처분으로 발생하는 소득은 과세하지 않습니다."
+    ok = await run(Scripted(act("search_law", query="파산선고", law=None), submit_with_first_record(text=asked)), query=query)
+    assert ok.status == "answered" and ok.trace[1]["withheld"] == {}
+    bad = await run(Scripted(act("search_law", query="파산선고", law=None), submit_with_first_record(text=invented),
+                             submit_with_first_record(text=invented + " ")), query=query)
+    assert "prose_reference_mismatch" in bad.trace[1]["withheld"]["C1"] and bad.status == "no_answer"

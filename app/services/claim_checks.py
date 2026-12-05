@@ -92,7 +92,7 @@ def check_claims(draft, context, query):
         if unverified_citations(claim, linked):
             errors.append("reference_mismatch")
         if claim.kind in {"legal", "source_summary", "guidance"}:
-            errors += ["prose_reference_mismatch"] * len(unmatched_references(claim, linked))
+            errors += ["prose_reference_mismatch"] * len(unmatched_references(claim, linked, query))
         checks[claim.id] = errors
     return checks
 
@@ -145,8 +145,26 @@ def unverified_citations(claim, linked):
             for c in verify_citations(claim.text, linked) if not c.verified]
 
 
-def unmatched_references(claim, linked):
-    """Prose references that none of the claim's own official citations establish."""
+def _names(text, reference):
+    """Whether the text itself names this article: the same number, and the same law when the claim names one.
+
+    The parser takes the words before an article as its law ("질문에 적힌 구 공정거래법 제64조") and reads a law in
+    「」, or one followed by a parenthesis, as none. So the law is the word right before the article number, and it
+    only has to occur in the text. A claim's "다른법 제2조" is not the text's bare "제2조".
+    """
+    if not any(other.article_no == reference.article_no for _, other in reference_spans(text or "")):
+        return False
+    law = (reference.law_name or "").split()
+    return not law or re.sub(r"[「」]", "", law[-1]) in re.sub(r"[\s「」]", "", text)
+
+
+def unmatched_references(claim, linked, query=""):
+    """Prose references that none of the claim's own official citations establish.
+
+    An article the question names, or that a cited provision itself names, is not a citation the claim invents:
+    a claim must be able to say "「군용항공기지법」 제5조의 기지보호구역은 그 문언에 없다" about the article it was asked
+    about. What the claim says of that article is still for the Judge.
+    """
     unmatched = []
     for span, reference in reference_spans(claim.text):
         matched = False
@@ -176,6 +194,9 @@ def unmatched_references(claim, linked):
                 is_official(record) and reference.article_no in {
                     ref.article_no for ref in extract_law_references(record.text)}
                 for record in linked.records)
+        if not matched:
+            matched = _names(query, reference) or any(
+                is_official(record) and _names(record.text, reference) for record in linked.records)
         if not matched:
             unmatched.append(span.strip())
     return unmatched
@@ -257,13 +278,13 @@ def blocking_codes(codes):
     return [code for code in codes if code not in SIGNAL_CHECKS]
 
 
-def describe_problems(claim, codes, context, *, rejected=(), verdict=None):
+def describe_problems(claim, codes, context, *, rejected=(), verdict=None, query=""):
     """Problem entries in source terms; evidence aliases change between calls."""
     records = {r.id: r for r in context.records}
     linked = linked_context(claim, records)
     issue = next((i for i in context.plan.issues if i.id == claim.issue_id), None)
     details = {
-        "prose_reference_mismatch": lambda: unmatched_references(claim, linked),
+        "prose_reference_mismatch": lambda: unmatched_references(claim, linked, query),
         "reference_mismatch": lambda: unverified_citations(claim, linked),
         "unresolved_reference_placeholder": lambda: PLACEHOLDER.findall(claim.text + " " + " ".join(claim.conditions)),
         "tax_scope_mismatch": lambda: [issue.law] if issue else [],
@@ -300,7 +321,7 @@ def failure_feedback(draft, rejected, judge, context, query, checks=None):
         failed.append({"claim_id": claim_id, "text": claim.text, "kind": claim.kind,
                        "cited": list(dict.fromkeys(f"{r.law_name} {r.reference}"
                                                    for r in linked_context(claim, records).records)),
-                       "problems": describe_problems(claim, [*codes, *signals], context, rejected=rejected,
+                       "problems": describe_problems(claim, [*codes, *signals], context, rejected=rejected, query=query,
                                                      verdict=verdicts.get(claim_id))})
     return failed
 
