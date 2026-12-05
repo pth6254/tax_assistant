@@ -19,7 +19,7 @@
 | A0 | (완료 12-03) tool calling 확인: `openai/gpt-6-luna`가 provider 고유 tool calling 5개 시나리오 모두 통과(실비용 $0.00037, `evaluation/runs/tool-calling-probe/paid`). 남은 것: A3에서 `AGENT_DECIDER=native`도 쓸지 결정해 ADR-084에 기록 | 없음 |
 | A1 | (구현됨) 평가 실행기 `--mode agent --repeat k`, 주입 회귀 `agent_injection.py`, 비교 `compare_modes.py`. PC에서 `python evaluation/agent_injection.py --output evaluation/runs/agent-injection/free`(무료) 확인. 워크플로 기준선은 `answer_usage`(비용)가 기록되는 지금 코드로 다시 돌려야 비용 비교가 된다 | 없음(실행은 유료) |
 | A2 | (완료 12-03) 실서비스 도구 확인 9항목 모두 정상(`evaluation/runs/agent-tool-check/after-fix`). 위임 조회가 해석례를 위임 조문으로 내놓고 정답셋 숨김을 우회하던 결함을 고쳤다(`0aca09c`). 검색 결과에 종류(법률·시행령·시행규칙·해석례) 표시를 더했다(`94efb75`) | 없음 |
-| A3 | 12-05 측정(CURRENT_STATUS): 초안 정확도 0.4(결론 5건 중 일치 2) → "해석 의견" 등급은 켜지 않음. 같은 개발용 5문항에서 에이전트 수정 뒤 일치 1·부분 1·반대 1·결론 없음 2(\$0.0171), 워크플로 결론 없음 5(\$0.0753). **결정 필요**: 에이전트의 범위 문구가 조건부 결론을 통과시켜 틀린 답 1건이 나갔다. ① legal 주장에는 범위 문구를 붙이지 않고 source_summary에만 붙일지(반대 0으로 돌아가되 답이 줄어듦) ② 그대로 두고 문항·반복을 늘려 틀린 결론 비율을 잴지(개발용 19문항 × 2회면 에이전트 약 190~570회) | 있음(승인 필요) |
+| A3 | 12-05 측정(CURRENT_STATUS): 초안 정확도 0.4 → "해석 의견" 등급은 켜지 않음. 같은 개발용 5문항: 에이전트 일치 1·부분 1·반대 1·결론 없음 2 → (범위 문구를 요약에만) 일치 0·부분 2·반대 0·결론 없음 3, 워크플로 결론 없음 5. **5문항 1회로는 변경의 효과를 가릴 수 없다**(같은 답이 반대·부분으로 다르게 채점됐고, 실행마다 일치 수가 바뀐다). 다음(유료, 승인 필요): 개발용 19문항 × 2회 반복을 에이전트로(약 190~570회), 판정 모델은 다른 계열(`GOLD_JUDGE_MODEL`)로. 그 전에는 지시문·검사를 더 바꾸지 말 것 | 있음 |
 | A5 | (완료) 공식 API 근거 도구: DB 밖 조문·그 과거 시행본, 부칙(`read_addenda`), 법제처 해석례·조세심판원 결정·대법원 판례. 실제 API 33항목 확인(`evaluation/runs/agent-tool-check/sources`). 해석 자료 도구의 효과는 정답셋으로 잴 수 없다(평가에서 끔): 따로 고른 질문이 필요 | 없음 |
 | A6 | (완료 12-03 `fc97a7d`) 제출 처리 수정 5건과 보류 이유 기록. 남은 제안(승인 전): 조문이 저장되지 않은 세법 11개 수집(CURRENT_STATUS; 지금은 `read_article`이 공식 API에서 현행본만 읽고 검색은 안 됨) | 없음 |
 | A4 | 채팅 연결(`AGENT_MODE` 같은 플래그, SSE 진행 표시) — 비교 결과가 나온 뒤 | 없음 |
@@ -46,7 +46,7 @@
 
 - DB 백업: `backups/tax_db-20261118-2200.dump`(최신)·`tax_db-20261108-0930.dump`(복원 명령은 `ops/backup-db.sh` 머리말). 11-07 이전 기록의 `rollback` 명령·폴더·백업은 지워져 쓸 수 없다.
 - `evaluation/runs/`: `law-history`·`law-history-index`(Docker가 씀), `chat-flexibility-*`(`final`이 합친 결과, 11-14 지금 평가셋으로 다시 채점),
-  `embedding-probe`(조문 검색 기준값), `law-audit`, 에이전트 무료 확인 `agent-tool-check/{first,after-fix,outside-law,interpretations,sources}`·`agent-injection/{free,free-7tools,free-8tools}`·`tool-calling-probe/free`, 유료 `tool-calling-probe/{paid,paid-404}`·`gold-agent/{smoke,smoke-2,smoke-3,dev10,dev5-fixed}`·`gold-workflow/dev5`. 10-04 자동 평가 결과(`auto-evaluation-20261004`)는 11-08에 지웠다.
+  `embedding-probe`(조문 검색 기준값), `law-audit`, 에이전트 무료 확인 `agent-tool-check/{first,after-fix,outside-law,interpretations,sources}`·`agent-injection/{free,free-7tools,free-8tools}`·`tool-calling-probe/free`, 유료 `tool-calling-probe/{paid,paid-404}`·`gold-agent/{smoke,smoke-2,smoke-3,dev10,dev5-fixed,dev5-summary-note}`·`gold-workflow/dev5`. 10-04 자동 평가 결과(`auto-evaluation-20261004`)는 11-08에 지웠다.
 
 ## 2026-12-03 DB 밖 법령 조문 읽기·법제처 해석례 실시간 검색
 
