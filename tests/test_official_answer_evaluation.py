@@ -338,3 +338,38 @@ async def test_the_gold_run_hides_the_sibling_replies_with_the_case(tmp_path):
 
     await gold_eval.run([{**CASE, "hide_with": ["21-0470", "21-0471"]}], tmp_path, observe=observe, call=call)
     assert seen == [frozenset({CASE["interpretation"], "21-0470", "21-0471"})]
+
+
+@pytest.mark.asyncio
+async def test_draft_accuracy_scores_the_first_conclusion_whether_or_not_it_was_released(tmp_path):
+    from evaluation import draft_accuracy
+
+    def submit(step, kind, text, released, withheld=None, status="withheld"):
+        return {"step": step, "action": "submit_answer", "status": status, "released_claims": ["C1"] if released else [],
+                "withheld": withheld or {}, "arguments": {"claims": [{"id": "C1", "kind": kind, "text": text}]}}
+    rows = [
+        {"id": "a", "outcome": "no_conclusion", "official_verdict": "no", "agent": {"trace": [
+            {"step": 1, "action": "search_law", "status": "ok"},
+            {"step": 2, "action": "submit_answer", "status": "invalid_arguments", "arguments": {"claims": [{"id": "C1", "kind": "legal", "text": "형식 오류"}]}},
+            submit(3, "legal", "제외되지 않습니다.", False, {"C1": ["semantic_check_not_passed"]}),
+            submit(4, "source_summary", "단정할 수 없습니다.", True, status="released")]}},
+        {"id": "b", "outcome": "no_conclusion", "official_verdict": "no", "agent": {"trace": [
+            submit(1, "legal", "해당합니다.", False, {"C1": ["semantic_check_not_passed"]})]}},
+        {"id": "c", "outcome": "agree", "official_verdict": "no", "agent": {"trace": [submit(1, "legal", "아니요.", True, status="released")]}},
+        {"id": "d", "outcome": "no_conclusion", "official_verdict": "yes", "agent": {"trace": [
+            submit(1, "source_summary", "조문 요약", True, status="released")]}},
+    ]
+    (tmp_path / "results.jsonl").write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf-8")
+    asked = []
+
+    async def call(messages):
+        answer = json.loads(messages[-1]["content"])["system_answer"]
+        asked.append(answer)
+        return {"outcome": "contradict" if answer == "해당합니다." else "agree", "answer_quote": answer, "reason": "-"}
+
+    summary = (await draft_accuracy.run(tmp_path, {i: {**CASE, "id": i} for i in "abcd"}, call=call))["summary"]
+    assert asked == ["제외되지 않습니다.", "해당합니다.", "아니요."]   # the first readable legal submission; none for d
+    assert summary["with_a_legal_draft"] == 3 and summary["draft_outcomes"]["agree"] == 2 and summary["draft_outcomes"]["contradict"] == 1
+    assert summary["draft_accuracy_when_concluded"] == 0.667
+    assert summary["release_by_draft_outcome"] == {"released_agree": 1, "withheld_agree": 1, "withheld_contradict": 1}
+    assert draft_accuracy.draft_of(rows[0])["withheld_codes"] == ["semantic_check_not_passed"]
