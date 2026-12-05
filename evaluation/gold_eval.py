@@ -75,7 +75,9 @@ def judge_settings() -> dict:
     if model:
         return {"model": model, "provider": "openrouter", "same_family_as_answer": model.split("/")[0] == answer_model.split("/")[0]}
     judge = config.LLM_TASK_SETTINGS["answer_judge"]
-    return {"model": judge.model, "provider": judge.provider, "same_family_as_answer": True}
+    # The answer task can be pointed at another model (LLM_TASK_ANSWER_MODEL) while the judge stays.
+    return {"model": judge.model, "provider": judge.provider,
+            "same_family_as_answer": judge.model.split("/")[0] == answer_model.split("/")[0]}
 
 
 async def call_judge(messages):
