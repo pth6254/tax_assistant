@@ -5,7 +5,7 @@ Until commit 7019d9f the chat searched once, put the results into one prompt tha
 (2026-09-28) an answer is a set of claims and only those that pass the code checks and the Judge are shown.
 This module reproduces the old way on today's data so both can be scored on the same questions:
 
-- the prompt is the old `_COMBINED_PROMPT`, word for word (datasets/single_answer_prompt_20260927.txt, written
+- the prompt is the old `_COMBINED_PROMPT`, word for word (app/services/single_answer_prompt.txt, written
   from `git show 7019d9f:app/services/chat_service.py`);
 - the search results are laid out as the old `format_hybrid_context` did;
 - one model call writes the answer (the service's `answer` task, temperature 0.3 as then).
@@ -19,7 +19,7 @@ Not used by the service. `gold_eval.py --mode direct` calls `observe`.
 import time
 from pathlib import Path
 
-PROMPT_FILE = Path(__file__).resolve().parent / "datasets" / "single_answer_prompt_20260927.txt"
+PROMPT_FILE = Path(__file__).resolve().parents[1] / "app" / "services" / "single_answer_prompt.txt"
 NO_USER = "00000000-0000-0000-0000-000000000000"
 
 

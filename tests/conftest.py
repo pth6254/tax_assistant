@@ -25,6 +25,8 @@ os.environ.setdefault("TAVILY_API_KEY", "")
 # Unit tests must never send synthetic prompts to a real tracing account.
 os.environ["LANGSMITH_TRACING"] = "false"
 os.environ["LANGCHAIN_TRACING_V2"] = "false"
+# The chat tests were written for the claim workflow; the direct answer has its own tests (test_direct_answer.py).
+os.environ["CHAT_ANSWER_MODE"] = "verified"
 
 from unittest.mock import AsyncMock, MagicMock
 

@@ -178,6 +178,11 @@ CHUNK_SIZE: int         = 800
 CHUNK_OVERLAP: int      = 100
 TOP_K: int              = 5
 MEMORY_TURNS: int       = 3     # 채팅 메모리 최근 N 턴
+# How the chat writes an analysis answer. direct (default): one conclusion-first answer over the search results with the
+# 2026-09-27 prompt; the checks are shown beside it and withhold nothing. verified: the claim workflow (checks, Judge, release).
+CHAT_ANSWER_MODE: str   = os.getenv("CHAT_ANSWER_MODE", "direct").lower()
+if CHAT_ANSWER_MODE not in {"direct", "verified"}:
+    raise ValueError("CHAT_ANSWER_MODE must be direct or verified")
 GRAPH_RAG_ENABLED: bool = os.getenv("GRAPH_RAG_ENABLED", "false").lower() == "true"
 HISTORY_GRAPH_RAG_ENABLED: bool = os.getenv("HISTORY_GRAPH_RAG_ENABLED", "false").lower() == "true"
 GRAPH_TIMEOUT_SEC: float = float(os.getenv("GRAPH_TIMEOUT_SEC", "3"))

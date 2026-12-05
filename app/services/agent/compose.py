@@ -44,7 +44,7 @@ TIME_LIMIT_SEC = 180.0
 MAX_UNPRODUCTIVE = 3
 RECORD_CHARS = 6000          # of one record in the answer's context
 CONTEXT_RECORDS = 24
-PROMPT_FILE = Path(__file__).resolve().parents[3] / "evaluation" / "datasets" / "single_answer_prompt_20260927.txt"
+PROMPT_FILE = Path(__file__).resolve().parents[1] / "single_answer_prompt.txt"
 
 GATHER_PROMPT = """너는 한국 세법 질문의 근거를 모으는 조사 에이전트다. 답은 쓰지 않는다. 답은 네가 모은 자료로 다른 단계가 쓴다.
 - 질문이 지목한 조문은 read_article로 읽는다. 세법이 아닌 법령의 조문도 정식 법령명으로 읽는다.

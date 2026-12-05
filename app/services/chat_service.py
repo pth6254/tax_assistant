@@ -1,6 +1,8 @@
 """
 services/chat_service.py — 채팅 한 턴의 흐름
-과거 법령 경로 → 계산기·원문·문서 도구 → 쟁점별 근거 검색과 검증된 답변 → 대화 저장.
+과거 법령 경로 → 계산기·원문·문서 도구 → 근거 검색과 답변 → 대화 저장.
+분석 답변은 CHAT_ANSWER_MODE에 따른다: direct(기본)는 질문 검색 + 결론을 먼저 쓰는 한 번의 답변(direct_answer.py),
+verified는 쟁점별 검색과 주장 검사·Judge를 거친 공개(reliable_workflow).
 스트리밍과 비스트리밍은 같은 `_answer_turn`을 쓴다.
 """
 import asyncio
@@ -12,7 +14,9 @@ import uuid as _uuid
 from dataclasses import dataclass
 from typing import AsyncGenerator
 
+import config
 from config import MEMORY_TURNS
+from app.services import direct_answer
 from app.services.calculator.engine import CALCULATORS, CalcRun, format_calculation_answer
 from app.services.chat_history import history_entry
 from app.services.tools.planner import run_tools_for_query
@@ -107,6 +111,15 @@ async def _save_history(
                 )
 
 
+async def _analysis_context(query, laws, user_id, history, on_tool_event=None):
+    """The evidence an analysis answer is written from, in the configured answer mode."""
+    if config.CHAT_ANSWER_MODE == "verified":
+        return await prepare_context(query, laws, user_id, history, hybrid_search, on_tool_event)
+    context = await direct_answer.search_context(query, user_id, hybrid_search)
+    context.direct, context.history = True, history
+    return context
+
+
 async def _fetch_rag_and_web_context(
     query: str,
     conversation_id: _uuid.UUID,
@@ -130,7 +143,7 @@ async def _fetch_rag_and_web_context(
     if len(laws) > 1 or len(extract_law_references(query)) > 1 or (
         re.search(r"원문|내 문서|업로드|계산", query) and re.search(r"그리고|함께|비교|설명", query)
     ):
-        context = await prepare_context(query, laws, user_id, history, hybrid_search, on_tool_event)
+        context = await _analysis_context(query, laws, user_id, history, on_tool_event)
         return context, "웹 검색 생략", history, None
     event_options = {"on_event": on_tool_event} if on_tool_event else {}
     tool_run = await run_tools_for_query(query, user_id=user_id, history=history, **event_options)
@@ -144,8 +157,8 @@ async def _fetch_rag_and_web_context(
             # The first question for facts of a calculation also answers what the rules are, from evidence.
             question = tool_run.question or query
             try:
-                context = await prepare_context(question, _match_laws_by_keyword(question), user_id, history,
-                                                hybrid_search, on_tool_event)
+                context = await _analysis_context(question, _match_laws_by_keyword(question), user_id, history,
+                                                  on_tool_event)
             except Exception as exc:
                 logger.warning("Explanation for the calculator's question unavailable (%s)", type(exc).__name__)
             else:
@@ -160,7 +173,7 @@ async def _fetch_rag_and_web_context(
     if calc_run:
         return EvidenceContext("", ()), "웹 검색 생략", history, calc_run
 
-    context = await prepare_context(query, laws, user_id, history, hybrid_search, on_tool_event)
+    context = await _analysis_context(query, laws, user_id, history, on_tool_event)
     return context, "웹 검색 생략", history, None
 
 
@@ -383,6 +396,8 @@ def _terminal_tools(events: list[dict]) -> list[dict]:
 async def _answer_evidence_context(query, context, calc_run, user_id, on_progress=None):
     if calc_run and calc_run.tool == 'formula_calculation' and calc_run.verification:
         return calc_run.context, calc_run.verification
+    if getattr(context, "direct", False):
+        return await direct_answer.answer(query, context, getattr(context, "history", ()))
     if context.plan is None and any(r.origin == "user_document" for r in context.records) and re.search(r"요약|설명|비교", query):
         from app.schemas.reliability import Issue, QuestionPlan
         context = EvidenceContext(str(context), context.records, plan=QuestionPlan(issues=[
