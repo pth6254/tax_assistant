@@ -3,6 +3,16 @@
 이 문서는 **상태와 검증 수치의 원본**이다. 모든 수치는 기록된 날짜와 범위에 한정하며, 다른 문서에 복사하지 않고 링크한다.
 다음 작업은 [HANDOFF.md](HANDOFF.md), 설계 이유는 [DECISIONS.md](DECISIONS.md)에 있다.
 
+## 채팅 분석 답변을 예전 단일 답변으로 되돌림 — 2026-12-05
+
+- **변경**: `CHAT_ANSWER_MODE=direct`(기본)를 추가하고 채팅의 분석 답변을 `app/services/direct_answer.py`로 바꿨다([ADR-085](DECISIONS.md)). 질문 한 번 검색
+  (`hybrid_search([질문], ALL)`) → 2026-09-27 지시문으로 답변 한 번(대화 최근 3턴 포함, `answer` 작업, temperature 0.3) → 답에 나온 조문·수치를 검색 자료와 대조해
+  근거 패널에 표시(상태 `limited`, 근거에 없는 조문이 있으면 인용 검사 `failed`, 답은 막지 않음). 계산기·원문·문서 조회·과거 법령 경로는 그대로다.
+  `CHAT_ANSWER_MODE=verified`면 이전 쟁점별 검색·주장 검사·Judge 경로다. 테스트는 기존 채팅 테스트를 verified로 고정하고(`tests/conftest.py`) direct 테스트 5개를 더해
+  전체 1,678 passed, 2 skipped. 예전 지시문 파일은 `app/services/single_answer_prompt.txt`로 옮겼다(평가 `--mode direct`·합친 방식이 같은 파일을 쓴다).
+- **근거 수치**: 같은 개발용 19문항 비교(아래 에이전트 절의 "예전 단일 답변 방식과의 비교"). 일반 사용자 질문으로는 재지 않았다.
+- **확인하지 않은 것**: 재빌드 뒤 실제 채팅 화면에서의 답변(아래 HANDOFF), 스트리밍은 예전처럼 글자 단위가 아니라 완성된 답을 한 번에 보낸다.
+
 ## 에이전트 모드 도구 계층·루프(실험, 채팅 미연결) — 2026-12-03
 
 - **구현**: `app/services/agent/tools.py`의 도구 5개(`search_law`, `read_article`, `follow_references`, `calculate`, `search_my_documents`)와

@@ -451,6 +451,7 @@ python evaluation/compare_modes.py --a evaluation/runs/gold/<워크플로> --b e
 | `LLM_TASK_<작업명>_REASONING_EFFORT` | — | Luna 작업별 `none`/`low` | 원격 추론 수준; 모델 지원값 사용 |
 | `LLM_TASK_<작업명>_THINK_ENABLED` | — | `THINK_ENABLED` 값 | 로컬 Ollama thinking 여부 |
 | `LLM_TASK_<작업명>_BASE_URL`·`API_KEY`·`TIMEOUT_SEC`·`TEMPERATURE`·`MAX_TOKENS` | — | 공통 설정 또는 호출값 | 작업별 연결·출력 설정 |
+| `CHAT_ANSWER_MODE` | — | `direct` | 채팅 분석 답변 방식. `direct`: 질문으로 한 번 검색하고 2026-09-27 지시문으로 결론을 먼저 쓰는 답변 한 번(검사는 근거 패널에 표시만, 막지 않음). `verified`: 쟁점별 검색과 주장 검사·Judge를 통과한 주장만 공개(12-05 이전 기본값). 계산기·원문·문서 조회·과거 법령 경로는 두 방식이 같다 |
 | `AGENT_DECIDER` | — | `json` | 실험 에이전트 모드의 행동 선택 방식: `json`(구조화 출력) 또는 `native`(provider tool calling). 채팅에는 아직 연결되지 않음 |
 | `AGENT_MAX_STEPS`·`AGENT_MAX_SUBMISSIONS`·`AGENT_TIME_LIMIT_SEC`·`AGENT_MAX_COST` | — | `12`·`2`·`240`·`0`(제한 없음) | 에이전트 한 질문의 단계·제출·시간·provider 보고 비용 한도 |
 | `AGENT_OUTSIDE_LAW` | — | `true` | 에이전트의 `read_article`이 저장된 세법에 없는 법령(민법 등)의 지목된 조문을 국가법령정보 API에서 읽을지. 법령명만 밖으로 나가며 `LAW_API_KEY`가 필요하다 |
