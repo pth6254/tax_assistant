@@ -409,3 +409,36 @@ async def test_the_direct_mode_answers_with_the_old_single_prompt_and_checks_not
         raise RuntimeError("provider down")
     failed = await direct_answer.observe("질문", search=find, generate=broken)
     assert failed["answer"] == "" and failed["error"] == "RuntimeError" and failed["verification"]["status"] == "withheld"
+
+
+@pytest.mark.asyncio
+async def test_the_plain_search_path_hides_the_evaluated_reply_too(monkeypatch):
+    """The first direct-mode run agreed on 18 of 19 questions: the hidden reply was the top hit of this path."""
+    own = source(source_type="interpretation", article_no="21-0469", law_name="지방세특례제한법")
+    other = source(source_type="interpretation", article_no="21-0001", law_name="지방세특례제한법")
+    statute = source(article_no="제19조", law_name="지방세특례제한법")
+
+    async def embed(texts):
+        return [[0.0] * 3 for _ in texts]
+
+    async def everything(vector, law_filter, count, user_id):
+        return [own, statute, other]
+
+    async def no_direct_hit(query, law_filter):
+        return None
+
+    async def unchanged(results, query):
+        return results
+    monkeypatch.setattr(search, "embed_texts", embed)
+    monkeypatch.setattr(search, "_search_all", everything)
+    monkeypatch.setattr(search, "_lookup_referenced_article", no_direct_hit)
+    monkeypatch.setattr(search, "expand_graph", unchanged)
+    token = search.EXCLUDED_INTERPRETATIONS.set(frozenset({"21-0469"}))
+    try:
+        one = await search.hybrid_search(["질문"], "ALL", user_id="u", original_query="질문")
+        several = await search.hybrid_search(["질문", "다른 표현"], "ALL", user_id="u", original_query="질문")
+    finally:
+        search.EXCLUDED_INTERPRETATIONS.reset(token)
+    assert "21-0469" not in [r.article_no for r in one] and "21-0469" not in [r.article_no for r in several]
+    assert {"21-0001", "제19조"} <= {r.article_no for r in one}
+    assert "21-0469" in [r.article_no for r in await search.hybrid_search(["질문"], "ALL", user_id="u", original_query="질문")]

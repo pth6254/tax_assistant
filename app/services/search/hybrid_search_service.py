@@ -865,7 +865,9 @@ async def hybrid_search(
                 "[SEARCH] 필터=%s | 후보 %d건 → 최종 %d건 (%.2fs)",
                 law_filter, len(candidates), len(final), time.perf_counter() - t0,
             )
-        return await expand_graph(final, original_query or queries[0])
+        # Evaluation hiding applies to this path too (it was only on the issue search): the reply a gold question
+        # was taken from is the top hit for its own question.
+        return _visible(await expand_graph(final, original_query or queries[0]))
 
     fetch_k = TOP_K * 2
     q_embs = await embed_texts(queries)
@@ -882,7 +884,9 @@ async def hybrid_search(
         "[MULTI-QUERY] %d개 쿼리 → RRF %d건 → 최종 %d건 (%.2fs)",
         len(queries), len(merged), len(final), time.perf_counter() - t0,
     )
-    return await expand_graph(final, original_query or queries[0])
+    # Evaluation hiding applies to this path too (it was only on the issue search): the reply a gold question
+    # was taken from is the top hit for its own question.
+    return _visible(await expand_graph(final, original_query or queries[0]))
 
 async def search_user_documents(query: str, user_id: str, top_k: int = 3) -> list[HybridSearchResult]:
     """사용자 PDF만 조회한다. 인증 사용자 ID는 서버가 전달한다."""
