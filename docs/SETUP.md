@@ -260,6 +260,62 @@ PC에 있으므로 다른 저장소에도 복사해 두세요. 고정 주소가 
    바꾸기 전에는 화면만 열리고 로그인 화면에 "데모 서버가 꺼져 있습니다"가 표시됩니다.
 3. 백엔드 `.env`는 `COOKIE_SECURE=true`, `MAX_UPLOAD_MB=4`. 답변 스트림은 15초마다 SSE 주석을 보내 Vercel의 120초 무응답 차단을 피합니다.
 
+### 다른 AI 도구에 MCP로 붙이기
+
+`app/mcp_server.py`는 이 프로젝트의 공식 세법 근거 도구를 [MCP](https://modelcontextprotocol.io)로 내보낸다. 답은 연결한 AI 도구의 모델이 쓰고,
+이 서버는 근거만 찾아 준다(모델 호출 없음, 비용은 로컬 임베딩과 무료 공식 API뿐).
+
+| 도구 | 하는 일 | 밖으로 나가는 요청 |
+|---|---|---|
+| `search_law` | 저장된 세법 조문 검색(벡터·키워드·조문 관계) | 없음 |
+| `read_article` | 조문 원문. `as_of`면 그날 시행본(저장 세법은 보관소, 그 밖의 법령은 국가법령정보 시행일별 조회) | 저장되지 않은 법령일 때 법령명 |
+| `read_addenda` | 부칙(시행일·적용례·경과조치) | 법령명 |
+| `follow_references` | 위임·인용 조문 후보 | 없음 |
+| `search_interpretations` | 법제처 해석례·조세심판원 결정·대법원 판례 후보(`source`로 선택) | 법령 용어 키워드 |
+| `read_interpretation` | 그중 한 건의 전문(검색 결과의 `id`를 넘긴다) | 사건 id |
+
+빠진 것: 사용자가 올린 문서(사용자 인증이 필요), 계산기(사실마다 사용자 말을 인용해 증명하는데 MCP 서버는 원래 질문을 보지 못한다).
+호출마다 독립적으로 동작하므로 요청마다 세션이 없는 클라이언트에서도 쓸 수 있다. 백엔드(`ops/up.sh backend`)가 떠 있어야 한다.
+
+**명령으로 붙는 도구(stdio)** — 도구가 아래 명령을 직접 실행한다. Windows 도구는 `wsl`로, WSL·리눅스·맥에서는 `docker`로 시작한다.
+
+```text
+command: wsl
+args:    ["-e", "docker", "exec", "-i", "tax_backend", "python", "-m", "app.mcp_server"]
+```
+
+도구별 설정 예(형식은 도구 버전에 따라 바뀔 수 있으니 각 도구 문서로 확인한다). Windows가 아니면 `"command": "docker"`, `args`에서 `"-e", "docker"`를 뺀다.
+
+```jsonc
+// Claude Desktop: claude_desktop_config.json / Cursor: .cursor/mcp.json / Gemini CLI: settings.json
+{ "mcpServers": { "tax-law": { "command": "wsl",
+    "args": ["-e", "docker", "exec", "-i", "tax_backend", "python", "-m", "app.mcp_server"] } } }
+
+// VS Code: .vscode/mcp.json
+{ "servers": { "tax-law": { "type": "stdio", "command": "wsl",
+    "args": ["-e", "docker", "exec", "-i", "tax_backend", "python", "-m", "app.mcp_server"] } } }
+```
+
+```bash
+# Claude Code
+claude mcp add tax-law -- wsl -e docker exec -i tax_backend python -m app.mcp_server
+# Codex CLI (~/.codex/config.toml)
+# [mcp_servers.tax-law]
+# command = "wsl"
+# args = ["-e", "docker", "exec", "-i", "tax_backend", "python", "-m", "app.mcp_server"]
+```
+
+**URL로 붙는 도구(Streamable HTTP)** — `.env`에 `MCP_TOKEN`(24자 이상 임의 문자열)을 넣고 `./ops/up.sh mcp`로 `tax_mcp` 컨테이너를 띄운다.
+주소는 `http://127.0.0.1:8765/mcp`, 요청마다 `Authorization: Bearer <MCP_TOKEN>` 헤더가 필요하다(없으면 401). 이 PC 안에서만 열린다.
+
+```bash
+claude mcp add --transport http tax-law http://127.0.0.1:8765/mcp --header "Authorization: Bearer <MCP_TOKEN>"
+```
+
+**아직 안 되는 것**: ChatGPT·claude.ai 웹처럼 인터넷의 HTTPS 주소와 OAuth 로그인을 요구하는 원격 커넥터. 공개 주소(터널)와 OAuth 인증 서버가
+필요하다. 국가법령정보 API로 받은 원문을 다른 서비스에 다시 내보내도 되는지 이용 약관을 먼저 확인해야 한다(확인하지 않았다).
+로그에는 API 키가 남지 않는다(`app/core/log_redaction.py`가 `OC=` 값을 가린다).
+
 ### 다른 PC로 옮기기(서버용 PC: Windows·리눅스·맥)
 
 법령을 다시 수집하거나 임베딩하지 않고 DB(법령·과거 시행본·벡터·회원·대화)와 Neo4j 그래프를 그대로 옮깁니다. 두 덤프 형식은 OS·CPU 종류와 무관합니다.
@@ -452,6 +508,7 @@ python evaluation/compare_modes.py --a evaluation/runs/gold/<워크플로> --b e
 | `LLM_TASK_<작업명>_THINK_ENABLED` | — | `THINK_ENABLED` 값 | 로컬 Ollama thinking 여부 |
 | `LLM_TASK_<작업명>_BASE_URL`·`API_KEY`·`TIMEOUT_SEC`·`TEMPERATURE`·`MAX_TOKENS` | — | 공통 설정 또는 호출값 | 작업별 연결·출력 설정 |
 | `CHAT_ANSWER_MODE` | — | `direct` | 채팅 분석 답변 방식. `direct`: 질문으로 한 번 검색하고 2026-09-27 지시문으로 결론을 먼저 쓰는 답변 한 번(검사는 근거 패널에 표시만, 막지 않음). `verified`: 쟁점별 검색과 주장 검사·Judge를 통과한 주장만 공개(12-05 이전 기본값). 계산기·원문·문서 조회·과거 법령 경로는 두 방식이 같다 |
+| `MCP_TOKEN` | MCP HTTP 사용 시 | 없음 | `tax_mcp`(MCP Streamable HTTP)의 Bearer 토큰, 24자 이상. 비어 있으면 그 서비스만 시작하지 않는다 |
 | `AGENT_DECIDER` | — | `json` | 실험 에이전트 모드의 행동 선택 방식: `json`(구조화 출력) 또는 `native`(provider tool calling). 채팅에는 아직 연결되지 않음 |
 | `AGENT_MAX_STEPS`·`AGENT_MAX_SUBMISSIONS`·`AGENT_TIME_LIMIT_SEC`·`AGENT_MAX_COST` | — | `12`·`2`·`240`·`0`(제한 없음) | 에이전트 한 질문의 단계·제출·시간·provider 보고 비용 한도 |
 | `AGENT_OUTSIDE_LAW` | — | `true` | 에이전트의 `read_article`이 저장된 세법에 없는 법령(민법 등)의 지목된 조문을 국가법령정보 API에서 읽을지. 법령명만 밖으로 나가며 `LAW_API_KEY`가 필요하다 |

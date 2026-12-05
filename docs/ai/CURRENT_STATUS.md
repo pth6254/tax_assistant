@@ -3,6 +3,21 @@
 이 문서는 **상태와 검증 수치의 원본**이다. 모든 수치는 기록된 날짜와 범위에 한정하며, 다른 문서에 복사하지 않고 링크한다.
 다음 작업은 [HANDOFF.md](HANDOFF.md), 설계 이유는 [DECISIONS.md](DECISIONS.md)에 있다.
 
+## MCP 서버(공식 세법 근거 도구) — 2026-12-05
+
+- **구현**: `app/mcp_server.py`([ADR-086](DECISIONS.md)), MCP Python SDK `mcp==2.3.0`(`idna` 3.11→3.21). 도구 6개(`search_law`, `read_article`, `read_addenda`,
+  `follow_references`, `search_interpretations`, `read_interpretation`), 모두 읽기 전용 표시. stdio(`python -m app.mcp_server`)와 Streamable HTTP(`--http`,
+  `MCP_TOKEN` Bearer, Compose 선택 서비스 `mcp`/`tax_mcp`, 127.0.0.1:8765). 로그 키 가림 `app/core/log_redaction.py`(웹 서비스에도 적용).
+- **검증(2026-12-05 · 이 PC · 모델 호출 없음)**: 테스트 7개 추가(SDK 메모리 내 클라이언트로 목록·호출·오류·장부 없는 후속 호출, 토큰 검사, 로그 가림), 전체 1,685 passed,
+  2 skipped. 재빌드한 컨테이너에서 실제 MCP 클라이언트(stdio, `docker exec -i`)로 도구 전부 호출: 「소득세법」 제89조 제1항 제1호 0.43초, 「국세기본법」
+  제81조의10 2009-11-27 시행본, 「질서위반행위규제법」 제23조 2015-01-01 시행본 4.3초, 부칙 제28293호 2.6초, 위임 조문 후보 4건, 조세심판원 검색 → 조심
+  2022인8287 읽기 0.75초, 형식 오류는 MCP 도구 오류로 반환. 첫 `search_law`는 17.6초(키워드 색인을 백그라운드로 준비하는 동안). Windows에서 `wsl -e docker exec -i …`로
+  띄운 서버가 MCP 초기화·도구 목록에 응답. HTTP: 토큰 없이 401, 토큰으로 도구 목록과 「근로기준법」 제30조 제1항 읽기 성공, 서버 로그에 키 없음.
+- **발견·수정**: 첫 stdio 실행에서 httpx가 요청 주소를 로그에 남겨 국가법령정보 API 키가 표준 오류에 찍혔다(클라이언트가 자기 로그로 저장할 수 있음). 저장소·
+  저장된 실행 결과에는 없었다. 모든 로그 처리기에 키 가림 필터를 붙이고 MCP 서버는 httpx 요청 로그를 끄도록 고쳤다.
+- **확인하지 않은 것**: Claude Desktop·Cursor·VS Code·Gemini CLI·Codex 등 실제 앱에서의 연결(설정 예만 SETUP에 둠), 원격 커넥터(ChatGPT·claude.ai 웹),
+  국가법령정보 이용 약관의 재제공 조건, 연결한 모델이 이 도구로 얼마나 맞히는지.
+
 ## 채팅 분석 답변을 예전 단일 답변으로 되돌림 — 2026-12-05
 
 - **변경**: `CHAT_ANSWER_MODE=direct`(기본)를 추가하고 채팅의 분석 답변을 `app/services/direct_answer.py`로 바꿨다([ADR-085](DECISIONS.md)). 질문 한 번 검색
