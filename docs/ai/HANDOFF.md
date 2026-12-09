@@ -18,7 +18,7 @@
 |---|---|---|
 | A0 | (완료 12-03) tool calling 확인: `openai/gpt-6-luna`가 provider 고유 tool calling 5개 시나리오 모두 통과(실비용 $0.00037, `evaluation/runs/tool-calling-probe/paid`). 남은 것: A3에서 `AGENT_DECIDER=native`도 쓸지 결정해 ADR-084에 기록 | 없음 |
 | A1 | (구현됨) 평가 실행기 `--mode agent --repeat k`, 주입 회귀 `agent_injection.py`, 비교 `compare_modes.py`. PC에서 `python evaluation/agent_injection.py --output evaluation/runs/agent-injection/free`(무료) 확인. 워크플로 기준선은 `answer_usage`(비용)가 기록되는 지금 코드로 다시 돌려야 비용 비교가 된다 | 없음(실행은 유료) |
-| A2 | (완료 12-03) 실서비스 도구 확인 9항목 모두 정상(`evaluation/runs/agent-tool-check/after-fix`). 위임 조회가 해석례를 위임 조문으로 내놓고 정답셋 숨김을 우회하던 결함을 고쳤다(`0aca09c`). 검색 결과에 종류(법률·시행령·시행규칙·해석례) 표시를 더했다(`94efb75`) | 없음 |
+| A2 | (완료 12-03) 실서비스 도구 확인 9항목 모두 정상(`evaluation/runs/agent-tool-check/sources`에 이후 항목까지 포함). 위임 조회가 해석례를 위임 조문으로 내놓고 정답셋 숨김을 우회하던 결함을 고쳤다(`0aca09c`). 검색 결과에 종류(법률·시행령·시행규칙·해석례) 표시를 더했다(`94efb75`) | 없음 |
 | A3 | 12-05 같은 개발용 19문항 비교(CURRENT_STATUS) 결과에 따라 **채팅 기본 답변을 예전 단일 답변으로 되돌렸다**(`CHAT_ANSWER_MODE=direct`, ADR-085, 실서비스 질문 2개 확인). 되돌리려면 `CHAT_ANSWER_MODE=verified`. 다음: ① 웹 화면에서 분석 질문 몇 개 확인 ② 일반 사용자 질문 평가셋으로 direct와 verified 비교(자동 카드 `auto build --resume` 후 `auto run --answer-mode direct|chat`) ③ 결과에 따라 질문 유형별로 나눌지. 에이전트·합친 방식·잠정 결론은 채팅에 연결하지 않는다 | 있음(②는 승인 필요) |
 | A5 | (완료) 공식 API 근거 도구: DB 밖 조문·그 과거 시행본, 부칙(`read_addenda`), 법제처 해석례·조세심판원 결정·대법원 판례. 실제 API 33항목 확인(`evaluation/runs/agent-tool-check/sources`). 해석 자료 도구의 효과는 정답셋으로 잴 수 없다(평가에서 끔): 따로 고른 질문이 필요 | 없음 |
 | A6 | (완료 12-03 `fc97a7d`) 제출 처리 수정 5건과 보류 이유 기록. 남은 제안(승인 전): 조문이 저장되지 않은 세법 11개 수집(CURRENT_STATUS; 지금은 `read_article`이 공식 API에서 현행본만 읽고 검색은 안 됨) | 없음 |
@@ -47,7 +47,7 @@
 
 - DB 백업: `backups/tax_db-20261118-2200.dump`(최신)·`tax_db-20261108-0930.dump`(복원 명령은 `ops/backup-db.sh` 머리말). 11-07 이전 기록의 `rollback` 명령·폴더·백업은 지워져 쓸 수 없다.
 - `evaluation/runs/`: `law-history`·`law-history-index`(Docker가 씀), `chat-flexibility-*`(`final`이 합친 결과, 11-14 지금 평가셋으로 다시 채점),
-  `embedding-probe`(조문 검색 기준값), `law-audit`, 에이전트 무료 확인 `agent-tool-check/{first,after-fix,outside-law,interpretations,sources}`·`agent-injection/{free,free-7tools,free-8tools}`·`tool-calling-probe/free`, 유료 `tool-calling-probe/{paid,paid-404}`·`gold-agent/{smoke,smoke-2,smoke-3,dev10,dev5-fixed,dev5-summary-note,dev19x2,dev19-provisional}`·`gold-workflow/dev5`·`gold-direct/{dev19,dev19-leaked}`·`gold-composed/{dev19,dev19-sonnet-partial}`·`cards-20261205-partial`. 10-04 자동 평가 결과(`auto-evaluation-20261004`)는 11-08에 지웠다.
+  `embedding-probe`(조문 검색 기준값), `law-audit`, 에이전트 무료 확인 `agent-tool-check/sources`(33항목 전체)·`agent-injection/free-provisional`·`tool-calling-probe/free`, 유료 `tool-calling-probe/paid`·`gold-agent/{smoke,smoke-2,smoke-3,dev10,dev5-fixed,dev5-summary-note,dev19x2,dev19-provisional}`·`gold-workflow/dev5`·`gold-direct/dev19`·`gold-composed/{dev19,dev19-sonnet-partial}`. 무효·실패·대체된 실행과 중단된 카드 생성 결과는 12-09에 지웠다. 10-04 자동 평가 결과(`auto-evaluation-20261004`)는 11-08에 지웠다.
 
 ## 2026-12-03 DB 밖 법령 조문 읽기·법제처 해석례 실시간 검색
 

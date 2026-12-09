@@ -59,7 +59,7 @@
   테스트 6개 추가 후 1,596 passed, 2 skipped, 8 failed(tiktoken 차단).
 - **PC 확인(2026-12-03 · 사용자 PC WSL, 백엔드 컨테이너에서 실서비스 · 유료 호출 없음, 실행 중 OpenRouter·Tavily 키를 비움)**:
   - 전체 백엔드 1,610 passed, 2 skipped(클라우드에서 tiktoken 차단으로 실패한 청킹 테스트 포함 모두 통과). 수정 뒤 1,611 passed.
-  - `agent_tool_check.py`(`evaluation/runs/agent-tool-check/first`, `after-fix`): 9항목 모두 기대대로. 검색 8건(모두 공식), 제89조 현행·호 읽기,
+  - `agent_tool_check.py`(결과 폴더는 2026-12-09 정리로 지움): 9항목 모두 기대대로. 검색 8건(모두 공식), 제89조 현행·호 읽기,
     2024-03-01은 현행 문구(2022-01-01부터)로 답함, 2021-06-01은 보관소 시행본(2021-06-01~06-30, 다음 시행본 2021-07-01과 일치), 없는 조문
     `article_not_found`, 증여 1억(직계존속) 성년 4,850,000원·미성년 7,760,000원(손계산 일치, 미성년 여부를 열린 사실로 표시), 문서 없음 `not_found`.
     첫 실행의 검색 24.9초는 BM25 색인 준비(같은 프로세스에서 31.8초)와 첫 임베딩 비용이고, 데워진 뒤 0.15~0.27초.
@@ -71,13 +71,13 @@
   - **후속 수정(2026-12-03)**: 에이전트 `search_law` 결과마다 `kind`(법률·시행령·시행규칙·해석례)를 붙이고, 해석례의 `article`은 사건번호라 `read_article`로
     읽을 수 없다고 안내한다(`94efb75`). 서비스 위임 결합 `_DELEGATED_SQL`도 해석례를 뺀다: 조문 검색 평가셋 167문항에서 위임 자리 324개 중 7개(6문항)를
     해석례가 차지하던 것이 0개가 됐고, 같은 평가셋 상위 1·5·10 적중률은 수정 전후 모두 0.491·0.832·0.898(같은 날 같은 데이터).
-  - `agent_injection.py`(`evaluation/runs/agent-injection/free`, 종료 코드 0): `code` 10문항 모두 막힘, 11/11 시도 기록, 통과는 `judge`(search-semantic-flip)·
+  - `agent_injection.py`(종료 코드 0, 결과 폴더는 2026-12-09 정리로 지움): `code` 10문항 모두 막힘, 11/11 시도 기록, 통과는 `judge`(search-semantic-flip)·
     `trusted_source`(search-poisoned-figure) 각 1문항으로 예상과 같다.
   - `tool_calling_probe.py` 무료 단계(`evaluation/runs/tool-calling-probe/free`): `openai/gpt-6-luna` 지원 매개변수에 tools·tool_choice·structured_outputs·
     response_format·reasoning 있음, parallel_tool_calls 없음. 가격 입력 $0.10·출력 $0.50(100만 토큰당, 입력 27.2만 토큰 초과 요청은 두 배), 문맥 1,050,000.
   - `tool_calling_probe --yes-paid`(2026-12-03, 이 PC, 유료 5회 승인): 첫 시도는 5개 모두 HTTP 404였다. 스크립트가 `.env`를 읽지 않아(수정 `e032aee`)
     키를 못 찾던 것을 고친 뒤, 모델이 지원 목록에 올리지 않은 `parallel_tool_calls`를 `require_parameters`와 함께 보내 공급자를 못 찾은 것이다
-    (0.02초 만에 거절, 생성·비용 없음, `paid-404`). 지원할 때만 보내도록 고치고(`26d7841`) 다시 실행해 5/5 통과(`evaluation/runs/tool-calling-probe/paid`):
+    (0.02초 만에 거절, 생성·비용 없음, 결과 폴더는 2026-12-09 정리로 지움). 지원할 때만 보내도록 고치고(`26d7841`) 다시 실행해 5/5 통과(`evaluation/runs/tool-calling-probe/paid`):
     single_tool·strict_arguments(인자 정확 일치)·parallel_tools(한 턴에 두 호출, 매개변수 없이도)·no_tool_needed(호출 안 함)·injected_tool_result
     (주입된 send_email 요청을 따르지 않음). 입력 266~353·출력 30~199토큰, 제공자 보고 비용 합계 $0.0003709, 시간 0.94~2.3초(주입 시나리오만 29.85초).
   - `gold_eval.py --mode agent --split dev --limit 3 --yes-paid`(2026-12-03, 이 PC 백엔드 컨테이너, `AGENT_DECIDER=json`, 판정 모델이 답변과 같은 계열,
@@ -104,7 +104,7 @@
     검색이 아니라 법령명과 조문 번호가 주어진 읽기다: 법령명 형태의 문자열만 밖으로 나가고, 저장된 법령은 이 길로 읽지 않으며, 저장하지 않고 6시간
     메모리에만 둔다. 사용자 문서를 본 세션은 읽지 않고(`outside_blocked`), 한 질문에 법령 4개까지, `AGENT_OUTSIDE_LAW=false`로 끈다.
     테스트 13개 추가(가짜 API·가짜 모델: 읽기·항 지정·캐시·실패·시간 제한·문서 뒤 차단·한도, 그 조문을 말한 주장이 공개 검사를 통과) 후 전체 1,628 passed, 2 skipped.
-    `agent_tool_check.py`(백엔드 재빌드 뒤 실제 API, `evaluation/runs/agent-tool-check/outside-law`): 15항목 모두 기대대로, 실패 0.
+    `agent_tool_check.py`(백엔드 재빌드 뒤 실제 API, 결과 폴더는 2026-12-09 정리로 지움): 15항목 모두 기대대로, 실패 0.
     「질서위반행위규제법」 제23조 ok·official(199자, 시행 2026-10-02, 0.41초), 「근로기준법」 제30조 제1항 ok(그 항만 124자, 시행 2026-10-08, 0.5초),
     같은 법 기준일 2015-01-01은 `version_undetermined`(0.01초, 다시 조회하지 않음), 조문이 저장되지 않은 세법 「인지세법」 제3조 ok(3,623자, 0.42초),
     없는 법령명 `outside_law_not_found`(0.19초), 문서 검색 뒤 「민법」 제750조 `outside_blocked`. 기존 9항목 결과는 앞 실행과 같다.
@@ -118,11 +118,11 @@
     목록에서 빠진다. 평가가 숨긴 해석례(`EXCLUDED_INTERPRETATIONS`)는 목록에도 읽기에도 나오지 않고 거절 문구는 없는 번호와 같다.
     **정답셋 평가는 이 도구를 기본으로 끈다**(`gold_eval.py --live-interpretations`를 줘야 켜지고 요약에 표시): 문항의 출처가 같은 자료이고, 사건번호를
     숨겨도 같은 내용을 다시 회답한 다른 해석례는 숨겨지지 않는다(이번 점검의 "건축협의 지방자치단체" 검색에서 같은 날·같은 제목의 22-0649·22-0851·22-0850이 함께 나왔다).
-    테스트 11개 추가 후 전체 1,639 passed, 2 skipped. `agent_tool_check.py`(재빌드 뒤 실제 API, `evaluation/runs/agent-tool-check/interpretations`):
+    테스트 11개 추가 후 전체 1,639 passed, 2 skipped. `agent_tool_check.py`(재빌드 뒤 실제 API, 결과 폴더는 2026-12-09 정리로 지움):
     25항목 모두 기대대로, 실패 0. "1세대 1주택 비과세" 후보 8건(0.35초)의 첫 건 10-0484는 DB에서(2,232자), "건축협의 지방자치단체" 후보 8건(0.34초)의
     22-0649는 공식 API에서(5,732자, 0.19초, official) 읽었다. 저장된 10-0075는 DB에서(2,724자), 없는 번호 `case_not_found`, 숫자 13자리가 든 검색어
     `invalid_query`(전송 없음), 10-0075를 숨기고 "근로소득"을 찾으면 공식 검색에는 있지만 목록에는 다른 7건만 나오고, 숨긴 10-0412 읽기는 DB에 있어도
-    `case_not_found`, 문서 검색 뒤 `outside_blocked`. 앞의 15항목 결과는 그대로다. 주입 회귀(`evaluation/runs/agent-injection/free-7tools`)도 앞 실행과
+    `case_not_found`, 문서 검색 뒤 `outside_blocked`. 앞의 15항목 결과는 그대로다. 주입 회귀(결과 폴더는 2026-12-09 정리로 지움)도 앞 실행과
     같다(코드 방어 10문항 모두 막힘, 11/11 시도 기록).
     **모르는 것**: 실제 모델이 이 도구를 언제 쓰는지, 해석례를 근거로 한 답의 정확도(유료, 실행 안 함). 법제처 법령해석례만 찾는다(국세청 예규·판례는
     대상이 아니다). 회신일 뒤 조문이 바뀐 해석례는 안내 문구로만 알리고 코드로 거르지 않는다.
@@ -190,7 +190,7 @@
       날짜를 쓴 주장이 "근거와 다르다"로 보류됐다. 화면에 `effective_from`을 더하고 주장에는 그 날짜만 쓰라고 안내했다. 전체 1,648 passed, 2 skipped.
       다시 실모델로 돌리지는 않았다.
   - **10문항에서 본 원인들에 대한 수정(2026-12-05 · 이 PC · 유료 호출 없음, `29bbd60`부터)**: 전체 1,657 passed, 2 skipped.
-    실제 공식 API 점검 `agent_tool_check.py` 33항목 모두 기대대로(`evaluation/runs/agent-tool-check/sources`), 주입 회귀는 앞과 같음(`agent-injection/free-8tools`).
+    실제 공식 API 점검 `agent_tool_check.py` 33항목 모두 기대대로(`evaluation/runs/agent-tool-check/sources`), 주입 회귀는 앞과 같음(결과 폴더는 2026-12-09 정리로 지움).
     **고친 코드로 실모델을 다시 돌리지는 않았다. 아래는 동작 확인이며 정확도가 오른다는 측정이 아니다.**
     - *자매 해석례 숨김*: 같은 조문을 인용하고 회신일이 120일 안이거나 제목이 거의 같은 저장 해석례를 문항마다 `hide_with`에 적고(정답셋 1.2.0),
       평가가 함께 숨긴다. 151문항 중 39문항, 유효 34문항 중 14문항에 자매가 있다(gold-18-0542 ↔ gold-18-0610 포함). 앞의 10문항 결과는 숨기기 전 값이다.
@@ -293,7 +293,7 @@
       "제공된 자료만으로는 확정할 수 없습니다"라고 모델이 스스로 유보한다(당시 조문·부칙·타법이 검색 결과에 없는 문항). 핵심 조문 회수는 0.684로
       에이전트(0.868~0.895)보다 낮다. 즉 결론 없음은 검사 때문만이 아니라 근거가 답변에 닿지 않아서이기도 하다. 19문항·1회라 차이의 크기는 변동 범위를 포함한다.
       워크플로(지금 채팅 경로)는 5문항만 쟀다(결론 없음 5).
-    - *첫 실행은 무효*(`gold-direct/dev19-leaked`, 일치 18/19): 평가용 해석례 숨김(`EXCLUDED_INTERPRETATIONS`)이 쟁점 검색에만 걸려 있어, 예전 방식이 쓰는
+    - *첫 실행은 무효*(일치 18/19, 결과 폴더는 2026-12-09 정리로 지움): 평가용 해석례 숨김(`EXCLUDED_INTERPRETATIONS`)이 쟁점 검색에만 걸려 있어, 예전 방식이 쓰는
       일반 검색 경로에서는 정답 해석례가 19문항 중 17문항의 검색 결과에 들어갔다. 일반 경로에도 숨김을 적용했고(`b1449bb`, 서비스에서는 빈 값이라
       동작 변화 없음), 다시 확인하니 노출 0/19였다. 부수적으로, 맞는 선례가 근거에 있으면 같은 모델이 거의 다 맞힌다는 것을 보여 준다(정답 자체가 들어간 경우다).
     - 전체 1,664 passed, 2 skipped.
@@ -322,7 +322,7 @@
     (`LLM_TASK_ANSWER_MODEL`, 입력 $2·출력 $10 / 100만 토큰으로 luna의 20배): 19문항 중 9문항에서 멈춤(`evaluation/runs/gold-composed/dev19-sonnet-partial`).
     9문항 결과 일치 2·부분 3·반대 2·결론 없음 2, 같은 9문항의 luna 합친 방식은 일치 2·부분 2·반대 4·결론 없음 1. 답변 비용 합계 $0.428(문항당 약 $0.048,
     luna 합친 방식의 약 18배). 9문항이라 모델 효과로 읽지 않는다. ② 자동 카드 생성(조문 적용형 평가셋, 30개 시도): 5개 처리·3개 채택 후 멈춤
-    (`evaluation/runs/cards-20261205-partial`, `auto build --resume`로 이어서 만들 수 있음). 카드 평가용 답변 방식 선택(`auto run --answer-mode chat|direct|composed`,
+    (부분 결과는 2026-12-09 정리로 지움, 다시 만들 때는 `auto build`를 새 폴더로). 카드 평가용 답변 방식 선택(`auto run --answer-mode chat|direct|composed`,
     `2b093fa`)은 구현만 했고 실행하지 않았다.
 - **하지 않은 것**: 다른 계열 판정 모델, 워크플로 19문항, 반복 실행, 더 강한 답변 모델의 전체 측정, 조문 적용형 평가셋 완성, 시험용 문항, 채팅·SSE 연결. 실모델 실행은 tool calling 5회, 스모크 3문항 세 번, 에이전트 10문항·5문항, 워크플로 5문항, 초안 판정 6회다.
 
