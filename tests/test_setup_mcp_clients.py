@@ -132,3 +132,68 @@ def test_from_wsl_both_windows_apps_and_wsl_tools_are_set_up(tmp_path, monkeypat
     assert setup.main(["--here", "--remove", "--apply"]) == 0
     assert "tax-law" in (win / ".codex" / "config.toml").read_text()
     assert "tax-law" not in (linux / ".codex" / "config.toml").read_text()
+
+
+GOOSE = """# my goose
+GOOSE_PROVIDER: openai
+extensions:
+  developer:
+    enabled: true
+    type: builtin
+  tax-law:
+    type: stdio
+    cmd: old
+GOOSE_MODEL: gpt
+"""
+
+
+def test_goose_yaml_replaces_only_our_extension_and_keeps_comments():
+    block = setup.yaml_block("goose", CMD, ARGS)
+    new = setup.update_yaml(GOOSE, "goose", block)
+    assert new.startswith("# my goose\nGOOSE_PROVIDER: openai\nextensions:\n")
+    assert "  developer:\n    enabled: true\n    type: builtin\n" in new and new.endswith("GOOSE_MODEL: gpt\n")
+    assert "cmd: old" not in new and new.count("  tax-law:") == 1 and '    cmd: "wsl"' in new
+    assert setup.update_yaml(new, "goose", block) == new
+    removed = setup.update_yaml(new, "goose", None)
+    assert "tax-law" not in removed and "  developer:" in removed and removed.endswith("GOOSE_MODEL: gpt\n")
+    only_ours = setup.update_yaml("extensions:\n" + "\n".join(block) + "\n", "goose", None)
+    assert only_ours == "extensions: {}\n"
+    assert setup.update_yaml("GOOSE_MODEL: x\n", "goose", block).startswith("GOOSE_MODEL: x\nextensions:\n  tax-law:")
+    assert setup.update_yaml("extensions: {}\n", "goose", block).startswith("extensions:\n  tax-law:")
+
+
+def test_continue_yaml_list_entry_and_unusual_layouts_are_left_alone():
+    text = "name: Local\nversion: 1.0.0\nschema: v1\nmodels:\n  - name: m\nmcpServers:\n  - name: other\n    command: x\n"
+    new = setup.update_yaml(text, "continue", setup.yaml_block("continue", CMD, ARGS))
+    assert "  - name: tax-law\n    type: stdio\n" in new and "  - name: other\n    command: x\n" in new
+    assert new.startswith("name: Local\nversion: 1.0.0\nschema: v1\nmodels:\n  - name: m\n")
+    assert setup.update_yaml(new, "continue", None) == text
+    with pytest.raises(ValueError):
+        setup.update_yaml("mcpServers:\n- name: other\n  command: x\n", "continue", setup.yaml_block("continue", CMD, ARGS))
+
+
+def test_copilot_cli_zed_and_junie_formats(tmp_path):
+    assert setup.entry("copilot", CMD, ARGS) == {"type": "local", "command": "wsl", "args": ARGS, "env": {}, "tools": ["*"]}
+    zed = json.loads(setup.update_json('{"theme": "One Dark"}', "zed", setup.entry("zed", CMD, ARGS)))
+    assert zed == {"theme": "One Dark", "context_servers": {"tax-law": {"command": "wsl", "args": ARGS, "env": {}}}}
+    for folder in [".copilot", ".junie", ".continue", "AppData/Zed", "AppData/Block/goose/config"]:
+        (tmp_path / folder).mkdir(parents=True)
+    (tmp_path / "AppData" / "Zed" / "settings.json").write_text('// Zed settings\n{"theme": "x"}', encoding="utf-8")
+    found = {c["name"]: c for c in setup.clients(tmp_path, "Windows", tmp_path / "AppData")}
+    statuses = {name: setup.plan(c, CMD, ARGS, remove=False)[0] for name, c in found.items()}
+    assert statuses["GitHub Copilot CLI"] == "create" and statuses["Junie (JetBrains)"] == "create"
+    assert statuses["Goose"] == "create"
+    assert found["Goose"]["path"] == tmp_path / "AppData" / "Block" / "goose" / "config" / "config.yaml"
+    assert statuses["Zed"].startswith("skipped") and "Add Local Server" in statuses["Zed"]     # comments: not rewritten
+    assert statuses["Continue"].startswith("skipped") and "config.yaml" in statuses["Continue"]  # never invented
+
+
+def test_ui_only_apps_get_values_to_paste(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(setup, "in_wsl", lambda: False)
+    monkeypatch.setattr(setup.Path, "home", classmethod(lambda cls: tmp_path))
+    monkeypatch.setattr(setup.platform, "system", lambda: "Linux")
+    setup.main([])
+    out = capsys.readouterr().out
+    assert "JetBrains AI Assistant" in out and "Cherry Studio" in out and "Unsloth Studio" in out
+    pasted = out.split("붙여 넣을 값:\n    ")[1].splitlines()[0]
+    assert json.loads(pasted) == {"mcpServers": {"tax-law": {"command": "bash", "args": [ARGS[-1]]}}}

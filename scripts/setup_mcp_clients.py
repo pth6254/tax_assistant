@@ -13,8 +13,11 @@ with a message rather than rewritten. Claude Code and Hermes Agent keep their ow
 `mcp add` commands, so those commands are printed instead.
 
 Formats follow each tool's documentation (checked 2026-12-19): JSON "mcpServers" (Claude Desktop, Cursor, Windsurf,
-Gemini CLI, Qwen Code, LM Studio, Kiro, Cline, Roo Code), VS Code "servers", OpenCode "mcp.servers" with a local
-command array, Codex [mcp_servers.<name>] in config.toml.
+Gemini CLI, Qwen Code, LM Studio, Kiro CLI and the Amazon Q CLI it replaced, Junie, Cline, Roo Code), GitHub Copilot CLI
+"mcpServers" with type local and tools, VS Code "servers", Zed "context_servers" (only when the file has no comments),
+OpenCode "mcp.servers" with a local command array, Codex [mcp_servers.<name>] in config.toml, and YAML for Goose
+("extensions") and Continue ("mcpServers" list), where only our block is edited and comments elsewhere stay.
+JetBrains AI Assistant, Cherry Studio and Unsloth Studio are set up in their own screens: the values to paste are printed.
 """
 import argparse
 import json
@@ -76,8 +79,25 @@ def clients(home: Path, system: str, appdata: Path | None = None) -> list[dict]:
             {"name": "Roo Code (VS Code)", "marker": extensions / "rooveterinaryinc.roo-cline",
              "path": extensions / "rooveterinaryinc.roo-cline" / "settings" / "mcp_settings.json", "kind": "mcpServers"},
         ]
+    config_home = app_support if system == "Windows" else home / ".config"
+    if config_home is not None:
+        goose = (config_home / "Block" / "goose" / "config") if system == "Windows" else (config_home / "goose")
+        found += [
+            {"name": "Zed", "marker": config_home / ("Zed" if system == "Windows" else "zed"),
+             "path": config_home / ("Zed" if system == "Windows" else "zed") / "settings.json", "kind": "zed",
+             "hint": "Zed 설정 → AI → MCP Servers → Add Local Server에 아래 명령을 넣는다"},
+            {"name": "Goose", "marker": goose, "path": goose / "config.yaml", "kind": "goose"},
+        ]
     opencode = home / ".config" / "opencode"
     found += [
+        {"name": "GitHub Copilot CLI", "marker": home / ".copilot", "path": home / ".copilot" / "mcp-config.json",
+         "kind": "copilot"},
+        {"name": "Amazon Q CLI (Kiro 이전)", "marker": home / ".aws" / "amazonq",
+         "path": home / ".aws" / "amazonq" / "mcp.json", "kind": "mcpServers"},
+        {"name": "Junie (JetBrains)", "marker": home / ".junie", "path": home / ".junie" / "mcp" / "mcp.json",
+         "kind": "mcpServers"},
+        {"name": "Continue", "marker": home / ".continue", "path": home / ".continue" / "config.yaml", "kind": "continue",
+         "hint": "Continue를 한 번 열어 config.yaml이 생긴 뒤 다시 실행한다", "existing_only": True},
         {"name": "OpenCode", "marker": opencode, "kind": "opencode",
          "path": opencode / "opencode.jsonc" if (opencode / "opencode.jsonc").exists() else opencode / "opencode.json"},
         {"name": "Qwen Code", "marker": home / ".qwen", "path": home / ".qwen" / "settings.json", "kind": "mcpServers"},
@@ -95,7 +115,9 @@ def clients(home: Path, system: str, appdata: Path | None = None) -> list[dict]:
 
 
 # Where each JSON format keeps its servers.
-SERVER_KEYS = {"mcpServers": ("mcpServers",), "servers": ("servers",), "opencode": ("mcp", "servers")}
+SERVER_KEYS = {"mcpServers": ("mcpServers",), "servers": ("servers",), "opencode": ("mcp", "servers"),
+               "copilot": ("mcpServers",), "zed": ("context_servers",)}
+DESCRIPTION = "한국 세법 공식 근거(법령 원문·과거 시행본·부칙·해석례·심판례·판례)"
 
 
 def entry(kind: str, command: str, args: list[str]) -> dict:
@@ -103,6 +125,10 @@ def entry(kind: str, command: str, args: list[str]) -> dict:
         return {"type": "stdio", "command": command, "args": args}
     if kind == "opencode":
         return {"type": "local", "command": [command, *args]}
+    if kind == "copilot":
+        return {"type": "local", "command": command, "args": args, "env": {}, "tools": ["*"]}
+    if kind == "zed":
+        return {"command": command, "args": args, "env": {}}
     return {"command": command, "args": args}
 
 
@@ -149,19 +175,76 @@ def update_toml(text: str, command: str | None, args: list[str] | None) -> str:
     return out + ("\n" if out and not out.endswith("\n") else "")
 
 
+def yaml_block(kind: str, command: str, args: list[str]) -> list[str]:
+    """Our entry as YAML lines indented under its top-level key (JSON strings and lists are valid YAML)."""
+    q = lambda value: json.dumps(value, ensure_ascii=False)
+    if kind == "goose":
+        return [f"  {NAME}:", "    type: stdio", f"    name: {NAME}", f"    description: {q(DESCRIPTION)}",
+                "    enabled: true", f"    cmd: {q(command)}", f"    args: {q(args)}", "    envs: {}",
+                "    env_keys: []", "    timeout: 300"]
+    return [f"  - name: {NAME}", "    type: stdio", f"    command: {q(command)}", f"    args: {q(args)}"]
+
+
+YAML_KEYS = {"goose": ("extensions", "{}"), "continue": ("mcpServers", "[]")}
+
+
+def update_yaml(text: str, kind: str, block: list[str] | None) -> str:
+    """Replace or drop our entry under one top-level key, touching no other line. Entries must sit two spaces in
+    (how Goose writes its file and Continue documents its own); anything else is left for the user."""
+    key, empty = YAML_KEYS[kind]
+    lines = text.splitlines()
+    header = next((i for i, line in enumerate(lines) if re.match(rf"^{key}:\s*(\{{\}}|\[\])?\s*(#.*)?$", line)), None)
+    if header is None:
+        if block is None:
+            return text
+        body = "\n".join(lines).rstrip("\n")
+        return (body + "\n" if body else "") + f"{key}:\n" + "\n".join(block) + "\n"
+    end = header + 1
+    while end < len(lines) and (not lines[end].strip() or lines[end].startswith((" ", "#"))):
+        end += 1
+    if end < len(lines) and lines[end].startswith("-"):
+        raise ValueError(f"entries under {key}: start at the margin")
+    section = lines[header + 1:end]
+    items = [line for line in section if line.strip() and not line.lstrip().startswith("#")]
+    if any(len(line) - len(line.lstrip()) < 2 for line in items) or (
+            items and len(items[0]) - len(items[0].lstrip()) != 2):
+        raise ValueError(f"entries under {key}: are not indented by two spaces")
+    ours = {f"  {NAME}:", f'  "{NAME}":', f"  - name: {NAME}", f'  - name: "{NAME}"'}
+    kept, skipping = [], False
+    for line in section:
+        if line.rstrip() in ours:
+            skipping = True
+            continue
+        if skipping and line.strip() and not line.lstrip().startswith("#") and len(line) - len(line.lstrip()) <= 2:
+            skipping = False
+        if not skipping:
+            kept.append(line)
+    if block is not None:
+        kept = block + kept
+    rest = [line for line in kept if line.strip() and not line.lstrip().startswith("#")]
+    head = f"{key}:" if rest else f"{key}: {empty}"
+    out = lines[:header] + [head] + kept + lines[end:]
+    return "\n".join(out) + "\n"
+
+
 def plan(client: dict, command: str, args: list[str], remove: bool) -> tuple[str, str | None]:
     """(status, new file text or None when nothing is written)."""
     if not client["marker"].is_dir():
         return "not installed", None
     path = client["path"]
+    if client.get("existing_only") and not path.exists():
+        return f"skipped: {client['hint']}", None
     old = path.read_text(encoding="utf-8") if path.exists() else ""
     try:
         if client["kind"] == "toml":
             new = update_toml(old, None, None) if remove else update_toml(old, command, args)
+        elif client["kind"] in YAML_KEYS:
+            new = update_yaml(old, client["kind"], None if remove else yaml_block(client["kind"], command, args))
         else:
             new = update_json(old, client["kind"], None if remove else entry(client["kind"], command, args))
     except (ValueError, json.JSONDecodeError) as exc:
-        return f"skipped: {path} is not plain JSON ({exc}); add it by hand (docs/SETUP.md)", None
+        hint = client.get("hint", "docs/SETUP.md를 보고 직접 넣는다")
+        return f"skipped: {path.name}을 안전하게 고칠 수 없음({exc}) → {hint}", None
     if new == old or (remove and not old):
         return "already up to date", None
     return ("remove" if remove else "update" if old else "create"), new
@@ -200,6 +283,11 @@ def setup_side(label: str, home: Path, system: str, appdata: Path | None, window
             backup.write_bytes(path.read_bytes())
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(new, encoding="utf-8")
+    if not options.remove:
+        paste = json.dumps({"mcpServers": {NAME: {"command": command, "args": args}}}, ensure_ascii=False)
+        print(f"- 화면에서 등록하는 앱(JetBrains AI Assistant: 설정 → Tools → AI Assistant → MCP → Add → JSON, "
+              f"Cherry Studio: 설정 → MCP → 추가 → JSON에서 가져오기)에 붙여 넣을 값:\n    {paste}")
+        print(f"- Unsloth Studio 채팅: MCP → Add custom MCP → URL or executable `{command}`, Arguments {json.dumps(args, ensure_ascii=False)}")
     where = "Windows 터미널(PowerShell)" if windows else "이 터미널"
     print(f"- Claude Code(설치되어 있으면 {where}에서): {claude_code_command(command, args, options.remove)}")
     print(f"- Hermes Agent(설치되어 있으면 {where}에서): {hermes_command(command, args, options.remove)}\n")
