@@ -316,9 +316,11 @@ python3 scripts/setup_mcp_clients.py --apply    # 등록
 python3 scripts/setup_mcp_clients.py --remove --apply   # 되돌리기
 ```
 
-대상: Claude Desktop, VS Code(GitHub Copilot)와 확장 Cline·Roo Code, Cursor, Windsurf, Kiro, OpenCode, Codex, Gemini CLI, Qwen Code,
-LM Studio. WSL에서 실행하면 Windows 앱과 WSL 안의 도구를 함께 설정한다(`--here`면 WSL만). Claude Code와 Hermes Agent는 각자의 `mcp add`
-명령으로 등록해야 하므로 그 명령을 출력한다. 도구를 나중에 설치했으면 다시 실행한다. 각 도구는 다시 시작해야(Hermes는 `/reload mcp`) 도구 6개가 보인다.
+대상(설정 형식은 각 공식 문서 2026-12-19 기준): Claude Desktop, VS Code(GitHub Copilot)와 확장 Cline·Roo Code, Cursor, Windsurf, Zed,
+Kiro(옛 Amazon Q CLI 포함), GitHub Copilot CLI, OpenCode, Codex, Gemini CLI, Qwen Code, Goose, Continue, Junie, LM Studio. WSL에서 실행하면 Windows
+앱과 WSL 안의 도구를 함께 설정한다(`--here`면 WSL만). Goose·Continue는 YAML에서 이 항목만 고치고(항목이 두 칸 들여쓰기가 아니면 건너뜀),
+Continue는 `config.yaml`이 이미 있을 때만, Zed는 설정 파일에 주석이 없을 때만 고친다. Claude Code와 Hermes Agent는 각자의 `mcp add` 명령을,
+화면에서만 등록하는 JetBrains AI Assistant·Cherry Studio(JSON 붙여 넣기·가져오기)와 Unsloth Studio(명령·인자 칸)는 넣을 값을 출력한다. 도구를 나중에 설치했으면 다시 실행한다. 각 도구는 다시 시작해야(Hermes는 `/reload mcp`) 도구 6개가 보인다.
 
 **직접 설정할 때(stdio)** — 도구가 실행할 명령은 `ops/mcp-stdio.sh`다. 백엔드가 꺼져 있으면 `./ops/up.sh backend`로 켜라는 안내를 남기고 끝난다.
 Windows 도구는 `wsl`로 시작한다(아래 경로는 이 PC 기준). WSL·리눅스·맥 도구는 `"command": "bash"`, `args`에 스크립트 경로만 둔다.
@@ -343,8 +345,41 @@ stdio MCP를 받으면 같은 명령을 넣으면 되고, URL만 받으면 아�
 주소는 `http://127.0.0.1:8765/mcp`, 요청마다 `Authorization: Bearer <MCP_TOKEN>` 헤더가 필요하다(없으면 401). 이 PC 안에서만 열린다.
 
 ```bash
+python3 -c "import secrets; print(secrets.token_urlsafe(32))"   # 토큰 만들기 → .env의 MCP_TOKEN=에 직접 붙여 넣는다
 claude mcp add --transport http tax-law http://127.0.0.1:8765/mcp --header "Authorization: Bearer <MCP_TOKEN>"
 ```
+
+**Docker로 띄운 웹 앱(Open WebUI·LibreChat·n8n)** — 컨테이너 안의 `127.0.0.1`은 그 컨테이너 자신이고, `tax_mcp`는 이 PC의 127.0.0.1에만 열려
+있어 `host.docker.internal`로도 닿지 않는다. 앱 컨테이너를 이 프로젝트의 Docker 네트워크에 붙이고 컨테이너 이름으로 부른다
+(2026-12-19 확인: 같은 네트워크의 다른 컨테이너에서 `http://<이름>:8765/mcp`가 토큰 없이 401, 토큰과 함께 도구 6개).
+
+```bash
+docker network connect tax_assistant_default <앱 컨테이너 이름>   # 주소: http://tax_mcp:8765/mcp
+```
+
+| 앱 | 등록 위치 | 넣을 값 |
+|---|---|---|
+| Open WebUI | 관리자 Settings → Integrations → Tools의 Connectors **+** → MCP(Streamable HTTP) | URL `http://tax_mcp:8765/mcp`, Auth **Bearer**, Key `<MCP_TOKEN>` |
+| LibreChat | `librechat.yaml` | 아래 YAML(`allowedAddresses`가 없으면 사설 주소가 막힌다) |
+| n8n | AI Agent의 **MCP Client Tool** 노드 | Endpoint `http://tax_mcp:8765/mcp`, Server Transport **HTTP Streamable**, Authentication **Bearer Auth** |
+
+```yaml
+# librechat.yaml
+mcpSettings:
+  allowedAddresses:
+    - "tax_mcp:8765"
+mcpServers:
+  tax-law:
+    type: streamable-http
+    url: http://tax_mcp:8765/mcp
+    requiresOAuth: false
+    headers:
+      Authorization: "Bearer ${TAX_MCP_TOKEN}"   # LibreChat의 .env에 TAX_MCP_TOKEN=<MCP_TOKEN>
+```
+
+**Unsloth Studio** — 채팅 도구 막대의 MCP → Add custom MCP. 명령으로 붙일 때는 *URL or executable*에 `wsl`, *Arguments*에 `-e`, `bash`,
+`/mnt/c/…/ops/mcp-stdio.sh`(등록 스크립트가 출력하는 값). 원격·LAN 접근을 켜 두면 명령 방식이 꺼지므로 그때는 URL `http://127.0.0.1:8765/mcp`와
+*Custom headers*의 `Authorization: Bearer <MCP_TOKEN>`을 쓴다. Studio를 Docker로 띄웠다면 위의 웹 앱과 같다.
 
 **아직 안 되는 것**: ChatGPT·claude.ai 웹·모바일처럼 인터넷의 HTTPS 주소로 붙는 원격 커넥터(로컬 명령을 실행할 수 없다). 공개 주소(터널)와 OAuth 인증 서버가
 필요하다. 국가법령정보 API로 받은 원문을 다른 서비스에 다시 내보내도 되는지 이용 약관을 먼저 확인해야 한다(확인하지 않았다).
