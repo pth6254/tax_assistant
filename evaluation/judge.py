@@ -125,8 +125,19 @@ async def assess(provider, case, observation, *, diagnostic_draft=False, input_b
     return rows
 
 
+class TaskJudge:
+    """The evaluation judge through the shared client: its model is the evaluation_judge task's setting."""
+
+    async def structured(self, messages, schema, temperature, max_tokens):
+        from app.services.llm_client import call_llm_structured
+        return await call_llm_structured(messages, schema, temperature=temperature, max_tokens=max_tokens,
+                                         purpose='evaluation_judge')
+
+    async def close(self):
+        return None
+
+
 async def evaluate(run_dir, output):
-    from app.services.inference.llm import create_llm_provider
     import config
     from evaluation.scoring import score_run
     root = Path(run_dir)
@@ -135,10 +146,7 @@ async def evaluate(run_dir, output):
     score_run(dataset, run)  # Validate hashes, scope and duplicate observations.
     destination = Path(output)
     destination.mkdir(parents=True, exist_ok=False)
-    provider = create_llm_provider(config.LLM_PROVIDER,
-        base_url=config.OLLAMA_BASE_URL if config.LLM_PROVIDER == 'ollama' else config.LLM_BASE_URL,
-        api_key=config.LLM_API_KEY, model=config.CHAT_MODEL, timeout=120,
-        thinking=False, num_ctx=8192, keep_alive=0)
+    provider = TaskJudge()
     cases = {case.id:case for case in dataset.cases}
     records = []
     try:
@@ -154,7 +162,8 @@ async def evaluate(run_dir, output):
     counts = Counter(r['verdict'] for record in records for r in record['criteria'])
     result = dict(schema_version='1.1', evidence_policy_version='1', advisory_only=True, human_gate_unchanged=True,
         dataset_hash=dataset.fingerprint(), observations_hash=digest(run.model_dump(mode='json')),
-        prompt_hash=digest(PROMPT), model=config.CHAT_MODEL, provider=config.LLM_PROVIDER,
+        prompt_hash=digest(PROMPT), model=config.LLM_TASK_SETTINGS['evaluation_judge'].model,
+        provider=config.LLM_TASK_SETTINGS['evaluation_judge'].provider,
         same_model_bias_possible=True, counts=dict(counts), records=records)
     (destination/'judge.json').write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
     lines = ['# LLM Judge 진단 결과', '', '보조 판정이며 세무 정답률/인간 검수를 대체하지 않습니다.', '',

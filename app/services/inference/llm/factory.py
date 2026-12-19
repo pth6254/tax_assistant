@@ -30,4 +30,8 @@ def create_llm_provider(
             timeout=timeout, thinking=thinking, provider=provider,
             reasoning_effort=reasoning_effort,
         )
+    if provider == "anthropic":
+        from .anthropic_provider import AnthropicLLMProvider
+        return AnthropicLLMProvider(base_url=base_url, api_key=api_key, model=model, timeout=timeout,
+                                    reasoning_effort=reasoning_effort)
     raise ValueError(f"Unsupported LLM provider: {provider}")

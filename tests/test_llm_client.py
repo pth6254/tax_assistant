@@ -138,12 +138,12 @@ async def test_each_task_selects_its_model_and_reuses_matching_provider(monkeypa
     set_task(monkeypatch, "query_classification", model="openai/gpt-5-nano", reasoning_effort="minimal")
     # The answer model is set here, not read from the developer's .env (CI has none).
     set_task(monkeypatch, "answer", model="openai/gpt-6-luna", reasoning_effort="low")
-    set_task(monkeypatch, "citation_extraction", model="openai/gpt-6-luna", reasoning_effort="low")
+    set_task(monkeypatch, "question_planning", model="openai/gpt-6-luna", reasoning_effort="low")
 
     assert await llm_client.call_llm([], purpose="tool_selection") == "route"
     assert await llm_client.call_llm([], purpose="query_classification") == "route"
     assert await llm_client.call_llm([], purpose="answer") == "answer"
-    await llm_client.call_llm_structured([], {}, purpose="citation_extraction")
+    await llm_client.call_llm_structured([], {}, purpose="question_planning")
     assert [call.kwargs["model"] for call in factory.call_args_list] == [
         "openai/gpt-5-nano", "openai/gpt-6-luna",
     ]

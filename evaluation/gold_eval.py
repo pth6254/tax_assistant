@@ -26,8 +26,9 @@ old prompt and reports its checks without withholding anything (app/services/age
 --provisional lets the agent show a conclusion the sources do not settle as a labelled provisional opinion
 (AGENT_PROVISIONAL); the summary then splits the outcomes by how the answer was shown (outcome_by_status).
 
-GOLD_JUDGE_MODEL (an OpenRouter model id) sets a judge from another family than the answer model; without it
-the judge is the service's answer_judge task and the report says so (same family judges are lenient).
+The judge is the evaluation_judge task: LLM_TASK_EVALUATION_JUDGE_PROVIDER/MODEL choose it (GOLD_JUDGE_MODEL, an
+OpenRouter model id, is the older name). Pick another family than the answer model; the report says whether they
+share one (same family judges are lenient).
 """
 import argparse
 import asyncio
@@ -69,29 +70,20 @@ JUDGE_SCHEMA = {
 }
 
 
+def _family(settings) -> str:
+    """Model family: the vendor of an OpenRouter id (openai/…), or the provider for a direct API (anthropic)."""
+    return settings.model.split("/")[0] if "/" in settings.model else settings.provider
+
+
 def judge_settings() -> dict:
-    model = os.getenv("GOLD_JUDGE_MODEL", "").strip()
-    answer_model = config.LLM_TASK_SETTINGS["answer"].model
-    if model:
-        return {"model": model, "provider": "openrouter", "same_family_as_answer": model.split("/")[0] == answer_model.split("/")[0]}
-    judge = config.LLM_TASK_SETTINGS["answer_judge"]
-    # The answer task can be pointed at another model (LLM_TASK_ANSWER_MODEL) while the judge stays.
-    return {"model": judge.model, "provider": judge.provider,
-            "same_family_as_answer": judge.model.split("/")[0] == answer_model.split("/")[0]}
+    """The evaluation judge is its own task (LLM_TASK_EVALUATION_JUDGE_*; GOLD_JUDGE_MODEL is the older name)."""
+    judge, answer = config.LLM_TASK_SETTINGS["evaluation_judge"], config.LLM_TASK_SETTINGS["answer"]
+    return {"model": judge.model, "provider": judge.provider, "same_family_as_answer": _family(judge) == _family(answer)}
 
 
 async def call_judge(messages):
-    model = os.getenv("GOLD_JUDGE_MODEL", "").strip()
-    if not model:
-        from app.services.llm_client import call_llm_structured
-        return await call_llm_structured(messages, JUDGE_SCHEMA, temperature=0, max_tokens=1500, purpose="answer_judge")
-    from app.services.inference.llm.factory import create_llm_provider
-    provider = create_llm_provider("openrouter", base_url="https://openrouter.ai/api/v1", api_key=config.OPENROUTER_API_KEY,
-                                   model=model, timeout=120, thinking=False)
-    try:
-        return await provider.structured(messages, JUDGE_SCHEMA, 0, 1500)
-    finally:
-        await provider.close()
+    from app.services.llm_client import call_llm_structured
+    return await call_llm_structured(messages, JUDGE_SCHEMA, temperature=0, max_tokens=1500, purpose="evaluation_judge")
 
 
 def validate_judgement(result: dict, answer: str) -> dict:

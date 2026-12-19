@@ -25,6 +25,8 @@ LLM_BASE_URL: str = os.getenv(
 LLM_API_KEY: str = os.getenv("LLM_API_KEY", "local")
 OPENROUTER_API_KEY: str = os.getenv("OPENROUTER_API_KEY", "")
 OPENAI_API_KEY: str = os.getenv("OPENAI_API_KEY", "")
+# Claude through the Anthropic API, for any task with LLM_TASK_<NAME>_PROVIDER=anthropic.
+ANTHROPIC_API_KEY: str = os.getenv("ANTHROPIC_API_KEY", "")
 LLM_TIMEOUT_SEC: float = float(os.getenv("LLM_TIMEOUT_SEC", "180"))
 # Paid/remote providers always have an output budget (including reasoning tokens).
 LLM_REMOTE_MAX_TOKENS: int = int(os.getenv("LLM_REMOTE_MAX_TOKENS", "8192"))
@@ -42,15 +44,15 @@ LLM_DEVICE: str = os.getenv("LLM_DEVICE", "auto").lower()
 OLLAMA_BASE_URL: str = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
 CHAT_MODEL: str      = os.getenv("CHAT_MODEL",  "qwen3.5:9b")          # LLM
 LLM_TASK_NAMES = (
-    "answer", "history_answer", "citation_extraction", "query_classification",
+    "answer", "history_answer", "query_classification",
     "tool_selection", "document_classification", "question_planning", "answer_judge", "fact_reading",
-    "agent",
+    "agent", "evaluation_judge",
 )
 _DEFAULT_EFFORT = {
-    "answer": "low", "history_answer": "low", "citation_extraction": "low",
+    "answer": "low", "history_answer": "low",
     "query_classification": "low", "tool_selection": "low", "document_classification": "none",
     "question_planning": "low", "answer_judge": "low", "fact_reading": "low",
-    "agent": "low",
+    "agent": "low", "evaluation_judge": "low",
 }
 _VALID_EFFORT = {"none", "minimal", "low", "medium", "high", "xhigh", "max"}
 
@@ -71,16 +73,22 @@ class LLMTaskSettings:
 def _task_settings(name: str) -> LLMTaskSettings:
     prefix = f"LLM_TASK_{name.upper()}_"
     provider = os.getenv(prefix + "PROVIDER", LLM_PROVIDER).lower()
-    if provider not in {"ollama", "openai", "openai-compatible", "openrouter"}:
+    if name == "evaluation_judge" and os.getenv("GOLD_JUDGE_MODEL", "").strip() and not os.getenv(prefix + "MODEL"):
+        # Older name for the evaluation judge model, an OpenRouter model id.
+        provider = os.getenv(prefix + "PROVIDER", "openrouter").lower()
+    if provider not in {"ollama", "openai", "openai-compatible", "openrouter", "anthropic"}:
         raise ValueError(f"Unsupported {prefix}PROVIDER: {provider}")
-    model = os.getenv(prefix + "MODEL", CHAT_MODEL)
+    model = os.getenv(prefix + "MODEL", (os.getenv("GOLD_JUDGE_MODEL", "").strip() if name == "evaluation_judge" else "")
+                      or CHAT_MODEL)
     default_url = OLLAMA_BASE_URL if provider == "ollama" else (
         LLM_BASE_URL if provider == LLM_PROVIDER else
         "https://openrouter.ai/api/v1" if provider == "openrouter" else
+        "https://api.anthropic.com" if provider == "anthropic" else
         "https://api.openai.com/v1" if provider == "openai" else "http://localhost:8000/v1"
     )
     base_url = os.getenv(prefix + "BASE_URL", default_url)
     default_key = (OPENROUTER_API_KEY if provider == "openrouter" else
+                   ANTHROPIC_API_KEY if provider == "anthropic" else
                    OPENAI_API_KEY if provider == "openai" else LLM_API_KEY)
     effort_default = (
         _DEFAULT_EFFORT[name] if model in {"openai/gpt-6-luna", "gpt-6-luna"} else

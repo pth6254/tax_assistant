@@ -10,10 +10,24 @@ from app.services import llm_client
 
 def test_task_names_cover_all_application_llm_calls():
     assert set(config.LLM_TASK_SETTINGS) == {
-        "answer", "history_answer", "citation_extraction", "query_classification",
+        "answer", "history_answer", "query_classification",
         "tool_selection", "document_classification", "question_planning", "answer_judge", "fact_reading",
-        "agent",
+        "agent", "evaluation_judge",
     }
+
+
+def test_every_model_call_names_a_task_and_no_code_builds_its_own_provider():
+    """Each model call chooses its provider and model through LLM_TASK_<NAME>_*: a call site names a configured
+    task, every task is used, and only the shared client builds providers (the OpenRouter tool-calling probe aside)."""
+    import re
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1]
+    sources = {path: path.read_text(encoding="utf-8") for folder in ("app", "evaluation", "scripts")
+               for path in (root / folder).rglob("*.py")}
+    used = {name for text in sources.values() for name in re.findall(r"purpose\s*=\s*['\"]([a-z_]+)['\"]", text)}
+    assert used == set(config.LLM_TASK_NAMES)
+    builders = {path.relative_to(root).as_posix() for path, text in sources.items() if "create_llm_provider(" in text}
+    assert builders <= {"app/services/llm_client.py", "app/services/inference/llm/factory.py"}
 
 
 def test_task_settings_accept_independent_provider_model_and_limits(monkeypatch):
