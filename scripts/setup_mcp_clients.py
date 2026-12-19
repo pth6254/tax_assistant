@@ -6,10 +6,15 @@ Run it from WSL, Linux or macOS in the project folder:
     python3 scripts/setup_mcp_clients.py --apply    # write it (a file that existed is backed up first)
     python3 scripts/setup_mcp_clients.py --remove --apply
 
-From WSL it sets up the Windows apps (they start the server with `wsl -e bash ops/mcp-stdio.sh`); add --here to set up
-tools installed inside WSL instead. A tool is touched only when its folder exists, other servers in its file are kept,
-and a file that is not plain JSON (for example one with comments) is skipped with a message rather than rewritten.
-Claude Code keeps its own settings, so the command for it is printed instead (`claude mcp add …`).
+From WSL it sets up both sides: the Windows apps (they start the server with `wsl -e bash ops/mcp-stdio.sh`) and the
+tools installed inside WSL (`bash ops/mcp-stdio.sh`); --here limits it to WSL. A tool is touched only when its folder
+exists, other servers in its file are kept, and a file that is not plain JSON (for example one with comments) is skipped
+with a message rather than rewritten. Claude Code and Hermes Agent keep their own settings and have their own
+`mcp add` commands, so those commands are printed instead.
+
+Formats follow each tool's documentation (checked 2026-12-19): JSON "mcpServers" (Claude Desktop, Cursor, Windsurf,
+Gemini CLI, Qwen Code, LM Studio, Kiro, Cline, Roo Code), VS Code "servers", OpenCode "mcp.servers" with a local
+command array, Codex [mcp_servers.<name>] in config.toml.
 """
 import argparse
 import json
@@ -64,7 +69,19 @@ def clients(home: Path, system: str, appdata: Path | None = None) -> list[dict]:
     if app_support is not None:
         found.append({"name": "VS Code (GitHub Copilot)", "marker": app_support / "Code" / "User",
                       "path": app_support / "Code" / "User" / "mcp.json", "kind": "servers"})
+        extensions = app_support / "Code" / "User" / "globalStorage"
+        found += [
+            {"name": "Cline (VS Code)", "marker": extensions / "saoudrizwan.claude-dev",
+             "path": extensions / "saoudrizwan.claude-dev" / "settings" / "cline_mcp_settings.json", "kind": "mcpServers"},
+            {"name": "Roo Code (VS Code)", "marker": extensions / "rooveterinaryinc.roo-cline",
+             "path": extensions / "rooveterinaryinc.roo-cline" / "settings" / "mcp_settings.json", "kind": "mcpServers"},
+        ]
+    opencode = home / ".config" / "opencode"
     found += [
+        {"name": "OpenCode", "marker": opencode, "kind": "opencode",
+         "path": opencode / "opencode.jsonc" if (opencode / "opencode.jsonc").exists() else opencode / "opencode.json"},
+        {"name": "Qwen Code", "marker": home / ".qwen", "path": home / ".qwen" / "settings.json", "kind": "mcpServers"},
+        {"name": "Kiro", "marker": home / ".kiro", "path": home / ".kiro" / "settings" / "mcp.json", "kind": "mcpServers"},
         {"name": "Cursor", "marker": home / ".cursor", "path": home / ".cursor" / "mcp.json", "kind": "mcpServers"},
         {"name": "Windsurf", "marker": home / ".codeium" / "windsurf",
          "path": home / ".codeium" / "windsurf" / "mcp_config.json", "kind": "mcpServers"},
@@ -77,8 +94,16 @@ def clients(home: Path, system: str, appdata: Path | None = None) -> list[dict]:
     return found
 
 
+# Where each JSON format keeps its servers.
+SERVER_KEYS = {"mcpServers": ("mcpServers",), "servers": ("servers",), "opencode": ("mcp", "servers")}
+
+
 def entry(kind: str, command: str, args: list[str]) -> dict:
-    return {"type": "stdio", "command": command, "args": args} if kind == "servers" else {"command": command, "args": args}
+    if kind == "servers":
+        return {"type": "stdio", "command": command, "args": args}
+    if kind == "opencode":
+        return {"type": "local", "command": [command, *args]}
+    return {"command": command, "args": args}
 
 
 def update_json(text: str, kind: str, server: dict | None) -> str:
@@ -86,9 +111,13 @@ def update_json(text: str, kind: str, server: dict | None) -> str:
     data = json.loads(text) if text.strip() else {}
     if not isinstance(data, dict):
         raise ValueError("top level is not an object")
-    servers = data.setdefault(kind, {})
-    if not isinstance(servers, dict):
-        raise ValueError(f'"{kind}" is not an object')
+    if not text.strip() and kind == "opencode":
+        data["$schema"] = "https://opencode.ai/config.json"
+    servers = data
+    for key in SERVER_KEYS[kind]:
+        servers = servers.setdefault(key, {})
+        if not isinstance(servers, dict):
+            raise ValueError(f'"{key}" is not an object')
     if server is None:
         servers.pop(NAME, None)
     else:
@@ -138,34 +167,28 @@ def plan(client: dict, command: str, args: list[str], remove: bool) -> tuple[str
     return ("remove" if remove else "update" if old else "create"), new
 
 
+def _quoted(words: list[str]) -> str:
+    # Double quotes only where needed: works in PowerShell, cmd and POSIX shells alike
+    # (PowerShell 5.1 strips the quotes inside a JSON argument, so no JSON is passed on a command line).
+    return " ".join(f'"{w}"' if " " in w else w for w in words)
+
+
 def claude_code_command(command: str, args: list[str], remove: bool) -> str:
     if remove:
         return f"claude mcp remove -s user {NAME}"
-    # Plain arguments, double-quoted only where needed: works in PowerShell, cmd and POSIX shells alike
-    # (PowerShell 5.1 strips the quotes inside a JSON argument).
-    quoted = " ".join(f'"{a}"' if " " in a else a for a in [command, *args])
-    return f"claude mcp add -s user {NAME} -- {quoted}"
+    return f"claude mcp add -s user {NAME} -- {_quoted([command, *args])}"
 
 
-def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--apply", action="store_true", help="write the changes (default: only show them)")
-    parser.add_argument("--remove", action="store_true", help="take the server out again")
-    parser.add_argument("--here", action="store_true", help="from WSL: set up tools inside WSL, not the Windows apps")
-    options = parser.parse_args(argv)
+def hermes_command(command: str, args: list[str], remove: bool) -> str:
+    """Hermes Agent's own command (its docs: --args comes last); it saves to its config.yaml and lists the tools."""
+    if remove:
+        return f"hermes config edit   # mcp_servers 아래 {NAME} 항목을 지운다"
+    return f"hermes mcp add {NAME} --command {_quoted([command])} --args {_quoted(args)}"
 
-    windows = in_wsl() and not options.here
-    if windows:
-        home, appdata, system = windows_dir("USERPROFILE"), windows_dir("APPDATA"), "Windows"
-        if home is None:
-            print("Windows 사용자 폴더를 찾지 못했습니다. --here로 WSL 안의 도구만 설정할 수 있습니다.", file=sys.stderr)
-            return 1
-    else:
-        home, appdata, system = Path.home(), None, platform.system()
+
+def setup_side(label: str, home: Path, system: str, appdata: Path | None, windows: bool, options, stamp: str) -> None:
     command, args = server_command(windows)
-    print(f"서버 명령: {command} {' '.join(shlex.quote(a) for a in args)}\n")
-
-    stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+    print(f"[{label}] 서버 명령: {command} {' '.join(shlex.quote(a) for a in args)}")
     for client in clients(home, system, appdata):
         status, new = plan(client, command, args, options.remove)
         print(f"- {client['name']}: {status}" + (f" ({client['path']})" if new is not None else ""))
@@ -177,12 +200,31 @@ def main(argv: list[str] | None = None) -> int:
             backup.write_bytes(path.read_bytes())
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(new, encoding="utf-8")
-    print(f"\n- Claude Code: 다음 명령을 {'Windows 터미널' if windows else '터미널'}에서 실행\n    "
-          + claude_code_command(command, args, options.remove))
+    where = "Windows 터미널(PowerShell)" if windows else "이 터미널"
+    print(f"- Claude Code(설치되어 있으면 {where}에서): {claude_code_command(command, args, options.remove)}")
+    print(f"- Hermes Agent(설치되어 있으면 {where}에서): {hermes_command(command, args, options.remove)}\n")
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--apply", action="store_true", help="write the changes (default: only show them)")
+    parser.add_argument("--remove", action="store_true", help="take the server out again")
+    parser.add_argument("--here", action="store_true", help="from WSL: only the tools inside WSL, not the Windows apps")
+    options = parser.parse_args(argv)
+
+    stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+    if in_wsl() and not options.here:
+        home, appdata = windows_dir("USERPROFILE"), windows_dir("APPDATA")
+        if home is None:
+            print("Windows 사용자 폴더를 찾지 못했습니다. --here로 WSL 안의 도구만 설정할 수 있습니다.", file=sys.stderr)
+            return 1
+        setup_side("Windows", home, "Windows", appdata, True, options, stamp)
+    label = "WSL" if in_wsl() else platform.system()
+    setup_side(label, Path.home(), "Linux" if in_wsl() else platform.system(), None, False, options, stamp)
     if not options.apply:
-        print("\n미리보기입니다. 쓰려면 --apply를 붙이세요.")
+        print("미리보기입니다. 쓰려면 --apply를 붙이세요.")
     else:
-        print("\n각 도구를 다시 시작하면 tax-law 도구 6개가 보입니다. 백엔드가 켜져 있어야 합니다(./ops/up.sh backend).")
+        print("각 도구를 다시 시작하면 tax-law 도구 6개가 보입니다. 백엔드가 켜져 있어야 합니다(./ops/up.sh backend).")
     return 0
 
 

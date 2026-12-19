@@ -81,3 +81,54 @@ def test_claude_code_command_quotes_a_path_with_spaces(windows):
     command, args = setup.server_command(windows)
     line = setup.claude_code_command(command, [*args[:-1], "/mnt/c/Users/A B/ops/mcp-stdio.sh"], remove=False)
     assert line.startswith("claude mcp add -s user tax-law -- ") and line.endswith('"/mnt/c/Users/A B/ops/mcp-stdio.sh"')
+
+
+def test_opencode_uses_its_nested_local_command_format():
+    new = json.loads(setup.update_json("", "opencode", setup.entry("opencode", CMD, ARGS)))
+    assert new == {"$schema": "https://opencode.ai/config.json",
+                   "mcp": {"servers": {"tax-law": {"type": "local", "command": ["wsl", *ARGS]}}}}
+    old = json.dumps({"model": "x", "mcp": {"servers": {"other": {"type": "remote", "url": "u"}}}})
+    kept = json.loads(setup.update_json(old, "opencode", setup.entry("opencode", CMD, ARGS)))
+    assert kept["model"] == "x" and set(kept["mcp"]["servers"]) == {"other", "tax-law"} and "$schema" not in kept
+    assert json.loads(setup.update_json(json.dumps(kept), "opencode", None))["mcp"]["servers"] == {
+        "other": {"type": "remote", "url": "u"}}
+
+
+def test_editor_extensions_and_cli_agents_are_found_where_they_keep_settings(tmp_path):
+    storage = tmp_path / "AppData" / "Code" / "User" / "globalStorage"
+    for folder in ["saoudrizwan.claude-dev", "rooveterinaryinc.roo-cline"]:
+        (storage / folder).mkdir(parents=True)
+    for folder in [".config/opencode", ".qwen", ".kiro", ".codex"]:
+        (tmp_path / folder).mkdir(parents=True)
+    (tmp_path / ".config" / "opencode" / "opencode.jsonc").write_text("{}", encoding="utf-8")
+    found = {c["name"]: c for c in setup.clients(tmp_path, "Windows", tmp_path / "AppData")}
+    assert found["Cline (VS Code)"]["path"].name == "cline_mcp_settings.json"
+    assert found["Roo Code (VS Code)"]["path"].name == "mcp_settings.json"
+    assert found["OpenCode"]["path"].name == "opencode.jsonc"          # an existing .jsonc is used, not shadowed
+    assert found["Kiro"]["path"] == tmp_path / ".kiro" / "settings" / "mcp.json"
+    statuses = {name: setup.plan(c, CMD, ARGS, remove=False)[0] for name, c in found.items()}
+    for name in ["Cline (VS Code)", "Roo Code (VS Code)", "OpenCode", "Qwen Code", "Kiro", "Codex"]:
+        assert statuses[name] in {"create", "update"}, name
+
+
+def test_hermes_gets_its_own_add_command_with_args_last():
+    line = setup.hermes_command(CMD, ARGS, remove=False)
+    assert line.startswith("hermes mcp add tax-law --command wsl --args -e bash ")
+    assert line.endswith(setup._quoted([ARGS[-1]]))
+
+
+def test_from_wsl_both_windows_apps_and_wsl_tools_are_set_up(tmp_path, monkeypatch, capsys):
+    win, linux = tmp_path / "win", tmp_path / "linux"
+    (win / ".codex").mkdir(parents=True)
+    (linux / ".codex").mkdir(parents=True)
+    monkeypatch.setattr(setup, "in_wsl", lambda: True)
+    monkeypatch.setattr(setup, "windows_dir", lambda name: win if name == "USERPROFILE" else win / "AppData")
+    monkeypatch.setattr(setup.Path, "home", classmethod(lambda cls: linux))
+    assert setup.main(["--apply"]) == 0
+    assert 'command = "wsl"' in (win / ".codex" / "config.toml").read_text()
+    assert 'command = "bash"' in (linux / ".codex" / "config.toml").read_text()
+    out = capsys.readouterr().out
+    assert "[Windows]" in out and "[WSL]" in out
+    assert setup.main(["--here", "--remove", "--apply"]) == 0
+    assert "tax-law" in (win / ".codex" / "config.toml").read_text()
+    assert "tax-law" not in (linux / ".codex" / "config.toml").read_text()
