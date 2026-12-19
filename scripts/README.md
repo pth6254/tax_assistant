@@ -10,6 +10,10 @@ DB CLI는 최신 백엔드 컨테이너의 `/app`에서 실행하는 것을 권�
 실행하는 배치 작업의 진입점만 포함합니다. 핵심 로직은 `app/services/`에 두고, 스크립트는
 인자 처리·진행 상황 출력·리소스 정리·종료 코드만 담당합니다.
 
+## AI 도구 연결
+
+- `python3 scripts/setup_mcp_clients.py [--apply] [--remove] [--here]`: 설치된 AI 도구(Claude Desktop·VS Code·Cursor·Windsurf·Gemini CLI·LM Studio·Codex)에 MCP 서버 `tax-law`를 등록한다. 기본은 미리보기. [SETUP](../docs/SETUP.md) "다른 AI 도구에 MCP로 붙이기".
+
 ## 데이터 수집·동기화
 
 

@@ -307,32 +307,30 @@ PC에 있으므로 다른 저장소에도 복사해 두세요. 고정 주소가 
 빠진 것: 사용자가 올린 문서(사용자 인증이 필요), 계산기(사실마다 사용자 말을 인용해 증명하는데 MCP 서버는 원래 질문을 보지 못한다).
 호출마다 독립적으로 동작하므로 요청마다 세션이 없는 클라이언트에서도 쓸 수 있다. 백엔드(`ops/up.sh backend`)가 떠 있어야 한다.
 
-**명령으로 붙는 도구(stdio)** — 도구가 아래 명령을 직접 실행한다. Windows 도구는 `wsl`로, WSL·리눅스·맥에서는 `docker`로 시작한다.
+**한 번에 등록(권장)** — 프로젝트 폴더의 WSL·리눅스·맥 터미널에서 실행한다. 설치된 도구만 찾아 설정 파일에 `tax-law`를 더하고(다른 서버·설정은
+그대로, 원래 파일은 `.bak-시각`으로 백업), 주석이 든 JSON처럼 안전하게 고칠 수 없는 파일은 건너뛰고 알린다.
 
-```text
-command: wsl
-args:    ["-e", "docker", "exec", "-i", "tax_backend", "python", "-m", "app.mcp_server"]
+```bash
+python3 scripts/setup_mcp_clients.py            # 미리보기(아무것도 쓰지 않음)
+python3 scripts/setup_mcp_clients.py --apply    # 등록
+python3 scripts/setup_mcp_clients.py --remove --apply   # 되돌리기
 ```
 
-도구별 설정 예(형식은 도구 버전에 따라 바뀔 수 있으니 각 도구 문서로 확인한다). Windows가 아니면 `"command": "docker"`, `args`에서 `"-e", "docker"`를 뺀다.
+대상: Claude Desktop, VS Code(GitHub Copilot), Cursor, Windsurf, Gemini CLI, LM Studio, Codex. WSL에서 실행하면 Windows 앱을 설정하고(`--here`면
+WSL 안의 도구), Claude Code는 자체 설정이라 등록 명령을 출력한다. 각 도구는 다시 시작해야 도구 6개가 보인다.
+
+**직접 설정할 때(stdio)** — 도구가 실행할 명령은 `ops/mcp-stdio.sh`다. 백엔드가 꺼져 있으면 `./ops/up.sh backend`로 켜라는 안내를 남기고 끝난다.
+Windows 도구는 `wsl`로 시작한다(아래 경로는 이 PC 기준). WSL·리눅스·맥 도구는 `"command": "bash"`, `args`에 스크립트 경로만 둔다.
 
 ```jsonc
-// Claude Desktop: claude_desktop_config.json / Cursor: .cursor/mcp.json / Gemini CLI: settings.json
+// Claude Desktop / Cursor / Windsurf / Gemini CLI / LM Studio: "mcpServers", VS Code: "servers"(+ "type": "stdio")
 { "mcpServers": { "tax-law": { "command": "wsl",
-    "args": ["-e", "docker", "exec", "-i", "tax_backend", "python", "-m", "app.mcp_server"] } } }
-
-// VS Code: .vscode/mcp.json
-{ "servers": { "tax-law": { "type": "stdio", "command": "wsl",
-    "args": ["-e", "docker", "exec", "-i", "tax_backend", "python", "-m", "app.mcp_server"] } } }
+    "args": ["-e", "bash", "/mnt/c/Users/Laptop PC/Desktop/tax_assistant/ops/mcp-stdio.sh"] } } }
 ```
 
 ```bash
-# Claude Code
-claude mcp add tax-law -- wsl -e docker exec -i tax_backend python -m app.mcp_server
-# Codex CLI (~/.codex/config.toml)
-# [mcp_servers.tax-law]
-# command = "wsl"
-# args = ["-e", "docker", "exec", "-i", "tax_backend", "python", "-m", "app.mcp_server"]
+claude mcp add -s user tax-law -- wsl -e bash "/mnt/c/Users/Laptop PC/Desktop/tax_assistant/ops/mcp-stdio.sh"   # Claude Code
+# Codex (~/.codex/config.toml): [mcp_servers.tax-law] command = "wsl", args = [위와 같은 3개]
 ```
 
 **URL로 붙는 도구(Streamable HTTP)** — `.env`에 `MCP_TOKEN`(24자 이상 임의 문자열)을 넣고 `./ops/up.sh mcp`로 `tax_mcp` 컨테이너를 띄운다.
@@ -342,7 +340,7 @@ claude mcp add tax-law -- wsl -e docker exec -i tax_backend python -m app.mcp_se
 claude mcp add --transport http tax-law http://127.0.0.1:8765/mcp --header "Authorization: Bearer <MCP_TOKEN>"
 ```
 
-**아직 안 되는 것**: ChatGPT·claude.ai 웹처럼 인터넷의 HTTPS 주소와 OAuth 로그인을 요구하는 원격 커넥터. 공개 주소(터널)와 OAuth 인증 서버가
+**아직 안 되는 것**: ChatGPT·claude.ai 웹·모바일처럼 인터넷의 HTTPS 주소로 붙는 원격 커넥터(로컬 명령을 실행할 수 없다). 공개 주소(터널)와 OAuth 인증 서버가
 필요하다. 국가법령정보 API로 받은 원문을 다른 서비스에 다시 내보내도 되는지 이용 약관을 먼저 확인해야 한다(확인하지 않았다).
 로그에는 API 키가 남지 않는다(`app/core/log_redaction.py`가 `OC=` 값을 가린다).
 

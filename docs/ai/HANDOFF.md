@@ -23,6 +23,7 @@
 | A5 | (완료) 공식 API 근거 도구: DB 밖 조문·그 과거 시행본, 부칙(`read_addenda`), 법제처 해석례·조세심판원 결정·대법원 판례. 실제 API 33항목 확인(`evaluation/runs/agent-tool-check/sources`). 해석 자료 도구의 효과는 정답셋으로 잴 수 없다(평가에서 끔): 따로 고른 질문이 필요 | 없음 |
 | A6 | (완료 12-03 `fc97a7d`) 제출 처리 수정 5건과 보류 이유 기록. 남은 제안(승인 전): 조문이 저장되지 않은 세법 11개 수집(CURRENT_STATUS; 지금은 `read_article`이 공식 API에서 현행본만 읽고 검색은 안 됨) | 없음 |
 | A8 | (12-19 구현) 작업별 모델 선택 + 제공자 Claude·OpenAI·Gemini·DeepSeek·GLM·Qwen(ADR-087·088). 다음: ① `.env`에 쓸 제공자 키(예: `ANTHROPIC_API_KEY`)를 넣고 `LLM_TASK_ANSWER_PROVIDER=anthropic`·`_MODEL=claude-sonnet-5-5`(또는 haiku-5-5)로 바꾼 뒤 재빌드 ② 채팅 질문 2~3개로 실제 확인(몇 센트) ③ 같은 19문항으로 luna와 비교(Sonnet 약 $0.7, Haiku 약 $0.04, 추정) | 있음(승인 필요) |
+| A9 | (12-19) MCP 등록 스크립트로 이 PC의 Claude Code·VS Code·Cursor에 `tax-law` 등록. 다음: 각 앱에서 도구 호출 확인, ChatGPT·claude.ai 웹용 원격 커넥터(공개 HTTPS·인증·법령 API 이용 약관 확인 필요) | 없음 |
 | A7 | (12-05 구현) MCP 서버 `app/mcp_server.py`, 연결 방법 SETUP "다른 AI 도구에 MCP로 붙이기". 다음: ① 쓰는 AI 도구에 실제로 붙여 보기 ② 국가법령정보 이용 약관(재제공) 확인 ③ 원격 커넥터가 필요하면 공개 HTTPS(터널)와 OAuth ④ 계산기를 값 직접 입력 방식으로 추가할지 결정 | 없음 |
 | A4 | 채팅 연결(`AGENT_MODE` 같은 플래그, SSE 진행 표시) — 비교 결과가 나온 뒤 | 없음 |
 | 1 | (12-05 정답셋 재생성 완료: 호 단위 비교, 유효 34문항 = 개발 19·시험 15, CURRENT_STATUS) 다음: 공식 회답 정답셋 시험. 개발용 10문항 먼저(워크플로 약 70~110회 호출, 에이전트 약 50~150회), 결과를 보고 개발용 19문항 전체. 시험용 15문항은 설정을 고정한 뒤 한 번만. 문항을 늘리려면 해석례를 더 수집해야 한다(지금 207건) | 있음(승인 필요) |
