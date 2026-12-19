@@ -3,6 +3,17 @@
 이 문서는 **상태와 검증 수치의 원본**이다. 모든 수치는 기록된 날짜와 범위에 한정하며, 다른 문서에 복사하지 않고 링크한다.
 다음 작업은 [HANDOFF.md](HANDOFF.md), 설계 이유는 [DECISIONS.md](DECISIONS.md)에 있다.
 
+## 작업별 모델 선택과 Claude API 제공자 — 2026-12-19
+
+- **구현**: [ADR-087](DECISIONS.md). `anthropic` 제공자(공식 SDK `anthropic==2.23.0`): OpenAI 형식 메시지·도구·도구 호출을 Claude 형식으로 바꾸고
+  되돌린다. `temperature` 없음, `output_config.effort`(분류·도구 선택 low, 그 밖 medium, 작업 설정으로 변경), JSON 출력은 길이·범위 제약을 설명으로
+  옮겨 `output_config.format`, Opus 5.5·Sonnet 5.5·Fable은 서버 측 거절 대체(beta `server-side-fallback-2026-07-01`, `fallbacks: "default"`),
+  거절·잘림·빈 답은 기존과 같은 미완료 오류, 잔액 부족·한도·시간 초과·연결 오류는 기존 공개 오류로, 비용은 공식 단가로 계산해 사용량 합계에 넣는다.
+  평가 판정은 `evaluation_judge` 작업(예전 `GOLD_JUDGE_MODEL`도 계속 읽음). 쓰이지 않던 `citation_extraction` 작업 삭제(작업 수 10개 유지).
+- **검증(2026-12-19 · 이 PC · 실제 Claude 호출 없음, 가짜 SDK 클라이언트)**: 테스트 10개 추가(메시지 변환, 요청 형태, JSON 스키마 변환, 거절·잘림,
+  도구 호출 형태, 오류 변환과 키 비노출, 비용, 작업 설정, 공용 클라이언트 경로, 모든 호출의 작업 경유), 전체 1,695 passed, 2 skipped.
+- **확인하지 않은 것**: 실제 Claude API 호출(`.env`에 `ANTHROPIC_API_KEY`가 아직 없다), Claude로 옮긴 작업의 정확도·형식 준수, 실측 비용.
+
 ## MCP 서버(공식 세법 근거 도구) — 2026-12-05
 
 - **구현**: `app/mcp_server.py`([ADR-086](DECISIONS.md)), MCP Python SDK `mcp==2.3.0`(`idna` 3.11→3.21). 도구 6개(`search_law`, `read_article`, `read_addenda`,

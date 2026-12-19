@@ -50,14 +50,29 @@ LAW_API_KEY=your-law-api-key-here
 
 > JWT_SECRET 생성: `python -c "import secrets; print(secrets.token_hex(32))"`
 
-운영 LLM 호출은 `ANSWER`, `HISTORY_ANSWER`, `CITATION_EXTRACTION`, `QUERY_CLASSIFICATION`,
-`TOOL_SELECTION`, `DOCUMENT_CLASSIFICATION`, `QUESTION_PLANNING`, `ANSWER_JUDGE`, `FACT_READING`(채팅 계산의 대화 사실 읽기), `AGENT`(실험 에이전트 모드)의 10개 작업으로 구분합니다. 기본은 모두
+운영 LLM 호출은 `ANSWER`, `HISTORY_ANSWER`, `QUERY_CLASSIFICATION`,
+`TOOL_SELECTION`, `DOCUMENT_CLASSIFICATION`, `QUESTION_PLANNING`, `ANSWER_JUDGE`, `FACT_READING`(채팅 계산의 대화 사실 읽기), `AGENT`(실험 에이전트 모드), `EVALUATION_JUDGE`(평가 판정)의 10개 작업으로 구분합니다. 기본은 모두
 `LLM_PROVIDER`/`CHAT_MODEL`을 상속하므로 OpenRouter GPT-6 Luna 하나로 실행됩니다.
 각 작업에 `LLM_TASK_<작업명>_PROVIDER`, `_MODEL`, `_BASE_URL`, `_API_KEY`,
 `_REASONING_EFFORT`, `_THINK_ENABLED`, `_TIMEOUT_SEC`, `_TEMPERATURE`, `_MAX_TOKENS`를
 개별 설정할 수 있습니다. 예를 들어 도구 선택만 로컬 Ollama로 전환하려면 실제 `.env`에
 `LLM_TASK_TOOL_SELECTION_PROVIDER=ollama`, `LLM_TASK_TOOL_SELECTION_MODEL=qwen3.5:9b`를
 설정합니다. 이때 Ollama 주소는 기본 `OLLAMA_BASE_URL`을 사용하고 모델을 미리 설치해야 합니다.
+
+**Claude API로 바꾸기**: `.env`에 `ANTHROPIC_API_KEY`(Claude Console에서 발급)를 넣고, 바꿀 작업에만
+`LLM_TASK_<작업명>_PROVIDER=anthropic`과 `_MODEL`을 준다. 나머지 작업은 그대로 OpenRouter를 쓴다.
+
+```bash
+ANTHROPIC_API_KEY=...                       # 직접 .env에 넣는다
+LLM_TASK_ANSWER_PROVIDER=anthropic          # 채팅 답변만 Claude
+LLM_TASK_ANSWER_MODEL=claude-sonnet-5-5     # 또는 claude-haiku-5-5, claude-opus-5-5
+LLM_TASK_EVALUATION_JUDGE_PROVIDER=openrouter   # 평가 판정은 답변과 다른 계열로
+```
+
+Claude 쪽 차이: `temperature`는 보내지 않고(현재 모델이 받지 않음) 생각 깊이를 `effort`로 정한다(짧은 분류·도구 선택 `low`,
+그 밖 `medium`, `_REASONING_EFFORT`로 바꿈). JSON 출력의 길이·범위 제약은 설명 문구로 옮겨 보내고 검증은 기존 모델 클래스가 한다.
+Opus 5.5·Sonnet 5.5·Fable은 안전 분류기가 거절하면 같은 호출 안에서 다른 모델로 넘기는 서버 측 대체(beta)를 켠다. 비용은
+토큰 수에 공식 단가를 곱해 기록한다(`anthropic_provider.PRICES`). 여러 턴을 도는 작업(`AGENT`)은 한 모델로 묶어 둔다.
 직접 OpenAI provider를 쓰는 작업은 `OPENAI_API_KEY` 또는 해당 작업의 `_API_KEY`가 필요합니다.
 `REASONING_EFFORT`는 지원하는 원격 모델에 전달하고, 로컬 Ollama의 추론 사용 여부는
 `THINK_ENABLED=true|false`로 제어합니다. 작업별 `MAX_TOKENS`는 기존 호출값을 덮어쓰지만

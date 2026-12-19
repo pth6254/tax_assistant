@@ -8,6 +8,19 @@
 - [RAG_IMPROVEMENT_PLAN.md](RAG_IMPROVEMENT_PLAN.md)의 Reranker·후보 풀 확대·시점/실무 자료 개선은 후속 제안이다. 모델 선택·active 적용의 확정 결정은 구현/독립 비교 후 별도 기록한다.
 - 날짜별 결정은 뒤의 변경으로 대체될 수 있다. 실제 실행·검증은 [CURRENT_STATUS.md](CURRENT_STATUS.md), 현재 미완료는 [HANDOFF.md](HANDOFF.md)를 우선한다.
 
+## ADR-087 — 모든 모델 호출은 작업별로 제공자와 모델을 고르고, Claude API를 제공자로 더한다 — 2026-12-19
+
+**결정**: 모델 호출은 모두 `llm_client`를 작업 이름(`purpose`)과 함께 거치고, 작업마다 `LLM_TASK_<작업>_PROVIDER/MODEL`로 제공자와 모델을
+고른다. 제공자에 `anthropic`(Anthropic 공식 SDK `anthropic==2.23.0`, `app/services/inference/llm/anthropic_provider.py`)을 더한다. 평가 판정도
+작업(`evaluation_judge`, 예전 이름 `GOLD_JUDGE_MODEL`)으로 바꿔 직접 제공자를 만들던 두 곳을 없앴다. 쓰이지 않던 `citation_extraction` 작업은
+지웠다. 테스트가 코드의 모든 `purpose`가 설정된 작업인지, 모든 작업이 쓰이는지, 공용 클라이언트 밖에서 제공자를 만들지 않는지 검사한다.
+
+**이유**: 사용자 요청(Claude API 크레딧이 있으니 작업마다 모델을 골라 쓰고 싶다). 호출은 매번 맥락을 프롬프트로 다시 받으므로 작업마다 모델이
+달라도 맥락이 끊기지 않는다. 답변처럼 품질에 큰 작업에만 비싼 모델을 쓰고, 판정을 다른 계열로 두면 같은 계열 판정의 관대함도 줄어든다.
+
+**한계**: 지시문과 JSON 스키마는 luna로 다듬어졌으므로 작업을 옮길 때마다 형식 준수와 판단 기준을 다시 확인해야 한다. 여러 턴 도구 루프를
+Claude로 돌리면 생각 블록이 턴 사이에 이어지지 않는다(기본 JSON 결정기는 영향 없음). 비용은 공식 단가로 계산한 추정이다.
+
 ## ADR-086 — 공식 근거 도구를 MCP 서버로 내보내고, 답은 연결한 AI 도구의 모델이 쓴다 — 2026-12-05
 
 **결정**: `app/mcp_server.py`로 에이전트 모드의 읽기 전용 도구 6개(저장 조문 검색·조문 읽기와 시행본·부칙·위임 조문·해석례/심판례/판례 검색과 읽기)를
