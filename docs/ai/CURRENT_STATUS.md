@@ -3,6 +3,15 @@
 이 문서는 **상태와 검증 수치의 원본**이다. 모든 수치는 기록된 날짜와 범위에 한정하며, 다른 문서에 복사하지 않고 링크한다.
 다음 작업은 [HANDOFF.md](HANDOFF.md), 설계 이유는 [DECISIONS.md](DECISIONS.md)에 있다.
 
+## 작업별 제공자 추가: OpenAI·Gemini·DeepSeek·GLM·Qwen — 2026-12-19
+
+- **구현**: [ADR-088](DECISIONS.md). 기존 OpenAI 호환 클라이언트에 제공자별 차이(생각 깊이 전달, 스키마 강제와 JSON 객체 모드, 스트림 사용량,
+  병렬 도구 호출, OpenAI의 `max_completion_tokens`)를 표로 두고, 기본 주소·키 변수는 `config.REMOTE_LLM_PROVIDERS`에 모았다. 키가 없으면
+  해당 키 이름을 밝히며 실패한다. 의존성 점검이 Anthropic·Gemini 모델 목록도 읽는다.
+- **검증(2026-12-19 · 이 PC · 실제 호출 없음, httpx 가짜 전송)**: `tests/test_llm_providers.py` 29개(주소·키, 요청 형태, 스키마 지시문, 스트림,
+  도구 호출, 의존성 점검), 전체 1,724 passed, 2 skipped. 제공자별 차이는 각 공식 문서로 확인했다.
+- **확인하지 않은 것**: 다섯 제공자의 실제 호출, 형식 준수, 정확도, 비용.
+
 ## 작업별 모델 선택과 Claude API 제공자 — 2026-12-19
 
 - **구현**: [ADR-087](DECISIONS.md). `anthropic` 제공자(공식 SDK `anthropic==2.23.0`): OpenAI 형식 메시지·도구·도구 호출을 Claude 형식으로 바꾸고

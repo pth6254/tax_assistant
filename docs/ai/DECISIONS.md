@@ -21,6 +21,20 @@
 **한계**: 지시문과 JSON 스키마는 luna로 다듬어졌으므로 작업을 옮길 때마다 형식 준수와 판단 기준을 다시 확인해야 한다. 여러 턴 도구 루프를
 Claude로 돌리면 생각 블록이 턴 사이에 이어지지 않는다(기본 JSON 결정기는 영향 없음). 비용은 공식 단가로 계산한 추정이다.
 
+## ADR-088 — OpenAI·Gemini·DeepSeek·GLM·Qwen을 작업별 제공자로 더한다 — 2026-12-19
+
+**결정**: 다섯 곳 모두 OpenAI 형식 채팅 API를 공식 제공하므로 새 클라이언트를 만들지 않고 기존 OpenAI 호환 클라이언트에 제공자별 차이만
+표로 둔다(`openai_compatible.py`의 `EFFORT_PROVIDERS`·`SCHEMA_PROVIDERS`·`STREAM_USAGE_PROVIDERS`·`PARALLEL_TOOL_PROVIDERS`). 기본 주소와 키
+변수는 `config.REMOTE_LLM_PROVIDERS` 한 곳에 둔다. DeepSeek·GLM은 문서상 `json_object`만 받으므로 스키마를 지시문에 넣고 결과 검사는 호출한
+쪽 모델 클래스가 한다. OpenAI 직접 호출은 `max_completion_tokens`를 쓴다. 의존성 점검은 Anthropic 모델 목록(`x-api-key`)과 Gemini의
+`models/` 접두어도 읽는다.
+
+**이유**: 사용자 요청. 작업마다 값싼 모델과 강한 모델을 섞어 고를 수 있게 한다. 형식이 같은 API에 클라이언트를 따로 두면 재시도·시간 제한·
+오류 공개·로그 비노출 규칙이 갈라진다.
+
+**한계**: 제공자별 차이는 공식 문서 기준(2026-12-19)이고 실제 호출로 확인하지 않았다. OpenRouter·Anthropic 말고는 비용이 기록되지 않는다
+(토큰 수만). 지시문은 luna로 다듬어졌다. Qwen의 스키마 강제는 문서상 일부 모델만 지원한다.
+
 ## ADR-086 — 공식 근거 도구를 MCP 서버로 내보내고, 답은 연결한 AI 도구의 모델이 쓴다 — 2026-12-05
 
 **결정**: `app/mcp_server.py`로 에이전트 모드의 읽기 전용 도구 6개(저장 조문 검색·조문 읽기와 시행본·부칙·위임 조문·해석례/심판례/판례 검색과 읽기)를

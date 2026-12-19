@@ -73,6 +73,21 @@ Claude 쪽 차이: `temperature`는 보내지 않고(현재 모델이 받지 않
 그 밖 `medium`, `_REASONING_EFFORT`로 바꿈). JSON 출력의 길이·범위 제약은 설명 문구로 옮겨 보내고 검증은 기존 모델 클래스가 한다.
 Opus 5.5·Sonnet 5.5·Fable은 안전 분류기가 거절하면 같은 호출 안에서 다른 모델로 넘기는 서버 측 대체(beta)를 켠다. 비용은
 토큰 수에 공식 단가를 곱해 기록한다(`anthropic_provider.PRICES`). 여러 턴을 도는 작업(`AGENT`)은 한 모델로 묶어 둔다.
+
+**그 밖의 제공자**: `openai`, `gemini`, `deepseek`, `glm`(Z.ai), `qwen`(Alibaba Model Studio 국제판)도 같은 방법으로 고른다. 키는
+`OPENAI_API_KEY`·`GEMINI_API_KEY`·`DEEPSEEK_API_KEY`·`GLM_API_KEY`·`QWEN_API_KEY`, 모델 이름은 각 제공자의 모델 목록에 있는 이름 그대로 쓴다
+(`/api/health/dependencies`가 목록에 없으면 `model_missing`으로 알린다). 기본 주소는 `config.REMOTE_LLM_PROVIDERS`에 있고, 중국 본토 주소
+(`open.bigmodel.cn`, `dashscope.aliyuncs.com`) 등은 `LLM_TASK_<작업>_BASE_URL`로 바꾼다.
+
+| 제공자 | JSON 출력 | `REASONING_EFFORT` | 비용 기록 |
+|---|---|---|---|
+| openrouter·openai·gemini | 스키마 강제(`json_schema`) | 보냄 | OpenRouter만 응답의 비용, 나머지는 토큰 수만 |
+| qwen | 스키마 강제(문서상 일부 모델만 지원) | 보내지 않음(온도 사용) | 토큰 수만 |
+| deepseek·glm | JSON 객체 모드 + 스키마를 지시문에 넣음 | 보내지 않음(온도 사용) | 토큰 수만 |
+| anthropic | 스키마 강제(제약은 설명으로) | `effort`로 바꿔 보냄 | 공식 단가로 계산 |
+
+OpenAI 직접 호출은 출력 한도를 `max_completion_tokens`로 보낸다. 제공자별 차이는 2026-12-19에 각 공식 문서로 확인한 것이며 실제 호출로는
+확인하지 않았다. JSON 객체 모드 제공자는 형식이 어긋날 수 있으므로 판정·분류 작업에 쓰기 전에 작은 실측으로 확인한다.
 직접 OpenAI provider를 쓰는 작업은 `OPENAI_API_KEY` 또는 해당 작업의 `_API_KEY`가 필요합니다.
 `REASONING_EFFORT`는 지원하는 원격 모델에 전달하고, 로컬 Ollama의 추론 사용 여부는
 `THINK_ENABLED=true|false`로 제어합니다. 작업별 `MAX_TOKENS`는 기존 호출값을 덮어쓰지만
