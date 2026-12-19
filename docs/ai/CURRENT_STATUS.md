@@ -6,10 +6,12 @@
 ## MCP 도구 등록 스크립트 — 2026-12-19
 
 - **구현**: `scripts/setup_mcp_clients.py`(설치된 도구만 찾아 설정 파일에 `tax-law` 추가·교체·삭제, 다른 설정 보존, 백업, 주석 JSON은 건너뜀,
-  기본 미리보기)와 `ops/mcp-stdio.sh`(도구가 실행하는 명령, 백엔드가 꺼져 있으면 표준 오류로 안내). 대상 7개 + Claude Code는 등록 명령 출력.
-- **검증(2026-12-19 · 이 PC)**: 테스트 7개. PowerShell에서 `wsl -e bash …/ops/mcp-stdio.sh`로 MCP 초기화·도구 목록 6개 확인. 이 PC에 실제 등록:
-  VS Code·Cursor 사용자 설정 파일 생성, Claude Code 사용자 범위(`claude mcp get tax-law` → Connected). Claude Desktop·Codex·Gemini CLI·Windsurf·
-  LM Studio는 설치되어 있지 않아 실제 앱에서는 확인하지 않았다. VS Code·Cursor 안에서 도구 호출도 확인하지 않았다.
+  기본 미리보기)와 `ops/mcp-stdio.sh`(도구가 실행하는 명령, 백엔드가 꺼져 있으면 표준 오류로 안내). 대상 12개(Claude Desktop·VS Code·Cline·
+  Roo Code·Cursor·Windsurf·Kiro·OpenCode·Codex·Gemini CLI·Qwen Code·LM Studio, 형식은 각 공식 문서 2026-12-19 기준), Claude Code·Hermes Agent는
+  각자의 `mcp add` 명령 출력. WSL에서 실행하면 Windows 앱과 WSL 안의 도구를 함께 설정한다.
+- **검증(2026-12-19 · 이 PC)**: 테스트 11개. PowerShell에서 `wsl -e bash …/ops/mcp-stdio.sh`로 MCP 초기화·도구 목록 6개 확인. 이 PC에 실제 등록:
+  VS Code·Cursor·OpenCode 사용자 설정 파일 생성, Claude Code 사용자 범위(`claude mcp get tax-law` → Connected). 그 밖의 도구(Codex·Hermes 포함)는
+  설치되어 있지 않아 실제 앱에서는 확인하지 않았다. VS Code·Cursor 안에서 도구 호출도 확인하지 않았다.
 
 ## 작업별 제공자 추가: OpenAI·Gemini·DeepSeek·GLM·Qwen — 2026-12-19
 

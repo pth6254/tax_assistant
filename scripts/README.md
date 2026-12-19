@@ -12,7 +12,7 @@ DB CLI는 최신 백엔드 컨테이너의 `/app`에서 실행하는 것을 권�
 
 ## AI 도구 연결
 
-- `python3 scripts/setup_mcp_clients.py [--apply] [--remove] [--here]`: 설치된 AI 도구(Claude Desktop·VS Code·Cursor·Windsurf·Gemini CLI·LM Studio·Codex)에 MCP 서버 `tax-law`를 등록한다. 기본은 미리보기. [SETUP](../docs/SETUP.md) "다른 AI 도구에 MCP로 붙이기".
+- `python3 scripts/setup_mcp_clients.py [--apply] [--remove] [--here]`: 설치된 AI 도구(Claude Desktop·VS Code·Cline·Roo Code·Cursor·Windsurf·Kiro·OpenCode·Codex·Gemini CLI·Qwen Code·LM Studio, WSL에서는 Windows와 WSL 양쪽)에 MCP 서버 `tax-law`를 등록한다. 기본은 미리보기. [SETUP](../docs/SETUP.md) "다른 AI 도구에 MCP로 붙이기".
 
 ## 데이터 수집·동기화
 

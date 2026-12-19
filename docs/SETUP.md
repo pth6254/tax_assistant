@@ -316,8 +316,9 @@ python3 scripts/setup_mcp_clients.py --apply    # 등록
 python3 scripts/setup_mcp_clients.py --remove --apply   # 되돌리기
 ```
 
-대상: Claude Desktop, VS Code(GitHub Copilot), Cursor, Windsurf, Gemini CLI, LM Studio, Codex. WSL에서 실행하면 Windows 앱을 설정하고(`--here`면
-WSL 안의 도구), Claude Code는 자체 설정이라 등록 명령을 출력한다. 각 도구는 다시 시작해야 도구 6개가 보인다.
+대상: Claude Desktop, VS Code(GitHub Copilot)와 확장 Cline·Roo Code, Cursor, Windsurf, Kiro, OpenCode, Codex, Gemini CLI, Qwen Code,
+LM Studio. WSL에서 실행하면 Windows 앱과 WSL 안의 도구를 함께 설정한다(`--here`면 WSL만). Claude Code와 Hermes Agent는 각자의 `mcp add`
+명령으로 등록해야 하므로 그 명령을 출력한다. 도구를 나중에 설치했으면 다시 실행한다. 각 도구는 다시 시작해야(Hermes는 `/reload mcp`) 도구 6개가 보인다.
 
 **직접 설정할 때(stdio)** — 도구가 실행할 명령은 `ops/mcp-stdio.sh`다. 백엔드가 꺼져 있으면 `./ops/up.sh backend`로 켜라는 안내를 남기고 끝난다.
 Windows 도구는 `wsl`로 시작한다(아래 경로는 이 PC 기준). WSL·리눅스·맥 도구는 `"command": "bash"`, `args`에 스크립트 경로만 둔다.
@@ -330,8 +331,13 @@ Windows 도구는 `wsl`로 시작한다(아래 경로는 이 PC 기준). WSL·�
 
 ```bash
 claude mcp add -s user tax-law -- wsl -e bash "/mnt/c/Users/Laptop PC/Desktop/tax_assistant/ops/mcp-stdio.sh"   # Claude Code
+hermes mcp add tax-law --command wsl --args -e bash "/mnt/c/Users/Laptop PC/Desktop/tax_assistant/ops/mcp-stdio.sh"  # Hermes Agent
 # Codex (~/.codex/config.toml): [mcp_servers.tax-law] command = "wsl", args = [위와 같은 3개]
+# OpenCode (~/.config/opencode/opencode.json): "mcp": {"servers": {"tax-law": {"type": "local", "command": ["wsl", 위 3개]}}}
 ```
+
+WSL 안에서 도는 도구(Codex·OpenCode·Hermes를 WSL에 설치한 경우)는 `wsl -e` 없이 `bash /mnt/c/…/ops/mcp-stdio.sh`다. 목록에 없는 도구도
+stdio MCP를 받으면 같은 명령을 넣으면 되고, URL만 받으면 아래 HTTP 방식을 쓴다.
 
 **URL로 붙는 도구(Streamable HTTP)** — `.env`에 `MCP_TOKEN`(24자 이상 임의 문자열)을 넣고 `./ops/up.sh mcp`로 `tax_mcp` 컨테이너를 띄운다.
 주소는 `http://127.0.0.1:8765/mcp`, 요청마다 `Authorization: Bearer <MCP_TOKEN>` 헤더가 필요하다(없으면 401). 이 PC 안에서만 열린다.
