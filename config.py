@@ -17,16 +17,25 @@ DATABASE_URL: str = os.getenv(
 
 # ── 생성 LLM (Ollama, OpenRouter 또는 OpenAI 호환 서버) ───────────────
 LLM_PROVIDER: str = os.getenv("LLM_PROVIDER", "ollama").lower()
+# Remote model providers a task can choose with LLM_TASK_<NAME>_PROVIDER: default address and key variable.
+# All but anthropic speak the OpenAI chat format; their differences live in openai_compatible.py.
+REMOTE_LLM_PROVIDERS: dict[str, tuple[str, str]] = {
+    "openrouter": ("https://openrouter.ai/api/v1", "OPENROUTER_API_KEY"),
+    "openai": ("https://api.openai.com/v1", "OPENAI_API_KEY"),
+    "anthropic": ("https://api.anthropic.com", "ANTHROPIC_API_KEY"),
+    "gemini": ("https://generativelanguage.googleapis.com/v1beta/openai", "GEMINI_API_KEY"),
+    "deepseek": ("https://api.deepseek.com", "DEEPSEEK_API_KEY"),
+    "glm": ("https://api.z.ai/api/paas/v4", "GLM_API_KEY"),
+    "qwen": ("https://dashscope-intl.aliyuncs.com/compatible-mode/v1", "QWEN_API_KEY"),
+}
+LLM_PROVIDERS = frozenset(REMOTE_LLM_PROVIDERS) | {"ollama", "openai-compatible"}
+PROVIDER_API_KEYS: dict[str, str] = {name: os.getenv(env, "") for name, (_, env) in REMOTE_LLM_PROVIDERS.items()}
 LLM_BASE_URL: str = os.getenv(
-    "LLM_BASE_URL",
-    "https://openrouter.ai/api/v1" if LLM_PROVIDER == "openrouter" else
-    "https://api.openai.com/v1" if LLM_PROVIDER == "openai" else "http://localhost:8000/v1",
-)
+    "LLM_BASE_URL", REMOTE_LLM_PROVIDERS.get(LLM_PROVIDER, ("http://localhost:8000/v1",))[0])
 LLM_API_KEY: str = os.getenv("LLM_API_KEY", "local")
-OPENROUTER_API_KEY: str = os.getenv("OPENROUTER_API_KEY", "")
-OPENAI_API_KEY: str = os.getenv("OPENAI_API_KEY", "")
-# Claude through the Anthropic API, for any task with LLM_TASK_<NAME>_PROVIDER=anthropic.
-ANTHROPIC_API_KEY: str = os.getenv("ANTHROPIC_API_KEY", "")
+OPENROUTER_API_KEY: str = PROVIDER_API_KEYS["openrouter"]
+OPENAI_API_KEY: str = PROVIDER_API_KEYS["openai"]
+ANTHROPIC_API_KEY: str = PROVIDER_API_KEYS["anthropic"]
 LLM_TIMEOUT_SEC: float = float(os.getenv("LLM_TIMEOUT_SEC", "180"))
 # Paid/remote providers always have an output budget (including reasoning tokens).
 LLM_REMOTE_MAX_TOKENS: int = int(os.getenv("LLM_REMOTE_MAX_TOKENS", "8192"))
@@ -76,20 +85,16 @@ def _task_settings(name: str) -> LLMTaskSettings:
     if name == "evaluation_judge" and os.getenv("GOLD_JUDGE_MODEL", "").strip() and not os.getenv(prefix + "MODEL"):
         # Older name for the evaluation judge model, an OpenRouter model id.
         provider = os.getenv(prefix + "PROVIDER", "openrouter").lower()
-    if provider not in {"ollama", "openai", "openai-compatible", "openrouter", "anthropic"}:
+    if provider not in LLM_PROVIDERS:
         raise ValueError(f"Unsupported {prefix}PROVIDER: {provider}")
     model = os.getenv(prefix + "MODEL", (os.getenv("GOLD_JUDGE_MODEL", "").strip() if name == "evaluation_judge" else "")
                       or CHAT_MODEL)
     default_url = OLLAMA_BASE_URL if provider == "ollama" else (
         LLM_BASE_URL if provider == LLM_PROVIDER else
-        "https://openrouter.ai/api/v1" if provider == "openrouter" else
-        "https://api.anthropic.com" if provider == "anthropic" else
-        "https://api.openai.com/v1" if provider == "openai" else "http://localhost:8000/v1"
+        REMOTE_LLM_PROVIDERS.get(provider, ("http://localhost:8000/v1",))[0]
     )
     base_url = os.getenv(prefix + "BASE_URL", default_url)
-    default_key = (OPENROUTER_API_KEY if provider == "openrouter" else
-                   ANTHROPIC_API_KEY if provider == "anthropic" else
-                   OPENAI_API_KEY if provider == "openai" else LLM_API_KEY)
+    default_key = PROVIDER_API_KEYS.get(provider, LLM_API_KEY)
     effort_default = (
         _DEFAULT_EFFORT[name] if model in {"openai/gpt-6-luna", "gpt-6-luna"} else
         "minimal" if model in {"openai/gpt-5-nano", "gpt-5-nano"} else ""

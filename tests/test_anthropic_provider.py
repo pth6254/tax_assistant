@@ -156,7 +156,7 @@ async def test_usage_and_cost_are_recorded_at_list_prices(monkeypatch):
 
 def test_every_task_can_choose_anthropic_and_the_evaluation_judge_is_a_task(monkeypatch):
     import config
-    monkeypatch.setattr(config, "ANTHROPIC_API_KEY", "anthropic-key")
+    monkeypatch.setitem(config.PROVIDER_API_KEYS, "anthropic", "anthropic-key")
     monkeypatch.setenv("LLM_TASK_ANSWER_PROVIDER", "anthropic")
     monkeypatch.setenv("LLM_TASK_ANSWER_MODEL", "claude-sonnet-5-5")
     answer = config._task_settings("answer")

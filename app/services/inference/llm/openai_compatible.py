@@ -18,6 +18,24 @@ from app.services.inference.llm.pacing import wait_for_slot
 
 logger = logging.getLogger(__name__)
 
+# What each OpenAI-format provider accepts, from its own documentation (checked 2026-12-19).
+# Gemini maps reasoning_effort to its thinking levels; DeepSeek, GLM and Qwen use their own thinking switches.
+EFFORT_PROVIDERS = frozenset({"openrouter", "openai", "openai-compatible", "gemini"})
+# DeepSeek and GLM document only {"type": "json_object"}: the schema goes into the prompt instead.
+SCHEMA_PROVIDERS = frozenset({"openrouter", "openai", "openai-compatible", "gemini", "qwen"})
+# Streams report token usage only when asked with stream_options.include_usage.
+STREAM_USAGE_PROVIDERS = frozenset({"openrouter", "openai", "deepseek", "qwen"})
+PARALLEL_TOOL_PROVIDERS = frozenset({"openrouter", "openai", "openai-compatible"})
+
+
+def with_schema_prompt(messages: list[dict], schema: dict) -> list[dict]:
+    """JSON-object mode only promises some JSON object; the schema is told to the model and checked by the caller."""
+    note = ("Reply with only one JSON object (json), no other text, that conforms to this JSON Schema:\n"
+            + json.dumps(schema, ensure_ascii=False))
+    if messages and messages[0].get("role") == "system" and isinstance(messages[0].get("content"), str):
+        return [{**messages[0], "content": messages[0]["content"] + "\n\n" + note}, *messages[1:]]
+    return [{"role": "system", "content": note}, *messages]
+
 
 class OpenAICompatibleLLMProvider:
     name = "openai-compatible"
@@ -42,7 +60,7 @@ class OpenAICompatibleLLMProvider:
             "model": self.model,
             "messages": messages,
         }
-        if self.reasoning_effort is not None and self.provider in {"openrouter", "openai", "openai-compatible"}:
+        if self.reasoning_effort is not None and self.provider in EFFORT_PROVIDERS:
             payload["reasoning_effort"] = self.reasoning_effort
         elif self.provider == "openrouter" and self.model == "openai/gpt-6-luna":
             # Extraction and answer generation have different reasoning needs.
@@ -52,10 +70,9 @@ class OpenAICompatibleLLMProvider:
             payload["reasoning_effort"] = "minimal"
         else:
             payload["temperature"] = temperature
-        if self.provider in {"openrouter", "openai", "openai-compatible"}:
-            max_tokens = min(max_tokens, LLM_REMOTE_MAX_TOKENS) if max_tokens >= 0 else LLM_REMOTE_MAX_TOKENS
-        if max_tokens >= 0:
-            payload["max_tokens"] = max_tokens
+        max_tokens = min(max_tokens, LLM_REMOTE_MAX_TOKENS) if max_tokens >= 0 else LLM_REMOTE_MAX_TOKENS
+        # OpenAI's own API rejects max_tokens on its reasoning models.
+        payload["max_completion_tokens" if self.provider == "openai" else "max_tokens"] = max_tokens
         return payload
 
     @staticmethod
@@ -159,11 +176,15 @@ class OpenAICompatibleLLMProvider:
         return content
 
     async def structured(self, messages: list[dict], schema: dict, temperature: float, max_tokens: int) -> dict:
-        payload = self._payload(messages, temperature, max_tokens)
-        payload["response_format"] = {
-            "type": "json_schema",
-            "json_schema": {"name": "structured_response", "strict": True, "schema": schema},
-        }
+        if self.provider in SCHEMA_PROVIDERS:
+            payload = self._payload(messages, temperature, max_tokens)
+            payload["response_format"] = {
+                "type": "json_schema",
+                "json_schema": {"name": "structured_response", "strict": True, "schema": schema},
+            }
+        else:
+            payload = self._payload(with_schema_prompt(messages, schema), temperature, max_tokens)
+            payload["response_format"] = {"type": "json_object"}
         if self.provider == "openrouter":
             payload["provider"] = {"require_parameters": True}
         attempts = 2 if self.provider == "openrouter" else 1
@@ -183,7 +204,9 @@ class OpenAICompatibleLLMProvider:
     async def tool_step(self, messages: list[dict], tools: list[dict], temperature: float, max_tokens: int) -> dict:
         """One assistant turn with provider tool calls (agent mode's native decider): the message, unexecuted."""
         payload = self._payload(messages, temperature, max_tokens)
-        payload.update(tools=tools, tool_choice="auto", parallel_tool_calls=True)
+        payload.update(tools=tools, tool_choice="auto")
+        if self.provider in PARALLEL_TOOL_PROVIDERS:
+            payload["parallel_tool_calls"] = True
         if self.provider == "openrouter":
             payload["provider"] = {"require_parameters": True}
         data = await self._json_response(payload)
@@ -197,7 +220,7 @@ class OpenAICompatibleLLMProvider:
     async def stream(self, messages: list[dict], temperature: float, max_tokens: int) -> AsyncGenerator[str, None]:
         payload = self._payload(messages, temperature, max_tokens)
         payload["stream"] = True
-        if self.provider == "openrouter":
+        if self.provider in STREAM_USAGE_PROVIDERS:
             payload["stream_options"] = {"include_usage": True}
         async with self._response(payload) as response:
             completed = False

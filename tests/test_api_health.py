@@ -128,7 +128,7 @@ async def test_openrouter_without_key_reports_configuration_missing(monkeypatch)
     from app.routers import health
     monkeypatch.setattr(health, "LLM_PROVIDER", "openrouter")
     monkeypatch.setattr(health, "CHAT_MODEL", "openrouter/free")
-    monkeypatch.setattr(health, "OPENROUTER_API_KEY", "")
+    monkeypatch.setitem(health.PROVIDER_API_KEYS, "openrouter", "")
     result = await health._llm_status()
     assert result["status"] == "configuration_missing"
     assert result["connected"] is False

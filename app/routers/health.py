@@ -22,8 +22,8 @@ from config import (
     LLM_DEVICE,
     LLM_TASK_SETTINGS,
     OLLAMA_BASE_URL,
-    OPENAI_API_KEY,
-    OPENROUTER_API_KEY,
+    PROVIDER_API_KEYS,
+    REMOTE_LLM_PROVIDERS,
 )
 
 logger = logging.getLogger(__name__)
@@ -72,15 +72,12 @@ async def _llm_status(provider: str | None = None, model: str | None = None,
     provider = provider or LLM_PROVIDER
     model = model or CHAT_MODEL
     base_url = base_url or LLM_BASE_URL
-    api_key = api_key if api_key is not None else (
-        OPENROUTER_API_KEY if provider == "openrouter" else
-        OPENAI_API_KEY if provider == "openai" else LLM_API_KEY
-    )
+    api_key = api_key if api_key is not None else PROVIDER_API_KEYS.get(provider, LLM_API_KEY)
     if provider == "ollama":
         result = await _ollama_status([model])
         result.update({"model": model, "device": LLM_DEVICE})
         return result
-    if provider in {"openrouter", "openai"} and not api_key:
+    if provider in REMOTE_LLM_PROVIDERS and not api_key:
         return {
             "status": "configuration_missing",
             "provider": provider,
@@ -93,11 +90,11 @@ async def _llm_status(provider: str | None = None, model: str | None = None,
     try:
         async with httpx.AsyncClient(timeout=10.0) as client:
             endpoint = (f"{base_url.rstrip('/')}/model/{quote(model, safe='/')}"
-                        if provider == "openrouter" else f"{base_url.rstrip('/')}/models")
-            response = await client.get(
-                endpoint,
-                headers={"Authorization": f"Bearer {api_key}"},
-            )
+                        if provider == "openrouter" else f"{base_url.rstrip('/')}/v1/models?limit=1000"
+                        if provider == "anthropic" else f"{base_url.rstrip('/')}/models")
+            headers = ({"x-api-key": api_key, "anthropic-version": "2023-06-01"} if provider == "anthropic"
+                       else {"Authorization": f"Bearer {api_key}"})
+            response = await client.get(endpoint, headers=headers)
         if provider == "openrouter" and response.status_code == 404:
             return {"status": "model_missing", "provider": provider, "device": "remote",
                     "model": model, "connected": True,
@@ -105,12 +102,13 @@ async def _llm_status(provider: str | None = None, model: str | None = None,
         response.raise_for_status()
         data = response.json().get("data", [])
         models = ({data.get("id")} if provider == "openrouter" and isinstance(data, dict)
-                  else {item.get("id") for item in data})
+                  # Gemini lists ids as "models/<name>".
+                  else {str(item.get("id", "")).removeprefix("models/") for item in data})
         missing = [] if model in models else [model]
         return {
             "status": "ok" if not missing else "model_missing",
             "provider": provider,
-            "device": "remote" if provider == "openrouter" else LLM_DEVICE,
+            "device": "remote" if provider in REMOTE_LLM_PROVIDERS else LLM_DEVICE,
             "model": model,
             "connected": True,
             "required_models": [model],
@@ -121,7 +119,7 @@ async def _llm_status(provider: str | None = None, model: str | None = None,
         return {
             "status": "unreachable",
             "provider": provider,
-            "device": "remote" if provider == "openrouter" else LLM_DEVICE,
+            "device": "remote" if provider in REMOTE_LLM_PROVIDERS else LLM_DEVICE,
             "model": model,
             "connected": False,
             "required_models": [model],
